@@ -1,1 +1,47 @@
+name: Auto Render Video Studio 24/7
 
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  produksi-video:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instal FFmpeg & Font Sistem
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Instal Library Python
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Jalankan Pipeline Render Studio AI
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python studio_otonom.py
+
+      - name: Simpan Memori Topik Selesai ke GitHub
+        run: |
+          git config --local user.email "bot@studio-ai.local"
+          git config --local user.name "Motion AI Bot"
+          git add riwayat_topik.txt || true
+          git diff --staged --quiet || (git commit -m "Catat topik selesai" && git pull --rebase && git push)
