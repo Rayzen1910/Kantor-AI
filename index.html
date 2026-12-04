@@ -2024,7 +2024,7 @@
 
     function buildAllWorkers() {
       clickableTargets = [];
-      const hairColors = [0x111111];
+      const hairColors = [0x000000];
 
       studioRooms.forEach((room, index) => {
         const group = new THREE.Group();
@@ -2032,7 +2032,7 @@
         const shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(room.colorHex), roughness: 0.45 });
         const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.65 });
         const shoeMat = new THREE.MeshStandardMaterial({ color: 0xefe3ce, roughness: 0.4 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length], roughness: 0.7 });
+        const hairMat = new THREE.MeshBasicMaterial({ color: hairColors[index % hairColors.length] });
 
         // Badan
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
