@@ -47,11 +47,11 @@
       height: 100%;
     }
     .studio-glass {
-      background: rgba(239, 227, 206, 0.96);
+      background: rgba(30, 31, 36, 0.97);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--studio-grid);
-      color: var(--studio-charcoal);
+      border: 1px solid #4B4D56;
+      color: var(--studio-beige);
     }
     .studio-glass [class*="text-white"],
     .studio-glass [class*="text-slate-"],
@@ -62,14 +62,20 @@
     .studio-glass [class*="text-rose-"],
     .studio-glass [class*="text-teal-"],
     .studio-glass [class*="text-orange-"] {
-      color: var(--studio-charcoal) !important;
+      color: var(--studio-beige) !important;
     }
     .studio-glass [class*="text-orange-"] {
-      color: var(--studio-amber) !important;
+      color: var(--studio-gold) !important;
     }
     .studio-glass [class*="bg-slate-"],
-    .studio-glass [class*="bg-gray-"] {
-      background-color: var(--studio-cream) !important;
+    .studio-glass [class*="bg-gray-"],
+    .studio-glass [class*="bg-white"],
+    .studio-glass [class*="bg-emerald-"],
+    .studio-glass [class*="bg-sky-"],
+    .studio-glass [class*="bg-purple-"],
+    .studio-glass [class*="bg-rose-"],
+    .studio-glass [class*="bg-teal-"] {
+      background-color: #292B32 !important;
     }
     .studio-glass [class*="border-white"],
     .studio-glass [class*="border-slate-"],
@@ -79,7 +85,7 @@
     .studio-glass [class*="border-purple-"],
     .studio-glass [class*="border-rose-"],
     .studio-glass [class*="border-teal-"] {
-      border-color: var(--studio-grid) !important;
+      border-color: #4B4D56 !important;
     }
     .studio-glass .bg-gradient-to-r {
       background-image: linear-gradient(to right, var(--studio-gold), var(--studio-amber)) !important;
@@ -576,10 +582,10 @@
       const container = document.getElementById("toast-container");
       if (!container) return;
       const colors = {
-        info: "border-amber-500/40 bg-[#EFE3CE] text-[#1E1F24]",
-        success: "border-amber-500/40 bg-[#EFE3CE] text-[#1E1F24]",
-        warning: "border-amber-500/40 bg-[#EFE3CE] text-[#1E1F24]",
-        error: "border-amber-500/40 bg-[#EFE3CE] text-[#1E1F24]"
+        info: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
+        success: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
+        warning: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
+        error: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]"
       };
       const el = document.createElement("div");
       el.className = `px-3.5 py-2.5 rounded-2xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 text-center ${colors[type] || colors.info}`;
@@ -1457,7 +1463,7 @@
       const plantGroup = new THREE.Group();
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42 * scale, 0.32 * scale, 0.55 * scale, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+        new THREE.MeshStandardMaterial({ color: 0x30323a, roughness: 0.4 })
       );
       pot.position.y = 0.28 * scale;
       pot.castShadow = true;
@@ -1610,7 +1616,7 @@
 
       const barTop = new THREE.Mesh(
         new THREE.BoxGeometry(1.85, 0.1, 7.35),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.1 })
+        new THREE.MeshStandardMaterial({ color: 0x292b32, roughness: 0.25, metalness: 0.1 })
       );
       barTop.position.set(-19.5, 1.18, -5.2);
       scene.add(barTop);
@@ -1618,7 +1624,7 @@
       // Mesin Espresso Stainless + Grinder
       const espressoMachine = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.72, 1.1),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0x4b4d56, metalness: 0.8, roughness: 0.2 })
       );
       espressoMachine.position.set(-19.5, 1.58, -6.5);
       espressoMachine.castShadow = true;
@@ -1643,7 +1649,7 @@
       // Dispenser Air
       const dispenserBody = new THREE.Mesh(
         new THREE.BoxGeometry(0.75, 1.25, 0.75),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        new THREE.MeshStandardMaterial({ color: 0x30323a, roughness: 0.3 })
       );
       dispenserBody.position.set(-19.5, 0.62, -2.0);
       dispenserBody.castShadow = true;
@@ -1674,7 +1680,7 @@
 
       const snackPlate = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42, 0.28, 0.07, 18),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0x4b4d56, roughness: 0.2 })
       );
       snackPlate.position.set(-13.8, 0.99, 2.2);
       scene.add(snackPlate);
@@ -1752,7 +1758,7 @@
         // Lampu Gantung Studio di Atas Setiap Ruangan
         const lampBar = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.08, 0.22),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf8fafc, emissiveIntensity: 0.75 })
+          new THREE.MeshStandardMaterial({ color: 0xffc107, emissive: 0xff8f00, emissiveIntensity: 0.35 })
         );
         lampBar.position.set(rx, 3.65, roomCenterZ);
         scene.add(lampBar);
@@ -1938,7 +1944,7 @@
         // Cangkir Kopi Kecil di Tangan Kanan (terlihat saat minum di pantry)
         const cup = new THREE.Mesh(
           new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10),
-          new THREE.MeshStandardMaterial({ color: 0xffffff })
+          new THREE.MeshStandardMaterial({ color: 0xffc107 })
         );
         cup.position.set(0, -0.32, 0.1);
         cup.visible = false;
