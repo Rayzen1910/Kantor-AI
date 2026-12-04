@@ -1,52 +1,52 @@
 {
   "seri": "KENAPA?",
-  "topik": "Rahasia Sikut Kesetrum",
-  "judul_youtube": "Kenapa Sikut Kepentok Rasanya Kesetrum? ⚡️ #shorts #edukasi",
-  "deskripsi_youtube": "Pernah kepentok sikut dan rasanya kayak kena listrik? Ternyata ini alasannya! Simak fakta unik saraf ulnaris di video ini. #jadigini #sains #edukasi #funnybone",
+  "topik": "Rahasia Kaget Pas Tidur",
+  "judul_youtube": "Kenapa Sering Kaget Pas Tidur? #shorts",
+  "deskripsi_youtube": "Pernah ngerasa jatuh dari ketinggian pas lagi enak-enak tidur? Ternyata itu ulah otak kita yang panik! Ini penjelasannya. #shorts #edukasi #jadigini #faktaunik",
   "segmen": [
     {
       "style_vo": "Promote",
-      "teks_vo": "Pernah gak sih sikut kamu kepentok terus tiba tiba rasanya kayak kesetrum listrik yang menjalar sampai ke jari?",
-      "teks_layar": "SIKUT RASANYA KESETRUM?",
+      "teks_vo": "Pernah gak lagi enak enak tidur tiba tiba kerasa kayak jatuh dari ketinggian dan badan kamu langsung kesentak kaget sampai bangun?",
+      "teks_layar": "SERASA JATUH PAS TIDUR",
       "warna_bg": "#F3DFC1",
       "warna_aksen": "#FFC107"
     },
     {
       "style_vo": "Friendly",
-      "teks_vo": "Padahal namanya tulang lucu atau funny bone tapi kok malah sakit banget ya bukannya bikin ketawa. Nah jadi gini",
-      "teks_layar": "BUKANNYA LUCU MALAH SAKIT",
-      "warna_bg": "#F3DFC1",
-      "warna_aksen": "#FF8F00"
-    },
-    {
-      "style_vo": "Narration",
-      "teks_vo": "Sebenarnya yang kena itu bukan tulang melainkan saraf ulnaris yang melintasi area sendi siku kita",
-      "teks_layar": "ITU SARAF ULNARIS",
+      "teks_vo": "Fenomena ini namanya Hypnic Jerk dan hampir semua orang di dunia pasti pernah ngerasain sensasi aneh ini minimal sekali seumur hidup.",
+      "teks_layar": "FENOMENA HYPNIC JERK",
       "warna_bg": "#F3DFC1",
       "warna_aksen": "#FFC107"
     },
     {
-      "style_vo": "Podcast",
-      "teks_vo": "Saraf ini bertugas mengirim sinyal ke jari manis dan kelingking tapi posisinya terbuka banget tanpa pelindung bantalan lemak atau otot",
-      "teks_layar": "SARAF TANPA PELINDUNG",
+      "style_vo": "Friendly",
+      "teks_vo": "Nah jadi gini saat kamu mulai masuk fase tidur lelap suhu tubuh dan detak jantung kamu bakal turun secara drastis.",
+      "teks_layar": "TUBUH MULAI RILEKS",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FFC107"
+    },
+    {
+      "style_vo": "Narration",
+      "teks_vo": "Masalahnya kadang otak kita salah nangkep sinyal rileks ini sebagai tanda kalau tubuh kita beneran lagi jatuh atau kehilangan keseimbangan.",
+      "teks_layar": "OTAK SALAH SINYAL",
       "warna_bg": "#F3DFC1",
       "warna_aksen": "#FF8F00"
     },
     {
       "style_vo": "Whisper",
-      "teks_vo": "Pas kepentok saraf ini terjepit langsung ke tulang makanya otak kamu nerima sinyal kejutan listrik yang bikin mati rasa sesaat",
-      "teks_layar": "KEJUTAN LISTRIK MENDADAK",
+      "teks_vo": "Karena panik otak langsung kirim setruman listrik instan ke otot supaya kamu terbangun dan gak beneran jatuh.",
+      "teks_layar": "SETRUMAN LISTRIK DARURAT",
       "warna_bg": "#1E1F24",
       "warna_aksen": "#FFC107"
     },
     {
       "style_vo": "Friendly",
-      "teks_vo": "Nama funny bone sendiri diambil dari tulang lengan atas bernama humerus yang bunyinya mirip kata humorous atau lucu",
-      "teks_layar": "HUMERUS JADI HUMOROUS",
+      "teks_vo": "Jadi itu cara proteksi diri dari otak kamu yang emang agak parnoan. Tag temen kamu yang sering kaget pas lagi tidur di kelas!",
+      "teks_layar": "SISTEM KEAMANAN OTAK",
       "warna_bg": "#F3DFC1",
-      "warna_aksen": "#FF8F00"
+      "warna_aksen": "#FFC107"
     }
   ],
   "status": "menunggu_persetujuan",
-  "preview_msg_id": 11
+  "preview_msg_id": 29
 }
