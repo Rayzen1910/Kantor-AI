@@ -829,6 +829,11 @@
     let followWorkerId = null;
     let pendingZipRoomId = null;
     let isAutoPilotActive = false;
+    try {
+      isAutoPilotActive = localStorage.getItem("motion_autopilot_active") === "true";
+    } catch (err) {
+      console.error("Failed to load saved Auto-Pilot state:", err);
+    }
     let isCycleRunning = false;
     let currentTopicTitle = "";
     let completedTopics = [];
@@ -2498,6 +2503,12 @@
       const label = document.getElementById("autopilot-state-label");
       const pill = document.getElementById("header-autopilot-pill");
       isAutoPilotActive = cb ? cb.checked : false;
+      try {
+        localStorage.setItem("motion_autopilot_active", String(isAutoPilotActive));
+      } catch (err) {
+        console.error("Failed to save Auto-Pilot state:", err);
+        showToast("Status Auto-Pilot tidak dapat disimpan di browser.", "warning");
+      }
 
       if (label) label.textContent = isAutoPilotActive ? "Aktif" : "Jeda";
       if (pill) {
@@ -2758,15 +2769,11 @@ Berikan:
       }
       init3DScene();
       renderRoomDirectory();
+      const autopilotToggle = document.getElementById("autopilot-toggle");
+      if (autopilotToggle) autopilotToggle.checked = isAutoPilotActive;
+      toggleAutoPilotState();
       safeCreateIcons();
       animate();
-
-      // Langsung mulai siklus produksi otonom setelah kantor 3D tampil
-      setTimeout(() => {
-        if (isAutoPilotActive && !isCycleRunning) {
-          runFullAutonomousCycle();
-        }
-      }, 1200);
     });
   </script>
 </body>
