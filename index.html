@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>FaktaDunia AI Studio — Kantor Virtual 3D & Pipeline Konten</title>
+  <title>Motion AI Studio — Kantor Virtual 3D & Pipeline Konten</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -79,61 +79,74 @@
   <!-- TAMPILAN 2D DENAH INTERAKTIF (TERSEMBUNYI SAAT MODE 3D) -->
   <div id="view-2d-container" class="hidden fixed inset-0 z-10 bg-[#0b1120] pt-24 pb-20 px-3 sm:px-8 flex items-center justify-center">
     <div class="relative w-full max-w-4xl aspect-[16/10] bg-slate-900/90 border border-white/10 rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
+      <!-- Grid Latar Denah -->
       <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
 
+      <!-- Zona Ruangan 2D -->
       <div class="relative w-full h-full grid grid-cols-4 grid-rows-3 gap-2 sm:gap-3">
+        <!-- Pantry & Kafe (Kiri Atas & Tengah) -->
         <div class="col-span-1 row-span-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 p-2 flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-amber-300">☕ Pantry & Kafe</span>
           <span class="text-[9px] text-slate-400">Kopi, Camilan & Makan</span>
         </div>
 
+        <!-- 1. Nara -->
         <button onclick="selectRoomById('nara')" class="rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-sky-300">1. Riset Viral</span>
           <span class="text-[9px] text-slate-400 truncate">Nara</span>
         </button>
 
+        <!-- 2. Bima -->
         <button onclick="selectRoomById('bima')" class="rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-amber-300">2. Naskah</span>
           <span class="text-[9px] text-slate-400 truncate">Bima</span>
         </button>
 
+        <!-- 3. Kirana -->
         <button onclick="selectRoomById('kirana')" class="rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-purple-300">3. Visual Ref</span>
           <span class="text-[9px] text-slate-400 truncate">Kirana</span>
         </button>
 
+        <!-- Koridor Tengah + Lounge -->
         <div class="col-span-3 row-span-1 rounded-2xl bg-slate-800/50 border border-white/5 px-3 py-1.5 flex items-center justify-between">
           <span class="text-[10px] text-slate-400 font-medium">🛋️ Koridor Utama & Area Ngobrol</span>
           <span id="denah-active-topic" class="text-[10px] text-orange-400 font-semibold truncate max-w-[55%]">Auto-Pilot Aktif</span>
         </div>
 
+        <!-- Lounge Bawah Kiri -->
         <div class="col-span-1 row-span-1 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-2 flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-emerald-300">🛋️ Sofa Lounge</span>
           <span class="text-[9px] text-slate-400">Diskusi Santai</span>
         </div>
 
+        <!-- 4. Raka -->
         <button onclick="selectRoomById('raka')" class="rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-rose-300">4. Voice Over</span>
           <span class="text-[9px] text-slate-400 truncate">Raka</span>
         </button>
 
+        <!-- 5. Arka -->
         <button onclick="selectRoomById('arka')" class="rounded-2xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-orange-300">5. Render</span>
           <span class="text-[9px] text-slate-400 truncate">Arka</span>
         </button>
 
+        <!-- 6. Sora -->
         <button onclick="selectRoomById('sora')" class="rounded-2xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 p-2 text-left flex flex-col justify-between transition-all">
           <span class="text-[10px] sm:text-xs font-bold text-teal-300">6. Cek Video</span>
           <span class="text-[9px] text-slate-400 truncate">Sora</span>
         </button>
       </div>
 
+      <!-- Marker Pekerja Real-time di Peta 2D -->
       <div id="denah-workers-layer" class="absolute inset-3 sm:inset-5 pointer-events-none"></div>
     </div>
   </div>
 
-  <!-- TOP NAVIGATION BAR -->
+  <!-- TOP NAVIGATION BAR (DIRAPIKAN KHUSUS LAYAR HP & DESKTOP) -->
   <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-col gap-1.5 pointer-events-none">
+    <!-- Baris 1: Brand + Dashboard + Paket -->
     <div class="flex items-center justify-between gap-2">
       <div class="studio-glass rounded-2xl px-3 py-2 flex items-center gap-2 shadow-xl pointer-events-auto min-w-0">
         <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
@@ -141,7 +154,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 id="header-studio-title" class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">FaktaDunia Studio</h1>
+            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">Motion AI Studio</h1>
             <span id="header-autopilot-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               24/7
@@ -162,6 +175,7 @@
       </div>
     </div>
 
+    <!-- Baris 2: Kontrol Kamera (3D/2D, Mode Geser/Putar, Awal, Pantry) -->
     <div class="flex items-center justify-start sm:justify-center">
       <div class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
         <button id="btn-mode-3d" onclick="switchViewMode('3d')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0">
@@ -187,9 +201,10 @@
     </div>
   </header>
 
-  <!-- DASHBOARD DRAWER -->
-  <aside id="left-production-panel" class="fixed left-2.5 right-2.5 sm:right-auto top-24 bottom-2.5 sm:w-[375px] z-40 flex flex-col gap-2.5 transform -translate-x-[120%] transition-transform duration-300 ease-out pointer-events-none">
+  <!-- DASHBOARD DRAWER (TERSEMBUNYI DI AWAL AGAR KANTOR 3D LANGSUNG TERLIHAT PENUH) -->
+  <aside id="left-production-panel" class="fixed left-2.5 right-2.5 sm:right-auto top-24 bottom-2.5 sm:w-[370px] z-40 flex flex-col gap-2.5 transform -translate-x-[120%] transition-transform duration-300 ease-out pointer-events-none">
     <div class="studio-glass rounded-2xl p-3.5 shadow-2xl flex flex-col gap-3 max-h-full overflow-y-auto custom-scroll pointer-events-auto border border-white/15">
+      <!-- Header Dashboard -->
       <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
@@ -200,61 +215,7 @@
         </button>
       </div>
 
-      <!-- KARTU KONEKSI CHANNEL YOUTUBE -->
-      <div class="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/40 border border-rose-500/30 p-3 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <img id="yt-ch-avatar" src="https://ui-avatars.com/api/?name=FD&background=ef4444&color=fff&bold=true" alt="Avatar" class="w-10 h-10 rounded-full border border-rose-400/40 object-cover shrink-0 bg-slate-800" />
-            <div class="min-w-0">
-              <div class="flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-400">Channel Terhubung</span>
-              </div>
-              <div id="yt-ch-name" class="text-xs font-extrabold text-white truncate">FaktaDunia</div>
-              <div id="yt-ch-handle" class="text-[10px] text-slate-400 truncate">@FaktaDunia</div>
-            </div>
-          </div>
-          <button onclick="toggleChannelConnectForm()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white border border-white/10 shrink-0 flex items-center gap-1">
-            <i data-lucide="link" class="w-3 h-3 text-rose-400"></i>
-            <span>Atur</span>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/10 text-center">
-          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
-            <div id="yt-ch-subs" class="text-xs font-extrabold text-white">-</div>
-            <div class="text-[9px] text-slate-400">Subscriber</div>
-          </div>
-          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
-            <div id="yt-ch-views" class="text-xs font-extrabold text-white">-</div>
-            <div class="text-[9px] text-slate-400">Total Views</div>
-          </div>
-          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
-            <div id="yt-ch-videos" class="text-xs font-extrabold text-white">-</div>
-            <div class="text-[9px] text-slate-400">Video</div>
-          </div>
-        </div>
-
-        <div id="yt-ch-videos-preview" class="text-[10px] text-slate-400 truncate">
-          DNA Channel: Otomatis dibaca seluruh tim AI.
-        </div>
-
-        <form id="yt-connect-form" onsubmit="saveCustomChannel(event)" class="hidden pt-2 border-t border-white/10 space-y-2">
-          <div class="text-[10px] text-slate-300 font-semibold">Hubungkan / Ganti Channel YouTube:</div>
-          <input id="yt-input-name" type="text" placeholder="Nama Channel (misal: FaktaDunia)" class="w-full bg-slate-950/90 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" required />
-          <input id="yt-input-handle" type="text" placeholder="Handle / Link (misal: @FaktaDunia)" class="w-full bg-slate-950/90 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
-          <div class="flex items-center justify-between gap-1.5">
-            <button type="button" onclick="syncChannelFromJson(true)" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-sky-300 border border-sky-500/20">
-              ↻ Sync GitHub
-            </button>
-            <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold">
-              Simpan Channel
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Status Sistem Otonom -->
+      <!-- Status Sistem Otonom (Tanpa Setting Manual) -->
       <div class="rounded-xl bg-slate-900/90 border border-emerald-500/25 p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
@@ -267,7 +228,7 @@
           </label>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Standar terkunci otomatis: <span class="text-slate-200 font-semibold">Edukasi / Explainer (&lt; 60 Detik)</span>. Tim AI mencari topik viral sendiri sesuai DNA channel.
+          Standar terkunci otomatis: <span class="text-slate-200 font-semibold">Edukasi / Explainer (&lt; 60 Detik)</span>. Tim AI mencari topik viral sendiri tanpa perlu input manual.
         </p>
         <div class="pt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
           <span class="text-slate-400">Topik Aktif:</span>
@@ -297,7 +258,9 @@
           <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">6 Divisi & Skill (.ZIP)</span>
           <span id="pipeline-global-status" class="text-[10px] font-semibold text-amber-400">Berjalan Otomatis</span>
         </div>
-        <div id="room-directory-list" class="space-y-2"></div>
+        <div id="room-directory-list" class="space-y-2">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
       </div>
     </div>
   </aside>
@@ -310,13 +273,17 @@
         <span id="mobile-status-ticker" class="truncate">Geser layar untuk keliling kantor • Ketuk pekerja untuk mengikuti.</span>
       </div>
     </div>
-    <div id="mobile-room-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5"></div>
+    <div id="mobile-room-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5">
+      <!-- Diisi dinamis -->
+    </div>
   </div>
 
-  <!-- RIGHT / BOTTOM INSPECTOR DRAWER -->
-  <section id="room-inspector-drawer" class="fixed inset-x-0 sm:inset-x-auto sm:top-24 sm:right-3 bottom-0 sm:bottom-3 h-[72vh] sm:h-auto w-full sm:w-[420px] studio-glass sm:rounded-2xl rounded-t-3xl shadow-2xl z-30 flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%] transition-transform duration-300 ease-out border-t sm:border border-white/15">
+  <!-- RIGHT / BOTTOM INSPECTOR DRAWER: LIVE AKTIVITAS PEKERJA, HASIL KERJA, VO & SKILL .ZIP -->
+  <section id="room-inspector-drawer" class="fixed inset-x-0 sm:inset-x-auto sm:top-24 sm:right-3 bottom-0 sm:bottom-3 h-[70vh] sm:h-auto w-full sm:w-[420px] studio-glass sm:rounded-2xl rounded-t-3xl shadow-2xl z-30 flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%] transition-transform duration-300 ease-out border-t sm:border border-white/15">
+    <!-- Handle Bar HP -->
     <div class="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-1 shrink-0"></div>
 
+    <!-- Header Pekerja -->
     <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="inspector-badge" class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm text-white shrink-0 shadow-lg">
@@ -338,6 +305,7 @@
       </button>
     </div>
 
+    <!-- Live Activity & Progress Tracker -->
     <div class="px-4 py-2.5 bg-slate-900/75 border-b border-white/10 space-y-1.5 shrink-0">
       <div class="flex items-center justify-between text-[11px]">
         <span class="text-slate-400 font-medium">Aktivitas Saat Ini:</span>
@@ -349,6 +317,7 @@
       </div>
     </div>
 
+    <!-- Konten Utama Drawer (Scrollable) -->
     <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3.5">
       <!-- Box Skill .ZIP -->
       <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3 flex items-center justify-between gap-2">
@@ -363,7 +332,7 @@
         </label>
       </div>
 
-      <!-- PEMUTAR & PENGATUR INTONASI VOICE OVER KHUSUS RAKA -->
+      <!-- Pemutar & Pengatur Intonasi Voice Over Khusus Raka -->
       <div id="inspector-vo-player" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
@@ -373,7 +342,6 @@
           <span id="vo-playback-state" class="text-[10px] text-rose-200/80">Siap diputar</span>
         </div>
 
-        <!-- Pilihan Speaker & Style Intonasi -->
         <div class="grid grid-cols-2 gap-1.5">
           <select id="raka-voice-name" class="bg-slate-950/90 border border-rose-500/30 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none">
             <option value="Puck">Speaker: Puck (Santai)</option>
@@ -402,8 +370,6 @@
             Stop
           </button>
         </div>
-
-        <!-- Upload Sampel Suara Boss (Voice Cloning Gaya Bicara) -->
         <div class="pt-2 border-t border-rose-500/20 flex items-center justify-between gap-2">
           <span id="raka-voice-dna-label" class="text-[10px] text-rose-200 truncate">Gaya bicara: Default Studio</span>
           <label class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 text-[10px] font-bold cursor-pointer shrink-0">
@@ -453,7 +419,9 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="all-outputs-body" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3"></div>
+      <div id="all-outputs-body" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3">
+        <!-- Diisi dinamis -->
+      </div>
       <div class="px-5 py-3.5 border-t border-white/10 flex items-center justify-end gap-2 bg-slate-950/60">
         <button onclick="downloadFullPacketTxt()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="download" class="w-3.5 h-3.5 text-orange-400"></i>
@@ -475,19 +443,18 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI GEMINI API, CHANNEL DNA, VOICE DNA & HELPER AMAN
+    // 1. KONFIGURASI GEMINI API & HELPER AMAN
     // =========================================================================
-    let apiKey = localStorage.getItem("gemini_studio_key") || "";
-    if (!apiKey) {
-      apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
-      if (apiKey) localStorage.setItem("gemini_studio_key", apiKey.trim());
-    }
+   let apiKey = localStorage.getItem("gemini_studio_key") || "";
+if (!apiKey) {
+  apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
+  if (apiKey) localStorage.setItem("gemini_studio_key", apiKey.trim());
+}
     const GEMINI_MODEL = "gemini-2.5-flash";
-
     let connectedChannel = {
       nama: "FaktaDunia",
       handle: "@FaktaDunia",
-      deskripsi: "Kanal edukasi fakta unik, sains populer, dan sejarah menarik.",
+      deskripsi: "",
       foto: "",
       subscriber: null,
       total_views: null,
@@ -495,180 +462,13 @@
       video_terbaru: []
     };
 
-    let bossVoiceDNA = null;
-    try {
-      bossVoiceDNA = JSON.parse(localStorage.getItem("motion_boss_voice_dna") || "null");
-    } catch (e) {}
-
-    function applyChannelToUI(data) {
-      connectedChannel = { ...connectedChannel, ...data };
-      const nameEl = document.getElementById("yt-ch-name");
-      const handleEl = document.getElementById("yt-ch-handle");
-      const avatarEl = document.getElementById("yt-ch-avatar");
-      const subsEl = document.getElementById("yt-ch-subs");
-      const viewsEl = document.getElementById("yt-ch-views");
-      const videosEl = document.getElementById("yt-ch-videos");
-      const previewEl = document.getElementById("yt-ch-videos-preview");
-      const headerTitle = document.getElementById("header-studio-title");
-
-      if (nameEl) nameEl.textContent = connectedChannel.nama || "FaktaDunia";
-      if (handleEl) handleEl.textContent = connectedChannel.handle || "@FaktaDunia";
-      if (headerTitle) headerTitle.textContent = `${connectedChannel.nama || "FaktaDunia"} Studio`;
-      if (avatarEl) {
-        avatarEl.src = connectedChannel.foto || `https://ui-avatars.com/api/?name=${encodeURIComponent(connectedChannel.nama || "FD")}&background=ef4444&color=fff&bold=true`;
-      }
-      if (subsEl) subsEl.textContent = connectedChannel.subscriber !== null ? Number(connectedChannel.subscriber).toLocaleString("id-ID") : "-";
-      if (viewsEl) viewsEl.textContent = connectedChannel.total_views !== null ? Number(connectedChannel.total_views).toLocaleString("id-ID") : "-";
-      if (videosEl) videosEl.textContent = connectedChannel.total_video !== null ? Number(connectedChannel.total_video).toLocaleString("id-ID") : "-";
-      if (previewEl) {
-        const jmlVid = (connectedChannel.video_terbaru || []).length;
-        previewEl.textContent = jmlVid > 0
-          ? `DNA Aktif: ${jmlVid} video terbaru dibaca tim AI.`
-          : "DNA Channel: Otomatis dibaca seluruh tim AI.";
-      }
-    }
-
-    function toggleChannelConnectForm() {
-      const form = document.getElementById("yt-connect-form");
-      if (!form) return;
-      form.classList.toggle("hidden");
-      if (!form.classList.contains("hidden")) {
-        document.getElementById("yt-input-name").value = connectedChannel.nama || "";
-        document.getElementById("yt-input-handle").value = connectedChannel.handle || "";
-      }
-    }
-
-    function saveCustomChannel(e) {
-      e.preventDefault();
-      const nama = document.getElementById("yt-input-name").value.trim() || "FaktaDunia";
-      let handle = document.getElementById("yt-input-handle").value.trim() || `@${nama.replace(/\s+/g, "")}`;
-      if (handle.includes("youtube.com/")) {
-        const parts = handle.split("youtube.com/")[1].split(/[/?#]/)[0];
-        handle = parts || handle;
-      }
-      const updated = {
-        ...connectedChannel,
-        nama,
-        handle: handle.startsWith("@") || handle.startsWith("UC") ? handle : `@${handle}`
-      };
-      try {
-        localStorage.setItem("motion_connected_channel", JSON.stringify(updated));
-      } catch (err) {}
-      applyChannelToUI(updated);
-      document.getElementById("yt-connect-form").classList.add("hidden");
-      showToast(`Channel ${updated.nama} terhubung ke kantor!`, "success");
-    }
-
-    async function syncChannelFromJson(manualNotify = false) {
-      try {
-        const res = await fetch(`channel_info.json?t=${Date.now()}`);
-        if (!res.ok) throw new Error("Not found");
-        const json = await res.json();
-        applyChannelToUI(json);
-        try {
-          localStorage.setItem("motion_connected_channel", JSON.stringify(connectedChannel));
-        } catch (err) {}
-        if (manualNotify) showToast(`Sinkronisasi ${json.nama} berhasil!`, "success");
-      } catch (err) {
-        if (manualNotify) showToast("Menunggu sinkronisasi pertama dari GitHub Actions.", "info");
-      }
-    }
-
-    function buildFullChannelAndVoiceContext() {
-      const recentTitles = (connectedChannel.video_terbaru || [])
-        .slice(0, 10)
-        .map(v => `- ${v.judul}`)
-        .join("\n");
-      return `=== DNA CHANNEL YOUTUBE ===
-Nama Channel: ${connectedChannel.nama} (${connectedChannel.handle})
-Deskripsi Channel: ${connectedChannel.deskripsi || "-"}
-Video Terbaru di Channel (ikuti gaya bahasa & ciri khasnya, jangan duplikat):
-${recentTitles || "- Belum ada daftar video"}
-${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n${bossVoiceDNA.stylePrompt}` : ""}`;
-    }
-
-    async function handleBossVoiceSampleUpload(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-
-      if (!apiKey) {
-        apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
-        if (!apiKey) return;
-        localStorage.setItem("gemini_studio_key", apiKey.trim());
-      }
-
-      if (file.size > 20 * 1024 * 1024) {
-        showToast("Ukuran file lewat 20 MB! Kompres ke MP3/M4A dulu ya.", "error");
-        e.target.value = "";
-        return;
-      }
-
-      showToast("Raka sedang mendengarkan sampel suaramu...", "info");
-
-      const ext = file.name.split(".").pop().toLowerCase();
-      const mimeMap = {
-        mp3: "audio/mp3",
-        wav: "audio/wav",
-        m4a: "audio/mp4",
-        mp4: "audio/mp4",
-        aac: "audio/aac",
-        ogg: "audio/ogg",
-        webm: "audio/webm",
-      };
-      const safeMime = mimeMap[ext] || (file.type && !file.type.includes("x-m4a") ? file.type : "audio/mp3");
-
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64Audio = reader.result.split(",")[1];
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-        const payload = {
-          contents: [{
-            parts: [
-              { inlineData: { mimeType: safeMime, data: base64Audio } },
-              { text: "Analisis cara ngomong, logat, kosakata khas, ritme jeda, dan energi kreator di audio ini. Berikan ringkasan instruksi singkat agar penulis naskah dan VO meniru gaya bicaranya 100%." }
-            ]
-          }]
-        };
-
-        try {
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-
-          if (!res.ok) {
-            const errMsg = data?.error?.message || `HTTP ${res.status}`;
-            showToast(`Gagal API: ${errMsg.slice(0, 65)}`, "error");
-            return;
-          }
-
-          const dnaText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (dnaText) {
-            bossVoiceDNA = { fileName: file.name, stylePrompt: dnaText };
-            try {
-              localStorage.setItem("motion_boss_voice_dna", JSON.stringify(bossVoiceDNA));
-            } catch (err) {}
-            const lbl = document.getElementById("raka-voice-dna-label");
-            if (lbl) lbl.textContent = `DNA Aktif: ${file.name}`;
-            showToast("Gaya bicara Boss berhasil dipelajari Raka & Bima!", "success");
-          } else {
-            showToast("Audio kosong atau tidak terdengar suara bicara.", "warning");
-          }
-        } catch (err) {
-          showToast(`Koneksi gagal: ${err.message}`, "error");
-        }
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    }
-
     function safeCreateIcons() {
       if (typeof lucide !== "undefined" && lucide.createIcons) {
         try {
           lucide.createIcons();
-        } catch (e) {}
+        } catch (e) {
+          // Abaikan jika ikon belum siap
+        }
       }
     }
 
@@ -742,6 +542,115 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       return null;
     }
 
+    let bossVoiceDNA = null;
+    try {
+      bossVoiceDNA = JSON.parse(localStorage.getItem("motion_boss_voice_dna") || "null");
+    } catch (err) {
+      console.error("Failed to load saved boss voice style:", err);
+      showToast("Data gaya bicara tersimpan tidak valid.", "error");
+    }
+
+    function buildFullChannelAndVoiceContext() {
+      const recentTitles = (connectedChannel.video_terbaru || [])
+        .slice(0, 10)
+        .map(video => `- ${video.judul || "Tanpa judul"}`)
+        .join("\n");
+      return `=== DNA CHANNEL ===\nNama: ${connectedChannel.nama} (${connectedChannel.handle})\nDeskripsi: ${connectedChannel.deskripsi || "-"}\nVideo Terbaru:\n${recentTitles || "-"}${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS ===\n${bossVoiceDNA.stylePrompt}` : ""}`;
+    }
+
+    async function handleBossVoiceSampleUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!apiKey.trim()) {
+        apiKey = (prompt("Masukkan Gemini API Key dari Google AI Studio:") || "").trim();
+        if (!apiKey) {
+          showToast("API Key diperlukan untuk menganalisis sampel suara.", "error");
+          e.target.value = "";
+          return;
+        }
+        localStorage.setItem("gemini_studio_key", apiKey);
+      } else {
+        apiKey = apiKey.trim();
+      }
+
+      if (file.size > 20 * 1024 * 1024) {
+        showToast("Ukuran file lewat 20 MB! Kompres ke MP3/M4A dulu ya.", "error");
+        e.target.value = "";
+        return;
+      }
+
+      showToast("Raka sedang mendengarkan rekaman 1 menitmu...", "info");
+
+      const ext = file.name.split(".").pop().toLowerCase();
+      const mimeMap = {
+        mp3: "audio/mp3",
+        wav: "audio/wav",
+        m4a: "audio/mp4",
+        mp4: "audio/mp4",
+        aac: "audio/aac",
+        ogg: "audio/ogg",
+        webm: "audio/webm"
+      };
+      const safeMime = mimeMap[ext] || (file.type && !file.type.includes("x-m4a") ? file.type : "audio/mp3");
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          if (typeof reader.result !== "string") {
+            throw new Error("Audio file could not be read");
+          }
+          const base64Audio = reader.result.split(",")[1];
+          if (!base64Audio) {
+            throw new Error("Audio file data is empty");
+          }
+
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [{
+              parts: [
+                { inlineData: { mimeType: safeMime, data: base64Audio } },
+                { text: "Analisis cara ngomong, logat, kosakata khas, ritme jeda, dan energi kreator di audio ini. Berikan ringkasan instruksi singkat agar penulis naskah dan VO meniru gaya bicaranya 100%." }
+              ]
+            }]
+          };
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            showToast(`Gagal API: ${errMsg.slice(0, 65)}`, "error");
+            return;
+          }
+
+          const dnaText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (!dnaText.trim()) {
+            showToast("Audio kosong atau tidak terdengar suara bicara.", "warning");
+            return;
+          }
+
+          bossVoiceDNA = { fileName: file.name, stylePrompt: dnaText.trim() };
+          localStorage.setItem("motion_boss_voice_dna", JSON.stringify(bossVoiceDNA));
+          const lbl = document.getElementById("raka-voice-dna-label");
+          if (lbl) lbl.textContent = `DNA Aktif: ${file.name}`;
+          showToast("Gaya bicara Boss berhasil dipelajari Raka & Bima!", "success");
+        } catch (err) {
+          console.error("Failed to analyze boss voice sample:", err);
+          showToast(`Koneksi gagal: ${err.message}`, "error");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.onerror = () => {
+        console.error("Failed to read boss voice sample:", reader.error);
+        showToast("Gagal membaca file sampel suara.", "error");
+        e.target.value = "";
+      };
+      reader.readAsDataURL(file);
+    }
+
     // =========================================================================
     // 2. DATA 6 DIVISI PEKERJA STUDIO (ESTAFET OTOMATIS)
     // =========================================================================
@@ -766,7 +675,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk kanal YouTube Shorts edukasi/explainer (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
+        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk konten edukasi/explainer pendek (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
       },
       {
         id: "bima",
@@ -788,7 +697,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Bima, Scriptwriter video edukasi pendek (<60 detik). Tulis naskah voice over Bahasa Indonesia yang kuat hook-nya di 3 detik pertama, padat, dan meniru gaya bicara Boss."
+        systemPrompt: "Kamu adalah Bima, Scriptwriter video edukasi pendek (<60 detik). Tulis naskah voice over Bahasa Indonesia yang kuat hook-nya di 3 detik pertama, padat, dan memicu rasa ingin tahu."
       },
       {
         id: "kirana",
@@ -817,7 +726,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         step: 4,
         name: "Raka",
         shortRole: "4. Voice Over",
-        fullTitle: "4. Voice Over — Pembuat Voice Over & Intonasi Audio",
+        fullTitle: "4. Voice Over — Pembuat Voice Over & Audio",
         colorHex: "#f43f5e",
         badgeBg: "bg-rose-500",
         deskPos: new THREE.Vector3(-4.5, 0, 8.2),
@@ -832,7 +741,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Raka, Voice Over Talent & Audio Director. Siapkan skrip bacaan VO yang natural dengan penanda intonasi (Promote, Friendly, Narration, Podcast, Whisper) dan ritme napas sesuai gaya bicara Boss."
+        systemPrompt: "Kamu adalah Raka, Voice Over Talent & Audio Director. Siapkan skrip bacaan VO yang natural dengan penanda intonasi, jeda napas, dan tempo yang pas untuk durasi di bawah 60 detik."
       },
       {
         id: "arka",
@@ -876,10 +785,11 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Sora, Quality Control & Produser Akhir. Periksa kesesuaian hook, durasi (<60 detik), sinkronisasi VO dengan visual, kesesuaian dengan DNA channel, serta berikan skor kelayakan upload."
+        systemPrompt: "Kamu adalah Sora, Quality Control & Produser Akhir. Periksa kesesuaian hook, durasi (<60 detik), sinkronisasi VO dengan visual, serta berikan skor kelayakan upload."
       }
     ];
 
+    // Waypoint Area Pantry, Meja Makan & Sofa Lounge untuk aktivitas sosial pekerja
     const socialWaypoints = [
       { pos: new THREE.Vector3(-16.2, 0, -6.5), label: "☕ Sedang membuat kopi di Pantry" },
       { pos: new THREE.Vector3(-16.2, 0, -2.0), label: "💧 Mengambil air minum di Dispenser" },
@@ -889,6 +799,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       { pos: new THREE.Vector3(8.5, 0, -0.4), label: "🚶 Berkeliling mengecek ruangan" }
     ];
 
+    // State Global
     let viewMode = "3d";
     let isLeftPanelOpen = false;
     let selectedRoomId = null;
@@ -899,20 +810,9 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     let currentTopicTitle = "";
     let completedTopics = [];
 
+    // Muat skill .zip dan riwayat topik dari localStorage
     function loadSavedStudioState() {
       try {
-        const savedChannel = localStorage.getItem("motion_connected_channel");
-        if (savedChannel) {
-          applyChannelToUI(JSON.parse(savedChannel));
-        } else {
-          applyChannelToUI(connectedChannel);
-        }
-
-        if (bossVoiceDNA && bossVoiceDNA.fileName) {
-          const lbl = document.getElementById("raka-voice-dna-label");
-          if (lbl) lbl.textContent = `DNA Aktif: ${bossVoiceDNA.fileName}`;
-        }
-
         const savedTopics = localStorage.getItem("motion_studio_completed_topics");
         if (savedTopics) {
           completedTopics = JSON.parse(savedTopics) || [];
@@ -925,7 +825,9 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
             room.skillContent = parsed.content || "";
           }
         });
-      } catch (e) {}
+      } catch (e) {
+        // Abaikan jika storage diblokir
+      }
       updateCompletedCounterUI();
     }
 
@@ -945,6 +847,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     let clickableTargets = [];
     let clock = new THREE.Clock();
 
+    // Membuat tekstur badge floating di atas kepala pekerja
     function createFloatingLabelTexture(name, statusText, accentHex, isWorking) {
       const canvas = document.createElement("canvas");
       canvas.width = 512;
@@ -953,6 +856,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      // Latar belakang pill gelap
       const padX = 16;
       const padY = 14;
       const w = canvas.width - padX * 2;
@@ -978,12 +882,14 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       ctx.strokeStyle = isWorking ? "#fb923c" : accentHex;
       ctx.stroke();
 
+      // Baris 1: Nama Pekerja
       ctx.font = "800 32px Inter, sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(name, canvas.width / 2, 48);
 
+      // Baris 2: Aktivitas saat ini
       ctx.font = "600 25px Inter, sans-serif";
       ctx.fillStyle = isWorking ? "#fdba74" : "#cbd5e1";
       const cleanStatus = statusText.length > 30 ? statusText.slice(0, 29) + "…" : statusText;
@@ -994,6 +900,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       return tex;
     }
 
+    // Menghitung jalur melewati koridor tengah agar tidak menembus sekat kaca ruangan
     function computeCorridorPath(fromPos, toPos) {
       const path = [];
       const inTopRoom = fromPos.z < -4.2 && fromPos.x > -9.2;
@@ -1001,12 +908,14 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       const destTopRoom = toPos.z < -4.2 && toPos.x > -9.2;
       const destBottomRoom = toPos.z > 4.2 && toPos.x > -9.2;
 
+      // 1. Jika sedang di dalam bilik ruangan, keluar lurus dulu ke pintu koridor
       if (inTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destTopRoom)) {
         path.push(new THREE.Vector3(fromPos.x, 0, -3.2));
       } else if (inBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destBottomRoom)) {
         path.push(new THREE.Vector3(fromPos.x, 0, 3.2));
       }
 
+      // 2. Bergerak menyusuri koridor utama jika tujuan berada di bilik ruangan lain
       if (destTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inTopRoom)) {
         path.push(new THREE.Vector3(toPos.x, 0, -3.2));
       } else if (destBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inBottomRoom)) {
@@ -1032,6 +941,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       dragDist: 0
     };
 
+    // Tekstur Prosedural Realistis (Lantai Parket Kayu, Ubin Kafe, Layar Monitor)
     function createWoodFloorTexture() {
       const canvas = document.createElement("canvas");
       canvas.width = 512;
@@ -1087,13 +997,16 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       ctx.fillStyle = "#0b1120";
       ctx.fillRect(0, 0, 256, 160);
 
+      // Header bar
       ctx.fillStyle = accentHex;
       ctx.fillRect(10, 10, 236, 12);
 
+      // Sidebar & Content blocks
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(10, 28, 56, 122);
       ctx.fillRect(74, 28, 172, 74);
 
+      // Timeline tracks
       ctx.fillStyle = accentHex;
       ctx.globalAlpha = 0.75;
       ctx.fillRect(74, 110, 110, 14);
@@ -1102,6 +1015,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       ctx.globalAlpha = 1;
 
       if (roomId === "raka") {
+        // Waveform audio
         ctx.strokeStyle = "#fb7185";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1112,7 +1026,8 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         }
         ctx.stroke();
       }
-      return new THREE.CanvasTexture(canvas);
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
     }
 
     function createIndoorPlant(x, z, scale = 1) {
@@ -1168,6 +1083,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       raycaster = new THREE.Raycaster();
       mouse = new THREE.Vector2();
 
+      // Pencahayaan Realistis 3-Point + Hemisphere Bounce
       const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.65);
       scene.add(hemiLight);
 
@@ -1206,6 +1122,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       const woodTex = createWoodFloorTexture();
       const cafeTex = createCafeTileTexture();
 
+      // Lantai Utama Gedung Sangat Luas (42 x 26)
       const floorGeo = new THREE.BoxGeometry(42, 0.5, 26);
       const floorMat = new THREE.MeshStandardMaterial({
         map: woodTex,
@@ -1217,6 +1134,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       floor.receiveShadow = true;
       scene.add(floor);
 
+      // Dinding Arsitektural Modern dengan List Hitam & Jendela Panorama
       const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
       const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 });
 
@@ -1239,6 +1157,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       rightWall.receiveShadow = true;
       scene.add(rightWall);
 
+      // Karpet Koridor Tengah
       const corridorRunner = new THREE.Mesh(
         new THREE.BoxGeometry(27.5, 0.03, 3.4),
         new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.9 })
@@ -1247,6 +1166,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       corridorRunner.receiveShadow = true;
       scene.add(corridorRunner);
 
+      // --- AREA PANTRY, KAFE & SOFA LOUNGE LUAS (SISI KIRI: X = -21.2 s/d -10.2) ---
       const pantryFloor = new THREE.Mesh(
         new THREE.BoxGeometry(10.8, 0.05, 24.8),
         new THREE.MeshStandardMaterial({ map: cafeTex, roughness: 0.45 })
@@ -1255,6 +1175,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       pantryFloor.receiveShadow = true;
       scene.add(pantryFloor);
 
+      // Meja Bar Kopi Marmer + Kabinet Kayu
       const barCounter = new THREE.Mesh(
         new THREE.BoxGeometry(1.7, 1.15, 7.2),
         new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.45 })
@@ -1271,6 +1192,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       barTop.position.set(-19.5, 1.18, -5.2);
       scene.add(barTop);
 
+      // Mesin Espresso Stainless + Grinder
       const espressoMachine = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.72, 1.1),
         new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
@@ -1279,6 +1201,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       espressoMachine.castShadow = true;
       scene.add(espressoMachine);
 
+      // Kulkas Minuman Kaca
       const fridgeBody = new THREE.Mesh(
         new THREE.BoxGeometry(1.1, 2.4, 1.2),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
@@ -1294,6 +1217,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       fridgeGlass.rotation.y = Math.PI / 2;
       scene.add(fridgeGlass);
 
+      // Dispenser Air
       const dispenserBody = new THREE.Mesh(
         new THREE.BoxGeometry(0.75, 1.25, 0.75),
         new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
@@ -1308,6 +1232,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       waterGallon.position.set(-19.5, 1.55, -2.0);
       scene.add(waterGallon);
 
+      // Meja Makan Kafe & Kursi Bar
       const cafeTable = new THREE.Mesh(
         new THREE.CylinderGeometry(1.45, 1.45, 0.12, 28),
         new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
@@ -1331,6 +1256,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       snackPlate.position.set(-13.8, 0.99, 2.2);
       scene.add(snackPlate);
 
+      // Sofa Lounge L-Shape + Meja Kopi & Karpet Hangat
       const loungeRug = new THREE.Mesh(
         new THREE.BoxGeometry(5.6, 0.03, 4.6),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
@@ -1357,11 +1283,13 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       coffeeTable.castShadow = true;
       scene.add(coffeeTable);
 
+      // Tanaman Hias Sudut Studio
       createIndoorPlant(-20.6, 11.4, 1.25);
       createIndoorPlant(-10.8, -11.5, 1.15);
       createIndoorPlant(18.6, -11.5, 1.2);
       createIndoorPlant(18.6, 11.5, 1.2);
 
+      // --- 6 RUANGAN DIVISI PRODUKSI LUAS (3 ATAS, 3 BAWAH) ---
       const glassMat = new THREE.MeshPhysicalMaterial({
         color: 0xbae6fd,
         transparent: true,
@@ -1377,6 +1305,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         const isTopRow = rz < 0;
         const roomCenterZ = isTopRow ? -8.4 : 8.4;
 
+        // Karpet Zona Ruangan
         const zonePad = new THREE.Mesh(
           new THREE.BoxGeometry(8.2, 0.04, 8.2),
           new THREE.MeshStandardMaterial({
@@ -1388,6 +1317,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         zonePad.receiveShadow = true;
         scene.add(zonePad);
 
+        // Sekat Kaca dengan Bingkai Aluminium Hitam
         const glassDivider = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.8, 7.8), glassMat);
         glassDivider.position.set(rx - 4.2, 1.4, roomCenterZ);
         scene.add(glassDivider);
@@ -1396,6 +1326,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         topFrame.position.set(rx - 4.2, 2.82, roomCenterZ);
         scene.add(topFrame);
 
+        // Lampu Gantung Studio di Atas Setiap Ruangan
         const lampBar = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.08, 0.22),
           new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf8fafc, emissiveIntensity: 0.75 })
@@ -1403,6 +1334,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         lampBar.position.set(rx, 3.65, roomCenterZ);
         scene.add(lampBar);
 
+        // Meja Kerja Eksekutif Lebar + Aksen Kayu
         const deskZ = isTopRow ? -9.6 : 9.6;
         const desk = new THREE.Mesh(
           new THREE.BoxGeometry(3.4, 0.14, 1.5),
@@ -1420,6 +1352,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         legR.position.set(rx + 1.55, 0.43, deskZ);
         scene.add(legR);
 
+        // Dual Monitor Setup dengan Tekstur UI Menyala
         const uiTex = createMonitorUITexture(room.colorHex, room.id);
         const monZ = isTopRow ? -9.85 : 9.85;
 
@@ -1440,11 +1373,13 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         scene.add(screen);
         monitorScreens[room.id] = screen;
 
+        // Monitor Kedua (Vertikal / Referensi)
         const subMonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.08), frameMat);
         subMonFrame.position.set(rx + 0.98, 1.54, monZ + (isTopRow ? 0.12 : -0.12));
         subMonFrame.rotation.y = isTopRow ? -0.28 : Math.PI + 0.28;
         scene.add(subMonFrame);
 
+        // Keyboard & Mouse Pad
         const deskPad = new THREE.Mesh(
           new THREE.BoxGeometry(1.3, 0.02, 0.48),
           new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
@@ -1452,6 +1387,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         deskPad.position.set(rx - 0.2, 0.94, isTopRow ? deskZ + 0.32 : deskZ - 0.32);
         scene.add(deskPad);
 
+        // Kursi Kerja Ergonomis (Sandaran Tinggi + Roda)
         const chairZ = isTopRow ? -8.2 : 8.2;
         const chairSeat = new THREE.Mesh(
           new THREE.BoxGeometry(0.84, 0.14, 0.82),
@@ -1469,6 +1405,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         chairBack.castShadow = true;
         scene.add(chairBack);
 
+        // Rak Buku / Arsip di Sudut Setiap Ruangan
         const shelfX = rx + 3.2;
         const shelfZ = isTopRow ? -11.8 : 11.8;
         const shelf = new THREE.Mesh(
@@ -1479,7 +1416,9 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         shelf.castShadow = true;
         scene.add(shelf);
 
+        // Properti Spesifik Ruangan
         if (room.id === "raka") {
+          // Lampu ON AIR Merah + Boom Mic Studio
           const lampGeo = new THREE.BoxGeometry(1.35, 0.38, 0.2);
           const lampMat = new THREE.MeshStandardMaterial({
             color: 0x450a0a,
@@ -1496,6 +1435,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         }
 
         if (room.id === "arka") {
+          // 3D Render Progress Bar + PC Tower RGB di atas meja Arka
           const pcTower = new THREE.Mesh(
             new THREE.BoxGeometry(0.48, 0.95, 0.85),
             new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
@@ -1534,11 +1474,13 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
         const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length], roughness: 0.7 });
 
+        // Badan
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
         torso.position.y = 1.04;
         torso.castShadow = true;
         group.add(torso);
 
+        // Kepala + Rambut
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
         head.position.y = 1.68;
         head.castShadow = true;
@@ -1552,6 +1494,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         hairBack.position.set(0, 0.04, -0.22);
         head.add(hairBack);
 
+        // Mata (menempel ke head agar ikut menoleh)
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
         const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.04), eyeMat);
         eyeL.position.set(-0.11, 0.03, 0.24);
@@ -1559,6 +1502,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         eyeR.position.set(0.11, 0.03, 0.24);
         head.add(eyeL, eyeR);
 
+        // Lengan Kiri & Kanan
         const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.18);
         const leftArm = new THREE.Mesh(armGeo, shirtMat);
         leftArm.position.set(-0.41, 1.06, 0);
@@ -1568,6 +1512,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         rightArm.castShadow = true;
         group.add(leftArm, rightArm);
 
+        // Cangkir Kopi Kecil di Tangan Kanan (terlihat saat minum di pantry)
         const cup = new THREE.Mesh(
           new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10),
           new THREE.MeshStandardMaterial({ color: 0xffffff })
@@ -1576,6 +1521,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         cup.visible = false;
         rightArm.add(cup);
 
+        // Kaki Kiri & Kanan + Sepatu
         const legGeo = new THREE.BoxGeometry(0.2, 0.64, 0.22);
         const leftLeg = new THREE.Mesh(legGeo, pantsMat);
         leftLeg.position.set(-0.15, 0.35, 0);
@@ -1591,6 +1537,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         rightLeg.add(rightShoe);
         group.add(leftLeg, rightLeg);
 
+        // Hitbox Invisible Lebih Besar agar Mudah Diklik di Layar HP
         const hitbox = new THREE.Mesh(
           new THREE.BoxGeometry(1.15, 2.25, 1.15),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -1598,11 +1545,13 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         hitbox.position.y = 1.05;
         group.add(hitbox);
 
+        // Tandai semua child mesh dengan roomId untuk raycasting
         group.traverse(child => {
           child.userData.roomId = room.id;
           if (child.isMesh) clickableTargets.push(child);
         });
 
+        // Indikator Floating Sprite di atas kepala pekerja
         const initialBadgeTex = createFloatingLabelTexture(room.name, "🚶 Santai di Studio", room.colorHex, false);
         const labelSprite = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: initialBadgeTex, transparent: true, depthTest: false })
@@ -1611,6 +1560,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         labelSprite.scale.set(2.8, 0.76, 1);
         group.add(labelSprite);
 
+        // Posisi awal tersebar natural di area sosial / koridor
         const startWp = socialWaypoints[index % socialWaypoints.length];
         room.pos.copy(startWp.pos).add(new THREE.Vector3((index % 2 === 0 ? 0.7 : -0.7), 0, 0));
         room.targetPos.copy(room.pos);
@@ -1661,6 +1611,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     // 4. SIMULASI PERGERAKAN PEKERJA & KAMERA PENGIKUT
     // =========================================================================
     function updateStudioSimulation(dt, elapsed) {
+      // Ikuti langkah karyawan yang sedang diklik
       if (followWorkerId) {
         const trackedRoom = studioRooms.find(r => r.id === followWorkerId);
         if (trackedRoom) {
@@ -1672,17 +1623,20 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       camOrbit.radius += (camOrbit.desiredRadius - camOrbit.radius) * Math.min(1, dt * 6);
       applyCameraTransform();
 
+      // Lampu ON AIR Raka menyala terang saat bekerja
       if (onAirLampMesh) {
         const raka = studioRooms.find(r => r.id === "raka");
         onAirLampMesh.material.emissiveIntensity = raka && raka.state === "working" ? (0.8 + Math.sin(elapsed * 8) * 0.3) : 0.12;
       }
 
+      // Update Progress Bar 3D Render Arka
       if (arkaRenderBarFill) {
         const arka = studioRooms.find(r => r.id === "arka");
         const pct = arka ? Math.max(0.05, arka.progress / 100) : 0.05;
         arkaRenderBarFill.scale.x = pct;
       }
 
+      // Update setiap pekerja
       studioRooms.forEach((room, idx) => {
         const rig = workerMeshes[room.id];
         if (!rig) return;
@@ -1693,6 +1647,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         }
 
         if (room.state === "working") {
+          // Putuskan pasangan ngobrol jika salah satu dipanggil bekerja
           if (room.chatPartnerId) {
             const exPartner = studioRooms.find(r => r.id === room.chatPartnerId);
             if (exPartner && exPartner.chatPartnerId === room.id) {
@@ -1703,6 +1658,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
             room.chatPartnerId = null;
           }
 
+          // Tentukan titik kursi kerja
           const isTop = room.deskPos.z < 0;
           const seatPos = new THREE.Vector3(room.deskPos.x, 0, isTop ? -8.2 : 8.2);
           if (room.targetPos.distanceTo(seatPos) > 0.15) {
@@ -1712,8 +1668,10 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           }
         } else {
           room.isSeatedAtDesk = false;
+          // Waktu luang: jalan-jalan ke pantry, makan, minum kopi, atau ngobrol berpasangan
           rig.wanderTimer -= dt;
           if (rig.wanderTimer <= 0) {
+            // Lepas pasangan lama sebelum memilih aktivitas baru
             if (room.chatPartnerId) {
               const oldPartner = studioRooms.find(r => r.id === room.chatPartnerId);
               if (oldPartner && oldPartner.chatPartnerId === room.id) {
@@ -1733,12 +1691,14 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
               const peer = freePeers[Math.floor(Math.random() * freePeers.length)];
               const peerRig = workerMeshes[peer.id];
 
+              // Pasangkan kedua pekerja secara timbal balik
               room.chatPartnerId = peer.id;
               peer.chatPartnerId = room.id;
               if (peerRig) peerRig.wanderTimer = rig.wanderTimer;
 
               const walkTogether = Math.random() < 0.4;
               if (walkTogether) {
+                // Mode 1: Jalan bareng berdampingan menyusuri koridor
                 const destX = Math.max(-14, Math.min(14, (Math.random() - 0.5) * 26));
                 const destZ = (Math.random() - 0.5) * 2.6;
                 const destA = new THREE.Vector3(destX, 0, destZ - 0.52);
@@ -1752,6 +1712,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
                 room.socialAction = `🚶💬 Jalan bareng ${peer.name}`;
                 peer.socialAction = `🚶💬 Jalan bareng ${room.name}`;
               } else {
+                // Mode 2: Bertemu di titik tengah koridor/lounge dan berdiri hadap-hadapan
                 const meetX = Math.max(-15, Math.min(14, (room.pos.x + peer.pos.x) * 0.5));
                 const meetZ = Math.max(-2.4, Math.min(2.4, (room.pos.z + peer.pos.z) * 0.5));
                 const spotA = new THREE.Vector3(meetX - 0.7, 0, meetZ);
@@ -1783,12 +1744,14 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           }
         }
 
+        // Ambil waypoint berikutnya agar mengikuti koridor & tidak menembus tembok
         const activeTarget = (room.waypoints && room.waypoints.length > 0) ? room.waypoints[0] : room.targetPos;
         const dir = new THREE.Vector3().subVectors(activeTarget, room.pos);
         dir.y = 0;
         const dist = dir.length();
 
         if (dist > 0.12) {
+          // Sedang berjalan menuju titik tujuan
           room.isSeatedAtDesk = false;
           const speed = room.state === "working" ? 4.8 : 2.1;
           dir.normalize();
@@ -1798,11 +1761,13 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           const targetAngle = Math.atan2(dir.x, dir.z);
           rig.group.rotation.y = targetAngle;
 
+          // Pose berdiri normal saat berjalan
           rig.torso.position.y = 1.02;
           rig.head.position.y = 1.66;
           rig.leftLeg.position.set(-0.15, 0.34, 0);
           rig.rightLeg.position.set(0.15, 0.34, 0);
 
+          // Ayunan kaki & tangan saat melangkah
           const stride = Math.sin(elapsed * (room.state === "working" ? 13 : 8) + idx);
           rig.leftLeg.rotation.x = stride * 0.55;
           rig.rightLeg.rotation.x = -stride * 0.55;
@@ -1811,12 +1776,15 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           rig.cup.visible = false;
           rig.group.position.y = Math.abs(Math.cos(elapsed * 8 + idx)) * 0.05;
         } else if (room.waypoints && room.waypoints.length > 1) {
+          // Lanjut ke waypoint berikutnya di jalur koridor
           room.waypoints.shift();
         } else {
+          // Sudah sampai di tujuan akhir
           room.waypoints = [];
           rig.group.position.y = 0;
 
           if (room.state === "working") {
+            // DUDUK DI KURSI KERJA (turunkan pinggul & tekuk lutut ke depan)
             room.isSeatedAtDesk = true;
             const isTop = room.deskPos.z < 0;
             rig.group.rotation.y = isTop ? Math.PI : 0;
@@ -1828,12 +1796,14 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
             rig.leftLeg.rotation.x = -Math.PI / 2.2;
             rig.rightLeg.rotation.x = -Math.PI / 2.2;
 
+            // Tangan mengetik di meja
             rig.leftArm.position.y = 0.88;
             rig.rightArm.position.y = 0.88;
             rig.leftArm.rotation.x = -0.95 + Math.sin(elapsed * 22 + idx) * 0.16;
             rig.rightArm.rotation.x = -0.95 + Math.cos(elapsed * 22 + idx) * 0.16;
             rig.cup.visible = false;
           } else {
+            // Pose berdiri santai di Pantry / Lounge
             room.isSeatedAtDesk = false;
             rig.torso.position.y = 1.02;
             rig.head.position.y = 1.66;
@@ -1850,6 +1820,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
               rig.rightArm.rotation.x = -1.25 + Math.sin(elapsed * 2.5 + idx) * 0.25;
               rig.leftArm.rotation.x = 0;
             } else if (room.chatPartnerId) {
+              // Hadap langsung ke arah lawan bicara saat berdiri mengobrol
               const partner = studioRooms.find(r => r.id === room.chatPartnerId);
               if (partner) {
                 const dx = partner.pos.x - room.pos.x;
@@ -1868,6 +1839,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           }
         }
 
+        // Perbarui indikator status floating di atas kepala pekerja
         let badgeStatus = room.socialAction;
         const isActivelyWorking = room.state === "working" && room.isSeatedAtDesk;
         if (room.state === "working" && !room.isSeatedAtDesk) {
@@ -1893,6 +1865,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
         }
       });
 
+      // Sinkronkan posisi pekerja di mode 2D Denah & update live inspector
       if (viewMode === "2d") {
         render2DWorkersLayer();
       }
@@ -1912,7 +1885,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     }
 
     // =========================================================================
-    // 5. KONTROL KAMERA
+    // 5. KONTROL KAMERA (GESER BEBAS, PUTAR, ZOOM, FOLLOW PEKERJA)
     // =========================================================================
     function focusCameraOnRoom(room) {
       if (!room) return;
@@ -1952,6 +1925,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     }
 
     function panCameraByScreenDelta(dx, dy) {
+      // Melepas kunci kamera jika user menggeser layar secara manual, panel pekerja tetap terbuka
       if (followWorkerId) {
         followWorkerId = null;
       }
@@ -2091,7 +2065,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
     }
 
     // =========================================================================
-    // 6. UI DRAWERS, 2D DENAH, SKILL .ZIP & INSPECTOR PEKERJA + VOICE PLAYER
+    // 6. UI DRAWERS, 2D DENAH, SKILL .ZIP & INSPECTOR PEKERJA
     // =========================================================================
     function switchViewMode(mode) {
       viewMode = mode;
@@ -2115,6 +2089,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       const layer = document.getElementById("denah-workers-layer");
       if (!layer) return;
       layer.innerHTML = studioRooms.map(room => {
+        // Map x (-21.5..19.5) -> (4%..94%), z (-12.5..12.5) -> (8%..90%)
         const leftPct = Math.max(4, Math.min(94, ((room.pos.x + 21.5) / 41) * 90 + 4));
         const topPct = Math.max(8, Math.min(90, ((room.pos.z + 12.5) / 25) * 82 + 8));
         const isSelected = selectedRoomId === room.id;
@@ -2251,6 +2226,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       resetCameraFocus();
     }
 
+    // Upload File .ZIP Skill
     function triggerGlobalZipUpload(roomId) {
       pendingZipRoomId = roomId;
       const inp = document.getElementById("global-zip-input");
@@ -2299,7 +2275,9 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
             name: room.skillName,
             content: room.skillContent
           }));
-        } catch (err) {}
+        } catch (err) {
+          // Abaikan quota localStorage jika penuh
+        }
 
         renderRoomDirectory();
         if (selectedRoomId === room.id) {
@@ -2311,20 +2289,33 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       }
     }
 
-    // Pemutar Voice Over Gemini Native TTS dengan Speaker & Style Intonasi
+    let currentRakaAudio = null;
+    let currentRakaAudioUrl = null;
+
     async function playVoiceOverAudio() {
       stopVoiceOverAudio();
       const raka = studioRooms.find(r => r.id === "raka");
-      const rawText = (raka && raka.output) ? raka.output.slice(0, 500) : `Halo, selamat datang di channel ${connectedChannel.nama}!`;
-      const textToSpeak = rawText.replace(/\[.*?\]/g, "").trim();
+      const rawText = (raka && raka.output)
+        ? raka.output.slice(0, 500)
+        : `Halo, selamat datang di channel ${connectedChannel.nama}!`;
+      const textToSpeak = rawText.replace(/\[[^\]]*\]/g, "").trim();
       const voiceName = document.getElementById("raka-voice-name")?.value || "Puck";
       const stylePreset = document.getElementById("raka-voice-style")?.value || "Friendly";
       const customTone = document.getElementById("raka-custom-tone")?.value.trim();
-      const finalStyle = customTone || (stylePreset === "Auto" ? "Warm, engaging Indonesian explainer storytelling" : stylePreset);
+      const presetStyle = stylePreset === "Auto"
+        ? "Warm, engaging Indonesian explainer storytelling"
+        : stylePreset;
+      const finalStyle = [
+        customTone || presetStyle,
+        bossVoiceDNA?.stylePrompt ? `Gaya kreator: ${bossVoiceDNA.stylePrompt.slice(0, 800)}` : ""
+      ].filter(Boolean).join(". ");
       const stateEl = document.getElementById("vo-playback-state");
 
       if (stateEl) stateEl.textContent = "Merender intonasi...";
       try {
+        if (!apiKey.trim()) {
+          throw new Error("Gemini API Key belum tersedia");
+        }
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
         const res = await fetch(url, {
           method: "POST",
@@ -2338,49 +2329,90 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
           })
         });
         const data = await res.json();
-        const b64 = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-        if (!b64) throw new Error("Fallback");
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Gemini TTS returned HTTP ${res.status}`);
+        }
+        const b64 = data?.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData?.data;
+        if (!b64) {
+          throw new Error("Gemini TTS returned no audio data");
+        }
 
-        const raw = atob(b64);
-        const pcm = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; i++) pcm[i] = raw.charCodeAt(i);
+        const rawAudio = atob(b64);
+        const pcm = new Uint8Array(rawAudio.length);
+        for (let i = 0; i < rawAudio.length; i++) pcm[i] = rawAudio.charCodeAt(i);
         const wavHeader = new ArrayBuffer(44);
-        const view = new DataView(wavHeader);
-        const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
-        writeStr(0, "RIFF"); view.setUint32(4, 36 + pcm.length, true); writeStr(8, "WAVE");
-        writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true); view.setUint32(24, 24000, true); view.setUint32(28, 48000, true);
-        view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
-        view.setUint32(40, pcm.length, true);
+        const wavView = new DataView(wavHeader);
+        const writeString = (offset, value) => {
+          for (let i = 0; i < value.length; i++) wavView.setUint8(offset + i, value.charCodeAt(i));
+        };
+        writeString(0, "RIFF");
+        wavView.setUint32(4, 36 + pcm.length, true);
+        writeString(8, "WAVE");
+        writeString(12, "fmt ");
+        wavView.setUint32(16, 16, true);
+        wavView.setUint16(20, 1, true);
+        wavView.setUint16(22, 1, true);
+        wavView.setUint32(24, 24000, true);
+        wavView.setUint32(28, 48000, true);
+        wavView.setUint16(32, 2, true);
+        wavView.setUint16(34, 16, true);
+        writeString(36, "data");
+        wavView.setUint32(40, pcm.length, true);
 
-        const blob = new Blob([wavHeader, pcm], { type: "audio/wav" });
-        window.currentRakaAudio = new Audio(URL.createObjectURL(blob));
-        window.currentRakaAudio.onplay = () => { if (stateEl) stateEl.textContent = `Memutar (${voiceName} • ${stylePreset})`; };
-        window.currentRakaAudio.onended = () => { if (stateEl) stateEl.textContent = "Selesai diputar"; };
-        window.currentRakaAudio.play();
-      } catch (e) {
+        currentRakaAudioUrl = URL.createObjectURL(new Blob([wavHeader, pcm], { type: "audio/wav" }));
+        currentRakaAudio = new Audio(currentRakaAudioUrl);
+        const audio = currentRakaAudio;
+        const audioUrl = currentRakaAudioUrl;
+        audio.onplay = () => {
+          if (stateEl) stateEl.textContent = `Memutar (${voiceName} • ${stylePreset})`;
+        };
+        audio.onended = () => {
+          if (stateEl) stateEl.textContent = "Selesai diputar";
+          URL.revokeObjectURL(audioUrl);
+          if (currentRakaAudio === audio) currentRakaAudio = null;
+          if (currentRakaAudioUrl === audioUrl) currentRakaAudioUrl = null;
+        };
+        await audio.play();
+      } catch (err) {
+        console.error("Gemini TTS playback failed; using browser speech synthesis:", err);
+        stopVoiceOverAudio();
         if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(textToSpeak);
           utter.lang = "id-ID";
           utter.rate = stylePreset === "Promote" ? 1.15 : stylePreset === "Whisper" ? 0.9 : 1.04;
-          utter.onstart = () => { if (stateEl) stateEl.textContent = "Memutar (Mode Cadangan)"; };
-          utter.onend = () => { if (stateEl) stateEl.textContent = "Selesai diputar"; };
+          utter.onstart = () => {
+            if (stateEl) stateEl.textContent = "Memutar (Mode Cadangan)";
+          };
+          utter.onend = () => {
+            if (stateEl) stateEl.textContent = "Selesai diputar";
+          };
+          utter.onerror = () => {
+            if (stateEl) stateEl.textContent = "Gagal memutar";
+            showToast("Suara cadangan gagal diputar.", "error");
+          };
           window.speechSynthesis.speak(utter);
+        } else {
+          if (stateEl) stateEl.textContent = "Gagal memutar";
+          showToast("Gemini TTS gagal dan browser tidak mendukung suara cadangan.", "error");
         }
       }
     }
 
     function stopVoiceOverAudio() {
-      if (window.currentRakaAudio) {
-        window.currentRakaAudio.pause();
-        window.currentRakaAudio = null;
+      if (currentRakaAudio) {
+        currentRakaAudio.pause();
+        currentRakaAudio.src = "";
+        currentRakaAudio = null;
+      }
+      if (currentRakaAudioUrl) {
+        URL.revokeObjectURL(currentRakaAudioUrl);
+        currentRakaAudioUrl = null;
       }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
       const stateEl = document.getElementById("vo-playback-state");
-      if (stateEl) stateEl.textContent = "Siap diputar";
+      if (stateEl) stateEl.textContent = "Dihentikan";
     }
 
     function copyCurrentRoomOutput() {
@@ -2392,6 +2424,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       copyTextFallback(room.output);
     }
 
+    // Chat Langsung 1-on-1 dengan Pekerja
     function renderInspectorChatLog(room) {
       const logEl = document.getElementById("inspector-chat-log");
       if (!logEl) return;
@@ -2421,7 +2454,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       room.chatHistory.push({ sender: "user", text });
       renderInspectorChatLog(room);
 
-      const sys = `${buildFullChannelAndVoiceContext()}\n${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
+      const sys = `${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
       const reply = await callGeminiWithRetry(
         `Konteks hasil kerjamu saat ini:\n${room.output || 'Belum ada'}\n\nPertanyaan/arahan bos: ${text}`,
         sys
@@ -2429,7 +2462,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
 
       room.chatHistory.push({
         sender: "agent",
-        text: reply || `Siap, arahan untuk channel ${connectedChannel.nama} dicatat!`
+        text: reply || `Siap, arahan dicatat dan akan langsung diterapkan pada siklus produksi!`
       });
       if (selectedRoomId === room.id) renderInspectorChatLog(room);
     }
@@ -2468,6 +2501,7 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       renderRoomDirectory();
       setTicker(`${room.name} berjalan menuju meja kerjanya...`);
 
+      // Tunggu sampai pekerja benar-benar sampai dan DUDUK di kursi sebelum mulai bekerja
       await new Promise(resolve => {
         const waitSeated = setInterval(() => {
           if (room.isSeatedAtDesk) {
@@ -2508,27 +2542,29 @@ ${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS (WAJIB DITIRU) ===\n$
       if (btnTrigger) btnTrigger.disabled = true;
 
       try {
+        const chContext = buildFullChannelAndVoiceContext();
+
+        // Reset progres awal
         studioRooms.forEach(r => {
           r.progress = 0;
           r.state = "roaming";
         });
 
         const forbiddenList = completedTopics.slice(-25).join(", ") || "Belum ada";
-        const dnaContext = buildFullChannelAndVoiceContext();
 
-        // TAHAP 1: NARA
+        // TAHAP 1: NARA (Riset Topik Edukasi Viral < 60 Detik)
         const nara = studioRooms[0];
         const ideaOutput = await simulateStepProgress(
           nara,
-          `Meriset ide topik viral untuk ${connectedChannel.nama}...`,
+          "Meriset ide topik edukasi viral (< 60 detik)...",
           async () => {
-            const prompt = `${dnaContext}\nTentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
+            const prompt = `Tentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
 Jangan pilih topik dari riwayat berikut: [${forbiddenList}].
 Berikan:
 1. Judul Hook Utama
 2. Alasan Potensi Viral
 3. 3 Poin Fakta Kunci Singkat`;
-            const res = await callGeminiWithRetry(prompt, `${nara.systemPrompt}\n${nara.skillContent}`);
+            const res = await callGeminiWithRetry(prompt, `${nara.systemPrompt}\n${nara.skillContent}${chContext}`);
             return res || "Judul: Kenapa Waktu Terasa Lebih Cepat Saat Kita Dewasa?\nFakta: Persepsi otak terhadap memori baru menurun seiring rutinitas.";
           }
         );
@@ -2539,66 +2575,67 @@ Berikan:
         if (dashTopic) dashTopic.textContent = currentTopicTitle;
         if (denahTopic) denahTopic.textContent = currentTopicTitle;
 
-        // TAHAP 2: BIMA
+        // TAHAP 2: BIMA (Pembuat Naskah < 60 Detik)
         const bima = studioRooms[1];
         const scriptOutput = await simulateStepProgress(
           bima,
-          "Menulis naskah VO padat sesuai gaya bicara Boss...",
+          "Menulis naskah VO padat (< 60 detik)...",
           async () => {
-            const prompt = `${dnaContext}\nBerdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tiru cara ngomong & kosakata Boss.`;
-            const res = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}`);
+            const prompt = `Berdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tanpa basa-basi.`;
+            const res = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}${chContext}`);
             return res || "Pernah sadar nggak kenapa waktu terasa makin cepat saat kita dewasa? Otak kita merekam memori baru jauh lebih padat saat kecil...";
           }
         );
 
-        // TAHAP 3: KIRANA
+        // TAHAP 3: KIRANA (Pembuat Referensi Video)
         const kirana = studioRooms[2];
         const visualOutput = await simulateStepProgress(
           kirana,
           "Menyusun 5 scene referensi visual motion graphic...",
           async () => {
-            const prompt = `${dnaContext}\nDari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
-            const res = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}`);
+            const prompt = `Dari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
+            const res = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}${chContext}`);
             return res || "Adegan 1: Jam berputar cepat di atas siluet kepala manusia (Clean vector flat motion graphic, 9:16).";
           }
         );
 
-        // TAHAP 4: RAKA
+        // TAHAP 4: RAKA (Voice Over)
         const raka = studioRooms[3];
         const voOutput = await simulateStepProgress(
           raka,
-          "Menyiapkan skrip & tag intonasi VO per bagian...",
+          "Menyiapkan skrip & intonasi Voice Over...",
           async () => {
-            const prompt = `${dnaContext}\nRapikan naskah berikut menjadi panduan rekaman Voice Over siap baca dengan tag gaya intonasi di tiap bagian ([Promote], [Friendly], [Narration], [Podcast], atau [Whisper]) serta jeda napas agar pas di bawah 60 detik:\n${scriptOutput}`;
-            const res = await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}`);
+            const prompt = `Rapikan naskah berikut menjadi panduan rekaman Voice Over siap baca (tambahkan penanda [JEDA], [TEKANAN], dan estimasi detik agar total < 60 detik):\n${scriptOutput}`;
+            const res = await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}${chContext}`);
             return res || scriptOutput;
           }
         );
 
-        // TAHAP 5: ARKA
+        // TAHAP 5: ARKA (Bagian Render + Skill ZIP jika terpasang)
         const arka = studioRooms[4];
         const renderOutput = await simulateStepProgress(
           arka,
           "Merakit timeline motion graphic & parameter render MP4...",
           async () => {
-            const prompt = `${dnaContext}\nSusun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
-            const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}`);
+            const prompt = `Susun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
+            const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}${chContext}`);
             return res || "Render Spec: 1080x1920 30fps H.264 + AAC 192kbps, durasi 48 detik, subtitle dinamis aktif.";
           }
         );
 
-        // TAHAP 6: SORA
+        // TAHAP 6: SORA (Pengecekan Video / QC)
         const sora = studioRooms[5];
         await simulateStepProgress(
           sora,
-          `Memeriksa kualitas akhir untuk ${connectedChannel.nama}...`,
+          "Memeriksa kualitas akhir, durasi & kelayakan upload...",
           async () => {
-            const prompt = `${dnaContext}\nLakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts untuk ${connectedChannel.nama}.`;
-            const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}`);
-            return res || `STATUS: LOLOS QC (95/100). Siap upload ke ${connectedChannel.nama}!`;
+            const prompt = `Lakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts.`;
+            const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}${chContext}`);
+            return res || "STATUS: LOLOS QC (95/100). Durasi aman di bawah 60 detik, hook kuat, siap upload!";
           }
         );
 
+        // Simpan ke memori topik selesai
         if (currentTopicTitle && !completedTopics.includes(currentTopicTitle)) {
           completedTopics.push(currentTopicTitle);
           try {
@@ -2613,6 +2650,7 @@ Berikan:
         isCycleRunning = false;
         if (btnTrigger) btnTrigger.disabled = false;
 
+        // Jika Mode Auto-Pilot 24/7 aktif, otomatis mulai topik baru setelah jeda aman 8 detik
         if (isAutoPilotActive) {
           setTimeout(() => {
             if (isAutoPilotActive && !isCycleRunning) {
@@ -2627,7 +2665,7 @@ Berikan:
     // 8. MODAL PAKET HASIL LENGKAP
     // =========================================================================
     function buildFullPacketText() {
-      const header = `=== PAKET PRODUKSI ${connectedChannel.nama.toUpperCase()} STUDIO ===\nChannel: ${connectedChannel.nama} (${connectedChannel.handle})\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
+      const header = `=== PAKET PRODUKSI MOTION AI STUDIO ===\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
       return header + studioRooms.map(r => `[${r.fullTitle}]\n${r.output || "(Belum tersedia)"}`).join("\n\n---------------------------------------\n\n");
     }
 
@@ -2635,7 +2673,7 @@ Berikan:
       const modal = document.getElementById("all-outputs-modal");
       const body = document.getElementById("all-outputs-body");
       const sub = document.getElementById("modal-packet-subtitle");
-      if (sub) sub.textContent = `${connectedChannel.nama} • Topik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}`;
+      if (sub) sub.textContent = `Topik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}`;
 
       if (body) {
         body.innerHTML = studioRooms.map(r => `
@@ -2681,12 +2719,16 @@ Berikan:
     // =========================================================================
     window.addEventListener("load", () => {
       loadSavedStudioState();
-      syncChannelFromJson(false);
+      if (bossVoiceDNA?.fileName) {
+        const voiceDnaLabel = document.getElementById("raka-voice-dna-label");
+        if (voiceDnaLabel) voiceDnaLabel.textContent = `DNA Aktif: ${bossVoiceDNA.fileName}`;
+      }
       init3DScene();
       renderRoomDirectory();
       safeCreateIcons();
       animate();
 
+      // Langsung mulai siklus produksi otonom setelah kantor 3D tampil
       setTimeout(() => {
         if (isAutoPilotActive && !isCycleRunning) {
           runFullAutonomousCycle();
