@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       COQUI_TOS_AGREED: "1"
+      GOOGLE_GENAI_API_VERSION: "v1beta"
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
