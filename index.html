@@ -2024,15 +2024,22 @@
 
     function buildAllWorkers() {
       clickableTargets = [];
-      const hairColors = [0x000000];
+      const shirtColors = [0x344256, 0x596c51, 0x694e63, 0x2d6570, 0x795b43, 0x425b72, 0x8b5260, 0x59606c];
+      const trouserColors = [0x222832, 0x30302d, 0x282b36, 0x252b30, 0x34302c, 0x202a34, 0x302a31, 0x292d30];
 
       studioRooms.forEach((room, index) => {
         const group = new THREE.Group();
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 });
-        const shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(room.colorHex), roughness: 0.45 });
-        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.65 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xefe3ce, roughness: 0.4 });
-        const hairMat = new THREE.MeshBasicMaterial({ color: hairColors[index % hairColors.length] });
+        const skinTones = [0xc98d68, 0xe0aa82, 0xa96f52, 0xf0c6a0, 0xb77c5a, 0xd49b78, 0x98664f, 0xe7b794];
+        const skinMat = new THREE.MeshStandardMaterial({ color: skinTones[index % skinTones.length], roughness: 0.72 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColors[index % shirtColors.length], roughness: 0.78 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: trouserColors[index % trouserColors.length], roughness: 0.82 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x302820 : 0x211e20, roughness: 0.68 });
+        const hairMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const roleAccentMat = new THREE.MeshStandardMaterial({ color: room.colorHex, roughness: 0.68 });
+        const darkClothMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(shirtColors[index % shirtColors.length]).multiplyScalar(0.72),
+          roughness: 0.82
+        });
 
         // Badan
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
@@ -2040,19 +2047,119 @@
         torso.castShadow = true;
         group.add(torso);
 
+        const addTorsoDetail = (geometry, material, x, y, z, rotationZ) => {
+          const detail = new THREE.Mesh(geometry, material);
+          detail.position.set(x, y, z);
+          detail.rotation.z = rotationZ || 0;
+          detail.castShadow = true;
+          torso.add(detail);
+        };
+        const addCollar = () => {
+          addTorsoDetail(new THREE.BoxGeometry(0.14, 0.09, 0.045), roleAccentMat, -0.08, 0.31, 0.19, -0.32);
+          addTorsoDetail(new THREE.BoxGeometry(0.14, 0.09, 0.045), roleAccentMat, 0.08, 0.31, 0.19, 0.32);
+        };
+
+        switch (index % 8) {
+          case 0:
+            addTorsoDetail(new THREE.BoxGeometry(0.1, 0.36, 0.045), darkClothMat, -0.13, 0.02, 0.19, -0.28);
+            addTorsoDetail(new THREE.BoxGeometry(0.1, 0.36, 0.045), darkClothMat, 0.13, 0.02, 0.19, 0.28);
+            addTorsoDetail(new THREE.BoxGeometry(0.08, 0.24, 0.04), roleAccentMat, 0, 0.14, 0.205, 0);
+            break;
+          case 1:
+            addCollar();
+            [-0.08, 0, 0.08].forEach(y => {
+              addTorsoDetail(new THREE.SphereGeometry(0.025, 8, 6), roleAccentMat, 0, y, 0.2, 0);
+            });
+            break;
+          case 2:
+            addTorsoDetail(new THREE.BoxGeometry(0.57, 0.09, 0.025), roleAccentMat, 0, -0.12, 0.18, 0);
+            break;
+          case 3:
+            addTorsoDetail(new THREE.BoxGeometry(0.36, 0.26, 0.12), darkClothMat, 0, 0.28, -0.2, 0);
+            [-0.07, 0.07].forEach(x => {
+              addTorsoDetail(new THREE.BoxGeometry(0.018, 0.2, 0.025), roleAccentMat, x, 0.04, 0.19, 0);
+            });
+            break;
+          case 4:
+            addTorsoDetail(new THREE.BoxGeometry(0.16, 0.5, 0.035), darkClothMat, -0.12, 0, 0.19, 0);
+            addTorsoDetail(new THREE.BoxGeometry(0.16, 0.5, 0.035), darkClothMat, 0.12, 0, 0.19, 0);
+            [0.15, 0.02, -0.11].forEach(y => {
+              addTorsoDetail(new THREE.SphereGeometry(0.022, 8, 6), roleAccentMat, 0, y, 0.215, 0);
+            });
+            break;
+          case 5:
+            addCollar();
+            addTorsoDetail(new THREE.BoxGeometry(0.025, 0.58, 0.025), roleAccentMat, 0, 0, 0.19, 0);
+            break;
+          case 6:
+            addCollar();
+            addTorsoDetail(new THREE.BoxGeometry(0.12, 0.24, 0.04), darkClothMat, 0, 0.16, 0.2, 0);
+            break;
+          default:
+            addCollar();
+            [-0.16, 0.16].forEach(x => {
+              addTorsoDetail(new THREE.BoxGeometry(0.14, 0.12, 0.035), darkClothMat, x, 0.12, 0.19, 0);
+              addTorsoDetail(new THREE.BoxGeometry(0.025, 0.025, 0.02), roleAccentMat, x, 0.12, 0.213, 0);
+            });
+        }
+
         // Kepala + Rambut
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 12), skinMat);
         head.position.y = 1.68;
         head.castShadow = true;
         group.add(head);
 
-        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.5), hairMat);
-        hairTop.position.set(0, 0.24, -0.02);
-        head.add(hairTop);
+        const hairCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.255, 14, 10, 0, Math.PI * 2, 0, 1.34),
+          hairMat
+        );
+        hairCap.castShadow = true;
+        head.add(hairCap);
+        const addHairPiece = (geometry, x, y, z, rotationZ) => {
+          const piece = new THREE.Mesh(geometry, hairMat);
+          piece.position.set(x, y, z);
+          piece.rotation.z = rotationZ || 0;
+          piece.castShadow = true;
+          head.add(piece);
+        };
 
-        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.14), hairMat);
-        hairBack.position.set(0, 0.04, -0.22);
-        head.add(hairBack);
+        switch (index % 8) {
+          case 0:
+            addHairPiece(new THREE.BoxGeometry(0.43, 0.15, 0.13), 0, -0.1, -0.17);
+            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.07, 0.17, 0.12), side * 0.2, -0.02, 0.08));
+            break;
+          case 1:
+            addHairPiece(new THREE.BoxGeometry(0.34, 0.09, 0.1), -0.04, 0.13, 0.19, -0.22);
+            addHairPiece(new THREE.BoxGeometry(0.1, 0.2, 0.12), -0.19, 0.01, 0.1);
+            break;
+          case 2:
+            addHairPiece(new THREE.BoxGeometry(0.44, 0.38, 0.15), 0, -0.02, -0.16);
+            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.09, 0.34, 0.12), side * 0.2, -0.05, 0.06));
+            addHairPiece(new THREE.BoxGeometry(0.42, 0.08, 0.08), 0, 0.13, 0.19);
+            break;
+          case 3:
+            addHairPiece(new THREE.SphereGeometry(0.09, 10, 8), 0, 0.08, -0.24);
+            addHairPiece(new THREE.CylinderGeometry(0.045, 0.07, 0.3, 8), 0, -0.15, -0.27);
+            addHairPiece(new THREE.BoxGeometry(0.42, 0.07, 0.09), 0, 0.13, 0.19);
+            break;
+          case 4:
+            [-0.18, -0.09, 0, 0.09, 0.18].forEach(x => {
+              addHairPiece(new THREE.SphereGeometry(0.085, 8, 7), x, 0.16, 0.01);
+            });
+            [-1, 1].forEach(side => addHairPiece(new THREE.SphereGeometry(0.08, 8, 7), side * 0.2, 0.02, 0.03));
+            break;
+          case 5:
+            addHairPiece(new THREE.ConeGeometry(0.14, 0.28, 8), 0, 0.17, 0.08, 0.55);
+            addHairPiece(new THREE.BoxGeometry(0.42, 0.08, 0.09), 0, 0.1, 0.19);
+            break;
+          case 6:
+            addHairPiece(new THREE.BoxGeometry(0.44, 0.44, 0.15), 0, -0.04, -0.16);
+            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.08, 0.4, 0.12), side * 0.2, -0.08, 0.06));
+            break;
+          default:
+            addHairPiece(new THREE.BoxGeometry(0.43, 0.1, 0.08), 0, 0.1, 0.19);
+            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.08, 0.14, 0.1), side * 0.2, 0.01, 0.08));
+        }
 
         // Mata (menempel ke head agar ikut menoleh)
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
