@@ -37,7 +37,6 @@ BOTS = {
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "")
 YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET", "")
 YT_REFRESH_TOKEN = os.environ.get("YT_REFRESH_TOKEN", "")
-
 SKILL_DIR = "motion-graphic-by-dmvtkn"
 DRAFT_FILE = "draft_konten.json"
 HISTORY_FILE = "riwayat_topik.txt"
@@ -45,6 +44,7 @@ CHANNEL_FILE = "channel_info.json"
 VOICE_DNA_FILE = "voice_dna.json"
 VOICE_SAMPLE_CANDIDATES = ["suara_bos.mp3", "suara_bos.wav", "suara_bos.m4a", "suara_bos.ogg"]
 OUTPUT_VIDEO = "final_shorts.mp4"
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 
 _XTTS_MODEL = None
 
@@ -205,15 +205,19 @@ def bangun_konteks_channel(data_channel):
 # ==========================================
 def cari_file_sampel_suara():
     for nama in VOICE_SAMPLE_CANDIDATES:
-        if os.path.exists(nama):
-            return nama
+        sample_path = os.path.join(REPO_ROOT, nama)
+        if os.path.isfile(sample_path) and os.path.getsize(sample_path) > 1024:
+            return sample_path
     return None
 
 
-def siapkan_wav_referensi(sample_path):
-    ref_wav = "temp_ref_bos_22k.wav"
+def siapkan_wav_referensi(sample_path, ref_wav):
     subprocess.run(
-        ["ffmpeg", "-y", "-i", sample_path, "-ac", "1", "-ar", "22050", "-t", "20", ref_wav],
+        [
+            "ffmpeg", "-y", "-i", sample_path, "-vn",
+            "-ac", "1", "-ar", "22050", "-t", "20",
+            "-sample_fmt", "s16", "-c:a", "pcm_s16le", ref_wav,
+        ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         check=True,
@@ -249,10 +253,17 @@ def pecah_kalimat_pendek(teks, maks_karakter=180):
                 else:
                     if baris:
                         hasil.append(baris)
-                    baris = k
+                    if len(k) > maks_karakter:
+                        hasil.extend(
+                            k[indeks:indeks + maks_karakter]
+                            for indeks in range(0, len(k), maks_karakter)
+                        )
+                        baris = ""
+                    else:
+                        baris = k
             if baris:
                 hasil.append(baris)
-    return hasil or [teks.strip()]
+    return hasil
 
 
 def analisis_gaya_bicara_bos():
@@ -344,28 +355,35 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
 
     # 1. PRIORITAS UTAMA: Coqui XTTS-v2 (Kloning pita suara asli Boss 100% gratis)
     if sample_path:
+        output_stem = os.path.splitext(os.path.abspath(output_mp3))[0]
+        ref_wav = f"{output_stem}_ref_bos_22k.wav"
+        part_wavs = []
+        list_txt = f"{output_stem}_xtts_concat.txt"
+        merged_wav = f"{output_stem}_xtts_merged.wav"
         try:
-            ref_wav = siapkan_wav_referensi(sample_path)
+            os.makedirs(os.path.dirname(output_stem), exist_ok=True)
+            siapkan_wav_referensi(sample_path, ref_wav)
             tts = muat_model_xtts()
             potongan = pecah_kalimat_pendek(teks_bersih, maks_karakter=180)
-            part_wavs = []
+            if not teks_bersih.strip() or not potongan or not potongan[0]:
+                raise ValueError("Teks Voice Over kosong.")
 
+            part_wavs = []
             for idx, kalimat in enumerate(potongan):
-                p_wav = f"temp_xtts_{idx}.wav"
+                p_wav = f"{output_stem}_xtts_{idx:03d}.wav"
+                part_wavs.append(p_wav)
                 tts.tts_to_file(
                     text=kalimat,
                     speaker_wav=ref_wav,
                     language="id",
                     file_path=p_wav,
                 )
-                part_wavs.append(p_wav)
 
-            list_txt = "temp_xtts_concat.txt"
             with open(list_txt, "w", encoding="utf-8") as lf:
                 for pw in part_wavs:
-                    lf.write(f"file '{os.path.abspath(pw)}'\n")
+                    escaped_path = os.path.abspath(pw).replace("'", "'\\''")
+                    lf.write(f"file '{escaped_path}'\n")
 
-            merged_wav = "temp_xtts_merged.wav"
             subprocess.run(
                 ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_txt, "-c", "copy", merged_wav],
                 stdout=subprocess.DEVNULL,
@@ -381,12 +399,19 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
                 check=True,
             )
 
-            for f in part_wavs + [list_txt, merged_wav]:
-                if os.path.exists(f):
-                    os.remove(f)
+            print(f"[RAKA] Audio XTTS-v2 berhasil dibuat: {output_mp3}")
             return
         except Exception as e:
             print(f"[INFO Coqui XTTS-v2 fallback ke Gemini TTS]: {e}")
+        finally:
+            for temporary_path in [ref_wav, *part_wavs, list_txt, merged_wav]:
+                if os.path.exists(temporary_path):
+                    try:
+                        os.remove(temporary_path)
+                    except OSError as cleanup_error:
+                        print(f"[INFO] Gagal membersihkan file sementara {temporary_path}: {cleanup_error}")
+    else:
+        print("[INFO] Sampel suara Boss tidak ditemukan; melewati XTTS-v2.")
 
     # 2. CADANGAN 1: Gemini Native TTS
     preset_style = {
@@ -419,14 +444,24 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
             )
             part = res.candidates[0].content.parts[0]
             if getattr(part, "inline_data", None) and part.inline_data.data:
-                raw_wav = output_mp3.replace(".mp3", "_gemini.wav")
-                simpan_pcm_ke_wav(part.inline_data.data, raw_wav)
-                subprocess.run(
-                    ["ffmpeg", "-y", "-i", raw_wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", output_mp3],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
-                )
-                if os.path.exists(raw_wav):
-                    os.remove(raw_wav)
+                output_stem = os.path.splitext(os.path.abspath(output_mp3))[0]
+                raw_wav = f"{output_stem}_gemini.wav"
+                try:
+                    simpan_pcm_ke_wav(part.inline_data.data, raw_wav)
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-i", raw_wav,
+                            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", output_mp3,
+                        ],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.PIPE,
+                        check=True,
+                        text=True,
+                    )
+                finally:
+                    if os.path.exists(raw_wav):
+                        os.remove(raw_wav)
+                print(f"[RAKA] Audio Gemini TTS berhasil dibuat: {output_mp3}")
                 return
         except Exception as e:
             print(f"[INFO Gemini TTS fallback ke Edge-TTS]: {e}")
