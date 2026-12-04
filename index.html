@@ -129,6 +129,15 @@
     .studio-glass label:has(input[type="file"]):hover {
       background: #30323A !important;
     }
+    #camera-toolbar > button {
+      border: 1px solid rgba(255, 193, 7, 0.35) !important;
+      box-shadow: 0 0 0 1px rgba(255, 193, 7, 0.12), 0 0 12px rgba(255, 143, 0, 0.22) !important;
+      transition: box-shadow 180ms ease, border-color 180ms ease;
+    }
+    #camera-toolbar > button:hover {
+      border-color: rgba(255, 193, 7, 0.75) !important;
+      box-shadow: 0 0 0 1px rgba(255, 193, 7, 0.35), 0 0 18px rgba(255, 143, 0, 0.45) !important;
+    }
     #view-2d-container {
       background-color: var(--studio-charcoal);
     }
@@ -260,7 +269,7 @@
 
     <!-- Baris 2: Kontrol Kamera (3D/2D, Mode Geser/Putar, Awal, Pantry) -->
     <div class="flex items-center justify-start sm:justify-center">
-      <div class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
+      <div id="camera-toolbar" class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
         <button id="btn-mode-3d" onclick="switchViewMode('3d')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0">
           <i data-lucide="box" class="w-3 h-3"></i>
           <span>3D</span>
