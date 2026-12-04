@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import time
+from uuid import uuid4
 import wave
 import requests
 
@@ -21,6 +22,10 @@ WIB = timezone(timedelta(hours=7))
 QUOTA_FILE = "kuota_harian.json"
 HISTORY_FILE = "riwayat_topik.json"
 OUTPUT_DIR = "output"
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_REPOSITORY = os.getenv("GITHUB_REPOSITORY", "").strip()
+GITHUB_BRANCH = os.getenv("GITHUB_REF_NAME", "main").strip()
+TELEGRAM_UPDATE_ID = os.getenv("TELEGRAM_UPDATE_ID", "").strip()
 # ===============================================
 
 
@@ -62,13 +67,10 @@ def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False
 
 
 def load_json(path: str, default):
-    if os.path.exists(path):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return default
+    if not os.path.exists(path):
+        return default
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def save_json(path: str, data) -> None:
@@ -76,26 +78,260 @@ def save_json(path: str, data) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def check_and_increment_quota():
+def _normalize_quota(quota):
     today = today_wib()
-    quota = load_json(QUOTA_FILE, {"date": today, "count": 0})
     if quota.get("date") != today:
-        quota = {"date": today, "count": 0}
+        return {"date": today, "count": 0, "requests": []}
 
-    if quota["count"] >= MAX_DAILY_VIDEOS:
-        return False, quota["count"]
+    count = quota.get("count", 0)
+    request_ids = quota.get("requests", [])
+    if not isinstance(count, int) or count < 0:
+        raise ValueError("File kuota memiliki nilai count yang tidak valid.")
+    if not isinstance(request_ids, list) or not all(
+        isinstance(item, str) for item in request_ids
+    ):
+        raise ValueError("File kuota memiliki daftar requests yang tidak valid.")
+    return {"date": today, "count": count, "requests": request_ids}
 
-    quota["count"] += 1
-    save_json(QUOTA_FILE, quota)
-    return True, quota["count"]
+
+def _quota_contents_url() -> str:
+    if not GITHUB_TOKEN or not GITHUB_REPOSITORY:
+        raise RuntimeError("GITHUB_TOKEN dan GITHUB_REPOSITORY wajib tersedia di GitHub Actions.")
+    return f"https://api.github.com/repos/{GITHUB_REPOSITORY}/contents/{QUOTA_FILE}"
 
 
-def refund_quota() -> None:
-    today = today_wib()
-    quota = load_json(QUOTA_FILE, {"date": today, "count": 0})
-    if quota.get("date") == today and quota["count"] > 0:
-        quota["count"] -= 1
-        save_json(QUOTA_FILE, quota)
+def _mutate_quota(mutator):
+    url = _quota_contents_url()
+    headers = {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    for attempt in range(6):
+        response = requests.get(
+            url,
+            headers=headers,
+            params={"ref": GITHUB_BRANCH},
+            timeout=30,
+        )
+        if response.status_code == 404:
+            file_sha = None
+            quota = {"date": today_wib(), "count": 0, "requests": []}
+        else:
+            response.raise_for_status()
+            remote_file = response.json()
+            file_sha = remote_file["sha"]
+            encoded = re.sub(r"\s", "", remote_file["content"])
+            quota = _normalize_quota(json.loads(base64.b64decode(encoded).decode("utf-8")))
+
+        result, changed = mutator(quota)
+        if not changed:
+            return result
+
+        content = json.dumps(quota, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: update daily video quota",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": GITHUB_BRANCH,
+        }
+        if file_sha:
+            payload["sha"] = file_sha
+        save_response = requests.put(url, headers=headers, json=payload, timeout=30)
+        if save_response.status_code in (409, 422) and attempt < 5:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        save_response.raise_for_status()
+        return result
+
+    raise RuntimeError("Gagal memperbarui kuota setelah beberapa konflik GitHub Contents API.")
+
+
+def check_and_increment_quota(request_id: str):
+    def reserve(quota):
+        if request_id in quota["requests"]:
+            return (False, quota["count"], True), False
+        if quota["count"] >= MAX_DAILY_VIDEOS:
+            return (False, quota["count"], False), False
+        quota["count"] += 1
+        quota["requests"].append(request_id)
+        return (True, quota["count"], False), True
+
+    return _mutate_quota(reserve)
+
+
+def refund_quota(request_id: str) -> None:
+    def refund(quota):
+        if request_id not in quota["requests"]:
+            return None, False
+        quota["requests"].remove(request_id)
+        quota["count"] = max(0, quota["count"] - 1)
+        return None, True
+
+    _mutate_quota(refund)
+
+
+def _parse_model_json(raw: str):
+    clean = re.sub(
+        r"^\s*```(?:json)?\s*|\s*```\s*$",
+        "",
+        raw.strip(),
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    try:
+        return json.loads(clean)
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Respons model bukan JSON yang valid.") from error
+
+
+def format_daftar_larangan(history: list) -> str:
+    if not history:
+        return "Belum ada riwayat video."
+    baris = []
+    for index, item in enumerate(history, 1):
+        if isinstance(item, dict):
+            keywords = item.get("kata_kunci", [])
+            if not isinstance(keywords, list) or not all(
+                isinstance(keyword, str) for keyword in keywords
+            ):
+                raise ValueError(f"Kata kunci riwayat topik nomor {index} tidak valid.")
+            baris.append(
+                f"{index}. [{item.get('seri', '-')}] {item.get('judul', '')} "
+                f"(Inti: {item.get('inti_tema', '-')}; Kata kunci: "
+                f"{', '.join(keywords)})"
+            )
+        elif isinstance(item, str):
+            baris.append(f"{index}. {item}")
+        else:
+            raise ValueError(f"Format riwayat topik nomor {index} tidak valid.")
+    return "\n".join(baris)
+
+
+def ekstrak_info_tema(nara_out: str) -> dict:
+    prompt = (
+        "Ekstrak metadata ringkas dari konsep video berikut dalam format JSON valid SAJA "
+        "(tanpa markdown):\n"
+        '{"seri":"WHAT IF? / KENAPA? / CARA KERJA / AWAL MULA",'
+        '"judul":"judul singkat","inti_tema":"1 kalimat tentang fenomena utama",'
+        '"kata_kunci":["kata kunci 1","kata kunci 2"]}\n\n'
+        f"Konsep:\n{nara_out}"
+    )
+    data = _parse_model_json(
+        call_gemini_text(prompt, "Kamu adalah parser JSON yang akurat.")
+    )
+    if not isinstance(data, dict):
+        raise RuntimeError("Metadata tema harus berupa objek JSON.")
+
+    title = data.get("judul")
+    theme = data.get("inti_tema")
+    series = data.get("seri")
+    keywords = data.get("kata_kunci")
+    if not all(isinstance(value, str) and value.strip() for value in (title, theme, series)):
+        raise RuntimeError("Metadata tema harus memuat seri, judul, dan inti_tema.")
+    if not isinstance(keywords, list) or not all(
+        isinstance(item, str) and item.strip() for item in keywords
+    ):
+        raise RuntimeError("Metadata kata_kunci tidak valid.")
+    return {
+        "seri": series.strip(),
+        "judul": title.strip()[:80],
+        "inti_tema": theme.strip()[:300],
+        "kata_kunci": [item.strip()[:60] for item in keywords],
+    }
+
+
+def cek_apakah_tema_duplikat(kandidat: dict, history: list):
+    if not history:
+        return False, ""
+
+    prompt = (
+        "Bandingkan KANDIDAT VIDEO BARU dengan DAFTAR VIDEO LAMA berikut. "
+        "Tandai duplikat bila fenomena, pertanyaan inti, atau tema utama sama/terlalu mirip, "
+        "termasuk bila judulnya hanya diparafrase.\n\n"
+        f"KANDIDAT BARU:\n- Seri: {kandidat['seri']}\n- Judul: {kandidat['judul']}\n"
+        f"- Inti tema: {kandidat['inti_tema']}\n"
+        f"- Kata kunci: {', '.join(kandidat['kata_kunci'])}\n\n"
+        f"DAFTAR VIDEO LAMA:\n{format_daftar_larangan(history)}\n\n"
+        'Jawab hanya JSON valid: {"duplikat": true/false, "alasan": "alasan singkat"}'
+    )
+    result = _parse_model_json(
+        call_gemini_text(prompt, "Kamu adalah quality gatekeeper anti-konten duplikat.")
+    )
+    if not isinstance(result, dict) or not isinstance(result.get("duplikat"), bool):
+        raise RuntimeError("Hasil pemeriksaan duplikat tidak memiliki nilai boolean yang valid.")
+    reason = result.get("alasan", "")
+    if not isinstance(reason, str):
+        raise RuntimeError("Alasan pemeriksaan duplikat tidak valid.")
+    return result["duplikat"], reason
+
+
+def load_topic_history() -> list:
+    history = load_json(HISTORY_FILE, None)
+    if history is None:
+        legacy_path = "riwayat_topik.txt"
+        if not os.path.exists(legacy_path):
+            return []
+        with open(legacy_path, "r", encoding="utf-8") as file:
+            history = [line.strip() for line in file if line.strip()]
+    if not isinstance(history, list):
+        raise ValueError(f"{HISTORY_FILE} harus berisi array JSON.")
+    return history
+
+
+def persist_topic_history(history: list, entry: dict) -> None:
+    if not GITHUB_TOKEN or not GITHUB_REPOSITORY:
+        history.append(entry)
+        save_json(HISTORY_FILE, history)
+        return
+
+    url = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/contents/{HISTORY_FILE}"
+    headers = {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    for attempt in range(6):
+        response = requests.get(
+            url,
+            headers=headers,
+            params={"ref": GITHUB_BRANCH},
+            timeout=30,
+        )
+        if response.status_code == 404:
+            file_sha = None
+            latest_history = list(history)
+        else:
+            response.raise_for_status()
+            remote_file = response.json()
+            file_sha = remote_file["sha"]
+            encoded = re.sub(r"\s", "", remote_file["content"])
+            latest_history = json.loads(base64.b64decode(encoded).decode("utf-8"))
+            if not isinstance(latest_history, list):
+                raise ValueError(f"{HISTORY_FILE} harus berisi array JSON.")
+
+        if any(
+            isinstance(item, dict) and item.get("request_id") == entry["request_id"]
+            for item in latest_history
+        ):
+            return
+
+        latest_history.append(entry)
+        content = json.dumps(latest_history, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: record completed video topic",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": GITHUB_BRANCH,
+        }
+        if file_sha:
+            payload["sha"] = file_sha
+        save_response = requests.put(url, headers=headers, json=payload, timeout=30)
+        if save_response.status_code in (409, 422) and attempt < 5:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        save_response.raise_for_status()
+        return
+
+    raise RuntimeError("Gagal menyimpan riwayat topik setelah beberapa konflik GitHub Contents API.")
 
 
 def call_gemini_text(prompt: str, system_instruction: str = "") -> str:
@@ -178,42 +414,76 @@ def generate_raka_vo_wav(script_text: str, out_wav_path: str) -> bool:
 
 
 def main():
-    requested_topic = " ".join(sys.argv[1:]).strip() if len(sys.argv) > 1 else ""
+    arguments = sys.argv[1:]
+    if arguments and arguments[0].lower() == "buat_video":
+        arguments = arguments[1:]
+    elif arguments and arguments[0].lower() in {"setuju", "revisi"}:
+        raise ValueError(f"Aksi {arguments[0]!r} tidak didukung oleh pipeline produksi saat ini.")
+    requested_topic = os.getenv("DISPATCH_TOPIC", "").strip() or " ".join(arguments).strip()
+    request_id = TELEGRAM_UPDATE_ID or os.getenv("GITHUB_RUN_ID", "").strip() or str(uuid4())
 
-    allowed, used_count = check_and_increment_quota()
+    allowed, used_count, duplicate_request = check_and_increment_quota(request_id)
     if not allowed:
+        if duplicate_request:
+            send_telegram_text("Permintaan ini sudah pernah diproses; produksi duplikat dibatalkan.")
+            return
         send_telegram_text(
             f"🛑 Kuota harian sudah penuh ({used_count}/{MAX_DAILY_VIDEOS} video hari ini). "
             "Reset otomatis besok pukul 00:00 WIB."
         )
         return
 
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    history = load_json(HISTORY_FILE, [])
-    forbidden = ", ".join(history[-30:]) if history else "Belum ada"
-
     try:
+        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        history = load_topic_history()
         send_telegram_text(
             f"⚙️ Tim 8 divisi 'Jadi Gini' mulai bekerja (Kuota hari ini: {used_count}/{MAX_DAILY_VIDEOS})..."
         )
 
-        # 1. NARA — Riset Topik Viral (< 60 detik)
-        if requested_topic:
-            nara_out = call_gemini_text(
-                f"Kembangkan topik pilihan operator berikut menjadi konsep video edukasi pendek (<60 detik) "
-                f"untuk channel 'Jadi Gini' (seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA):\n"
-                f"Topik: {requested_topic}\nBerikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
-                "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+        # 1. NARA — Riset Topik Viral + pemeriksaan tema berulang
+        forbidden = format_daftar_larangan(history)
+        nara_out = ""
+        info_tema = {}
+        catatan_tolak = ""
+        for percobaan in range(1, 4):
+            if requested_topic:
+                nara_out = call_gemini_text(
+                    f"Kembangkan topik pilihan operator berikut menjadi konsep video edukasi pendek (<60 detik) "
+                    f"untuk channel 'Jadi Gini' (seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA):\n"
+                    f"Topik: {requested_topic}\nBerikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
+                    "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+                )
+            else:
+                catatan = (
+                    f"Catatan penolakan sebelumnya: {catatan_tolak}\n"
+                    if catatan_tolak
+                    else ""
+                )
+                nara_out = call_gemini_text(
+                    f"Tentukan 1 topik video edukasi/explainer viral BARU untuk channel 'Jadi Gini' "
+                    f"(<60 detik, seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA).\n"
+                    f"DILARANG memilih topik atau inti tema yang sama/mirip dengan:\n{forbidden}\n"
+                    f"{catatan}\n"
+                    "Berikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
+                    "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+                )
+
+            info_tema = ekstrak_info_tema(nara_out)
+            if requested_topic:
+                break
+
+            is_duplicate, reason = cek_apakah_tema_duplikat(info_tema, history)
+            if not is_duplicate:
+                break
+            catatan_tolak = (
+                f"'{info_tema['judul']}' ditolak karena mirip video lama ({reason})."
             )
         else:
-            nara_out = call_gemini_text(
-                f"Tentukan 1 topik video edukasi/explainer viral baru untuk channel 'Jadi Gini' (<60 detik, "
-                f"seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA). Hindari topik ini: [{forbidden}].\n"
-                "Berikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
-                "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+            raise RuntimeError(
+                f"Nara gagal menemukan tema baru setelah 3 percobaan. {catatan_tolak}"
             )
 
-        topic_title = re.sub(r"^#+\s*|Judul:\s*", "", nara_out.splitlines()[0], flags=re.I).strip()[:80]
+        topic_title = info_tema["judul"]
 
         # 2. BIMA — Naskah VO (< 60 detik)
         bima_out = call_gemini_text(
@@ -306,9 +576,17 @@ def main():
         with open(packet_path, "w", encoding="utf-8") as f:
             f.write(full_packet)
 
-        if topic_title and topic_title not in history:
-            history.append(topic_title)
-            save_json(HISTORY_FILE, history[-100:])
+        persist_topic_history(
+            history,
+            {
+                "tanggal": today_wib(),
+                "seri": info_tema["seri"],
+                "judul": topic_title,
+                "inti_tema": info_tema["inti_tema"],
+                "kata_kunci": info_tema["kata_kunci"],
+                "request_id": request_id,
+            },
+        )
 
         # Kirim ke Telegram
         send_telegram_text(
@@ -323,7 +601,16 @@ def main():
             send_telegram_file(vo_wav_path, caption=f"VO Raka — {topic_title}", as_audio=True)
 
     except Exception as e:
-        refund_quota()
+        try:
+            refund_quota(request_id)
+        except Exception as refund_error:
+            send_telegram_text(
+                f"❌ Produksi gagal: {e}\n"
+                f"⚠️ Pengembalian kuota juga gagal; periksa kuota GitHub Actions: {refund_error}"
+            )
+            raise RuntimeError(
+                f"Produksi gagal ({e}) dan pengembalian kuota gagal ({refund_error})."
+            ) from e
         send_telegram_text(f"❌ Produksi gagal (kuota dikembalikan): {e}")
         raise
 

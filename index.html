@@ -44,6 +44,13 @@
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.09);
     }
+    @media (max-width: 767px) {
+      .studio-glass {
+        background: rgba(13, 19, 33, 0.96);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -1092,18 +1099,28 @@
       scene.add(plantGroup);
     }
 
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth < 768;
+
     function init3DScene() {
       const container = document.getElementById("viewport-container");
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x090d16);
-      scene.fog = new THREE.FogExp2(0x090d16, 0.0085);
+      if (!isMobileDevice) {
+        scene.fog = new THREE.FogExp2(0x090d16, 0.0085);
+      }
 
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 240);
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobileDevice,
+        powerPreference: isMobileDevice ? "low-power" : "high-performance"
+      });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setPixelRatio(isMobileDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = !isMobileDevice;
+      if (!isMobileDevice) {
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      }
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.08;
       container.appendChild(renderer.domElement);
@@ -1112,22 +1129,24 @@
       mouse = new THREE.Vector2();
 
       // Pencahayaan Realistis 3-Point + Hemisphere Bounce
-      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.65);
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.75);
       scene.add(hemiLight);
 
       const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
       dirLight.position.set(22, 36, 24);
-      dirLight.castShadow = true;
-      dirLight.shadow.mapSize.width = 2048;
-      dirLight.shadow.mapSize.height = 2048;
-      dirLight.shadow.camera.near = 4;
-      dirLight.shadow.camera.far = 95;
-      dirLight.shadow.bias = -0.0005;
-      const d = 28;
-      dirLight.shadow.camera.left = -d;
-      dirLight.shadow.camera.right = d;
-      dirLight.shadow.camera.top = d;
-      dirLight.shadow.camera.bottom = -d;
+      if (!isMobileDevice) {
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 4;
+        dirLight.shadow.camera.far = 95;
+        dirLight.shadow.bias = -0.0005;
+        const d = 28;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+      }
       scene.add(dirLight);
 
       const warmCafeLight = new THREE.PointLight(0xf59e0b, 0.9, 26);
@@ -1902,12 +1921,22 @@
       }
     }
 
+    let frameAccumulator = 0;
+
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.1);
+      const rawDt = Math.min(clock.getDelta(), 0.1);
+      if (isMobileDevice) {
+        frameAccumulator += rawDt;
+        if (frameAccumulator < 1 / 35) return;
+      }
+      const dt = isMobileDevice ? frameAccumulator : rawDt;
+      frameAccumulator = 0;
       const elapsed = clock.getElapsedTime();
       updateStudioSimulation(dt, elapsed);
-      if (renderer && scene && camera) {
+      const outputsModal = document.getElementById("all-outputs-modal");
+      const modalOpen = Boolean(outputsModal && !outputsModal.classList.contains("hidden"));
+      if (renderer && scene && camera && viewMode === "3d" && !modalOpen) {
         renderer.render(scene, camera);
       }
     }

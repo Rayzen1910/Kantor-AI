@@ -1,25 +1,22 @@
-name: Auto Render Video Studio 24/7
+name: Studio Otonom Jadi Gini
 
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: "Mode eksekusi (produksi atau cek_telegram)"
-        required: false
-        default: "produksi"
+      action:
+        description: "Mulai produksi"
+        required: true
+        default: "buat_video"
         type: choice
         options:
-          - produksi
-          - cek_telegram
-  schedule:
-    - cron: "*/30 * * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - "studio_otonom.py"
-      - "suara_bos.*"
-      - ".github/workflows/auto_studio.yml"
+          - buat_video
+      topik:
+        description: "Topik opsional untuk /buat_video"
+        required: false
+        type: string
+  repository_dispatch:
+    types:
+      - buat_video
 
 permissions:
   contents: write
@@ -63,11 +60,11 @@ jobs:
           path: ~/.local/share/tts
           key: coqui-xtts-v2-${{ runner.os }}-py311
 
-      - name: Run Studio Otonom
+      - name: Run Requested Studio Action
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
-          BOT_NARA: ${{ secrets.BOT_NARA }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
           BOT_BIMA: ${{ secrets.BOT_BIMA }}
           BOT_KIRANA: ${{ secrets.BOT_KIRANA }}
           BOT_RAKA: ${{ secrets.BOT_RAKA }}
@@ -76,32 +73,19 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          EVENT_NAME: ${{ github.event_name }}
-          REQUESTED_MODE: ${{ inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          REQUEST_ACTION: ${{ github.event.client_payload.action || inputs.action || github.event.action }}
+          DISPATCH_TOPIC: ${{ github.event.client_payload.topik || inputs.topik || '' }}
+          TELEGRAM_UPDATE_ID: ${{ github.event.client_payload.update_id || '' }}
         run: |
-          if [ "$EVENT_NAME" = "schedule" ]; then
-            python studio_otonom.py cek_telegram
-          else
-            case "${REQUESTED_MODE:-produksi}" in
-              cek_telegram) python studio_otonom.py cek_telegram ;;
-              produksi) python studio_otonom.py ;;
-              *)
-                echo "::error::Mode harus produksi atau cek_telegram"
-                exit 1
-                ;;
-            esac
-          fi
-
-      - name: Commit Updated State
-        run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Actions"
-          for file in draft_konten.json riwayat_topik.txt channel_info.json voice_dna.json; do
-            if [ -f "$file" ]; then
-              git add -- "$file"
-            fi
-          done
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update studio state & channel info"
-            git push
-          fi
+          case "$REQUEST_ACTION" in
+            buat_video)
+              python studio_otonom.py "$REQUEST_ACTION"
+              ;;
+            *)
+              echo "::error::Aksi tidak dikenal: $REQUEST_ACTION"
+              exit 1
+              ;;
+          esac
