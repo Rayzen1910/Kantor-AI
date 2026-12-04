@@ -154,7 +154,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">Motion AI Studio</h1>
+            <h1 id="header-studio-title" class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">FaktaDunia Studio</h1>
             <span id="header-autopilot-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               24/7
@@ -202,7 +202,7 @@
   </header>
 
   <!-- DASHBOARD DRAWER (TERSEMBUNYI DI AWAL AGAR KANTOR 3D LANGSUNG TERLIHAT PENUH) -->
-  <aside id="left-production-panel" class="fixed left-2.5 right-2.5 sm:right-auto top-24 bottom-2.5 sm:w-[370px] z-40 flex flex-col gap-2.5 transform -translate-x-[120%] transition-transform duration-300 ease-out pointer-events-none">
+  <aside id="left-production-panel" class="fixed left-2.5 right-2.5 sm:right-auto top-24 bottom-2.5 sm:w-[375px] z-40 flex flex-col gap-2.5 transform -translate-x-[120%] transition-transform duration-300 ease-out pointer-events-none">
     <div class="studio-glass rounded-2xl p-3.5 shadow-2xl flex flex-col gap-3 max-h-full overflow-y-auto custom-scroll pointer-events-auto border border-white/15">
       <!-- Header Dashboard -->
       <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
@@ -213,6 +213,58 @@
         <button onclick="toggleLeftPanel()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
+      </div>
+
+      <!-- KARTU KONEKSI CHANNEL YOUTUBE -->
+      <div class="rounded-xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/40 border border-rose-500/30 p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="yt-ch-avatar" src="https://ui-avatars.com/api/?name=FD&background=ef4444&color=fff&bold=true" alt="Avatar" class="w-10 h-10 rounded-full border border-rose-400/40 object-cover shrink-0 bg-slate-800" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1">
+                <span id="yt-ch-badge-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="yt-ch-status-text" class="text-[9px] font-bold uppercase tracking-wider text-emerald-400">Channel Terhubung</span>
+              </div>
+              <div id="yt-ch-name" class="text-xs font-extrabold text-white truncate">FaktaDunia</div>
+              <div id="yt-ch-handle" class="text-[10px] text-slate-400 truncate">@FaktaDunia</div>
+            </div>
+          </div>
+          <button onclick="toggleChannelConnectForm()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white border border-white/10 shrink-0 flex items-center gap-1">
+            <i data-lucide="link" class="w-3 h-3 text-rose-400"></i>
+            <span>Atur</span>
+          </button>
+        </div>
+
+        <!-- Statistik Channel (Otomatis dari channel_info.json) -->
+        <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/10 text-center">
+          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
+            <div id="yt-ch-subs" class="text-xs font-extrabold text-white">-</div>
+            <div class="text-[9px] text-slate-400">Subscriber</div>
+          </div>
+          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
+            <div id="yt-ch-views" class="text-xs font-extrabold text-white">-</div>
+            <div class="text-[9px] text-slate-400">Total Views</div>
+          </div>
+          <div class="rounded-lg bg-slate-950/60 py-1.5 px-1">
+            <div id="yt-ch-videos" class="text-xs font-extrabold text-white">-</div>
+            <div class="text-[9px] text-slate-400">Video</div>
+          </div>
+        </div>
+
+        <!-- Form Hubungkan / Ganti Channel Manual -->
+        <form id="yt-connect-form" onsubmit="saveCustomChannel(event)" class="hidden pt-2 border-t border-white/10 space-y-2">
+          <div class="text-[10px] text-slate-300 font-semibold">Hubungkan / Ganti Channel YouTube:</div>
+          <input id="yt-input-name" type="text" placeholder="Nama Channel (misal: FaktaDunia)" class="w-full bg-slate-950/90 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" required />
+          <input id="yt-input-handle" type="text" placeholder="Handle / Link (misal: @FaktaDunia)" class="w-full bg-slate-950/90 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+          <div class="flex items-center justify-between gap-1.5">
+            <button type="button" onclick="syncChannelFromJson(true)" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-semibold text-sky-300 border border-sky-500/20">
+              ↻ Sync GitHub
+            </button>
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-[10px] font-bold">
+              Simpan Channel
+            </button>
+          </div>
+        </form>
       </div>
 
       <!-- Status Sistem Otonom (Tanpa Setting Manual) -->
@@ -416,14 +468,90 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI GEMINI API & HELPER AMAN
+    // 1. KONFIGURASI GEMINI API, CHANNEL YOUTUBE & HELPER AMAN
     // =========================================================================
-   let apiKey = localStorage.getItem("gemini_studio_key") || "";
-if (!apiKey) {
-  apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
-  if (apiKey) localStorage.setItem("gemini_studio_key", apiKey.trim());
-}
+    let apiKey = localStorage.getItem("gemini_studio_key") || "";
+    if (!apiKey) {
+      apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
+      if (apiKey) localStorage.setItem("gemini_studio_key", apiKey.trim());
+    }
     const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    let connectedChannel = {
+      nama: "FaktaDunia",
+      handle: "@FaktaDunia",
+      foto: "",
+      subscriber: null,
+      total_views: null,
+      total_video: null
+    };
+
+    function applyChannelToUI(data) {
+      connectedChannel = { ...connectedChannel, ...data };
+      const nameEl = document.getElementById("yt-ch-name");
+      const handleEl = document.getElementById("yt-ch-handle");
+      const avatarEl = document.getElementById("yt-ch-avatar");
+      const subsEl = document.getElementById("yt-ch-subs");
+      const viewsEl = document.getElementById("yt-ch-views");
+      const videosEl = document.getElementById("yt-ch-videos");
+      const headerTitle = document.getElementById("header-studio-title");
+
+      if (nameEl) nameEl.textContent = connectedChannel.nama || "FaktaDunia";
+      if (handleEl) handleEl.textContent = connectedChannel.handle || "@FaktaDunia";
+      if (headerTitle) headerTitle.textContent = `${connectedChannel.nama || "FaktaDunia"} Studio`;
+      if (avatarEl) {
+        avatarEl.src = connectedChannel.foto || `https://ui-avatars.com/api/?name=${encodeURIComponent(connectedChannel.nama || "FD")}&background=ef4444&color=fff&bold=true`;
+      }
+      if (subsEl) subsEl.textContent = connectedChannel.subscriber !== null ? Number(connectedChannel.subscriber).toLocaleString("id-ID") : "-";
+      if (viewsEl) viewsEl.textContent = connectedChannel.total_views !== null ? Number(connectedChannel.total_views).toLocaleString("id-ID") : "-";
+      if (videosEl) videosEl.textContent = connectedChannel.total_video !== null ? Number(connectedChannel.total_video).toLocaleString("id-ID") : "-";
+    }
+
+    function toggleChannelConnectForm() {
+      const form = document.getElementById("yt-connect-form");
+      if (!form) return;
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden")) {
+        document.getElementById("yt-input-name").value = connectedChannel.nama || "";
+        document.getElementById("yt-input-handle").value = connectedChannel.handle || "";
+      }
+    }
+
+    function saveCustomChannel(e) {
+      e.preventDefault();
+      const nama = document.getElementById("yt-input-name").value.trim() || "FaktaDunia";
+      let handle = document.getElementById("yt-input-handle").value.trim() || `@${nama.replace(/\s+/g, "")}`;
+      if (handle.includes("youtube.com/")) {
+        const parts = handle.split("youtube.com/")[1].split(/[/?#]/)[0];
+        handle = parts || handle;
+      }
+      const updated = {
+        ...connectedChannel,
+        nama,
+        handle: handle.startsWith("@") || handle.startsWith("UC") ? handle : `@${handle}`
+      };
+      try {
+        localStorage.setItem("motion_connected_channel", JSON.stringify(updated));
+      } catch (err) {}
+      applyChannelToUI(updated);
+      document.getElementById("yt-connect-form").classList.add("hidden");
+      showToast(`Channel ${updated.nama} terhubung ke kantor!`, "success");
+    }
+
+    async function syncChannelFromJson(manualNotify = false) {
+      try {
+        const res = await fetch(`channel_info.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("Not found");
+        const json = await res.json();
+        applyChannelToUI(json);
+        try {
+          localStorage.setItem("motion_connected_channel", JSON.stringify(connectedChannel));
+        } catch (err) {}
+        if (manualNotify) showToast(`Sinkronisasi ${json.nama} berhasil!`, "success");
+      } catch (err) {
+        if (manualNotify) showToast("Menunggu sinkronisasi pertama dari GitHub Actions.", "info");
+      }
+    }
 
     function safeCreateIcons() {
       if (typeof lucide !== "undefined" && lucide.createIcons) {
@@ -529,7 +657,7 @@ if (!apiKey) {
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk konten edukasi/explainer pendek (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
+        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk kanal YouTube Shorts edukasi/explainer (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
       },
       {
         id: "bima",
@@ -664,9 +792,16 @@ if (!apiKey) {
     let currentTopicTitle = "";
     let completedTopics = [];
 
-    // Muat skill .zip dan riwayat topik dari localStorage
+    // Muat skill .zip, channel & riwayat topik dari localStorage
     function loadSavedStudioState() {
       try {
+        const savedChannel = localStorage.getItem("motion_connected_channel");
+        if (savedChannel) {
+          applyChannelToUI(JSON.parse(savedChannel));
+        } else {
+          applyChannelToUI(connectedChannel);
+        }
+
         const savedTopics = localStorage.getItem("motion_studio_completed_topics");
         if (savedTopics) {
           completedTopics = JSON.parse(savedTopics) || [];
@@ -701,7 +836,6 @@ if (!apiKey) {
     let clickableTargets = [];
     let clock = new THREE.Clock();
 
-    // Membuat tekstur badge floating di atas kepala pekerja
     function createFloatingLabelTexture(name, statusText, accentHex, isWorking) {
       const canvas = document.createElement("canvas");
       canvas.width = 512;
@@ -710,7 +844,6 @@ if (!apiKey) {
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Latar belakang pill gelap
       const padX = 16;
       const padY = 14;
       const w = canvas.width - padX * 2;
@@ -736,14 +869,12 @@ if (!apiKey) {
       ctx.strokeStyle = isWorking ? "#fb923c" : accentHex;
       ctx.stroke();
 
-      // Baris 1: Nama Pekerja
       ctx.font = "800 32px Inter, sans-serif";
       ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(name, canvas.width / 2, 48);
 
-      // Baris 2: Aktivitas saat ini
       ctx.font = "600 25px Inter, sans-serif";
       ctx.fillStyle = isWorking ? "#fdba74" : "#cbd5e1";
       const cleanStatus = statusText.length > 30 ? statusText.slice(0, 29) + "…" : statusText;
@@ -754,7 +885,6 @@ if (!apiKey) {
       return tex;
     }
 
-    // Menghitung jalur melewati koridor tengah agar tidak menembus sekat kaca ruangan
     function computeCorridorPath(fromPos, toPos) {
       const path = [];
       const inTopRoom = fromPos.z < -4.2 && fromPos.x > -9.2;
@@ -762,14 +892,12 @@ if (!apiKey) {
       const destTopRoom = toPos.z < -4.2 && toPos.x > -9.2;
       const destBottomRoom = toPos.z > 4.2 && toPos.x > -9.2;
 
-      // 1. Jika sedang di dalam bilik ruangan, keluar lurus dulu ke pintu koridor
       if (inTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destTopRoom)) {
         path.push(new THREE.Vector3(fromPos.x, 0, -3.2));
       } else if (inBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destBottomRoom)) {
         path.push(new THREE.Vector3(fromPos.x, 0, 3.2));
       }
 
-      // 2. Bergerak menyusuri koridor utama jika tujuan berada di bilik ruangan lain
       if (destTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inTopRoom)) {
         path.push(new THREE.Vector3(toPos.x, 0, -3.2));
       } else if (destBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inBottomRoom)) {
@@ -795,7 +923,6 @@ if (!apiKey) {
       dragDist: 0
     };
 
-    // Tekstur Prosedural Realistis (Lantai Parket Kayu, Ubin Kafe, Layar Monitor)
     function createWoodFloorTexture() {
       const canvas = document.createElement("canvas");
       canvas.width = 512;
@@ -851,16 +978,13 @@ if (!apiKey) {
       ctx.fillStyle = "#0b1120";
       ctx.fillRect(0, 0, 256, 160);
 
-      // Header bar
       ctx.fillStyle = accentHex;
       ctx.fillRect(10, 10, 236, 12);
 
-      // Sidebar & Content blocks
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(10, 28, 56, 122);
       ctx.fillRect(74, 28, 172, 74);
 
-      // Timeline tracks
       ctx.fillStyle = accentHex;
       ctx.globalAlpha = 0.75;
       ctx.fillRect(74, 110, 110, 14);
@@ -869,7 +993,6 @@ if (!apiKey) {
       ctx.globalAlpha = 1;
 
       if (roomId === "raka") {
-        // Waveform audio
         ctx.strokeStyle = "#fb7185";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -937,7 +1060,6 @@ if (!apiKey) {
       raycaster = new THREE.Raycaster();
       mouse = new THREE.Vector2();
 
-      // Pencahayaan Realistis 3-Point + Hemisphere Bounce
       const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.65);
       scene.add(hemiLight);
 
@@ -976,7 +1098,6 @@ if (!apiKey) {
       const woodTex = createWoodFloorTexture();
       const cafeTex = createCafeTileTexture();
 
-      // Lantai Utama Gedung Sangat Luas (42 x 26)
       const floorGeo = new THREE.BoxGeometry(42, 0.5, 26);
       const floorMat = new THREE.MeshStandardMaterial({
         map: woodTex,
@@ -988,7 +1109,6 @@ if (!apiKey) {
       floor.receiveShadow = true;
       scene.add(floor);
 
-      // Dinding Arsitektural Modern dengan List Hitam & Jendela Panorama
       const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
       const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 });
 
@@ -1011,7 +1131,6 @@ if (!apiKey) {
       rightWall.receiveShadow = true;
       scene.add(rightWall);
 
-      // Karpet Koridor Tengah
       const corridorRunner = new THREE.Mesh(
         new THREE.BoxGeometry(27.5, 0.03, 3.4),
         new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.9 })
@@ -1020,7 +1139,6 @@ if (!apiKey) {
       corridorRunner.receiveShadow = true;
       scene.add(corridorRunner);
 
-      // --- AREA PANTRY, KAFE & SOFA LOUNGE LUAS (SISI KIRI: X = -21.2 s/d -10.2) ---
       const pantryFloor = new THREE.Mesh(
         new THREE.BoxGeometry(10.8, 0.05, 24.8),
         new THREE.MeshStandardMaterial({ map: cafeTex, roughness: 0.45 })
@@ -1029,7 +1147,6 @@ if (!apiKey) {
       pantryFloor.receiveShadow = true;
       scene.add(pantryFloor);
 
-      // Meja Bar Kopi Marmer + Kabinet Kayu
       const barCounter = new THREE.Mesh(
         new THREE.BoxGeometry(1.7, 1.15, 7.2),
         new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.45 })
@@ -1046,7 +1163,6 @@ if (!apiKey) {
       barTop.position.set(-19.5, 1.18, -5.2);
       scene.add(barTop);
 
-      // Mesin Espresso Stainless + Grinder
       const espressoMachine = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.72, 1.1),
         new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
@@ -1055,7 +1171,6 @@ if (!apiKey) {
       espressoMachine.castShadow = true;
       scene.add(espressoMachine);
 
-      // Kulkas Minuman Kaca
       const fridgeBody = new THREE.Mesh(
         new THREE.BoxGeometry(1.1, 2.4, 1.2),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
@@ -1071,7 +1186,6 @@ if (!apiKey) {
       fridgeGlass.rotation.y = Math.PI / 2;
       scene.add(fridgeGlass);
 
-      // Dispenser Air
       const dispenserBody = new THREE.Mesh(
         new THREE.BoxGeometry(0.75, 1.25, 0.75),
         new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
@@ -1086,7 +1200,6 @@ if (!apiKey) {
       waterGallon.position.set(-19.5, 1.55, -2.0);
       scene.add(waterGallon);
 
-      // Meja Makan Kafe & Kursi Bar
       const cafeTable = new THREE.Mesh(
         new THREE.CylinderGeometry(1.45, 1.45, 0.12, 28),
         new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
@@ -1110,7 +1223,6 @@ if (!apiKey) {
       snackPlate.position.set(-13.8, 0.99, 2.2);
       scene.add(snackPlate);
 
-      // Sofa Lounge L-Shape + Meja Kopi & Karpet Hangat
       const loungeRug = new THREE.Mesh(
         new THREE.BoxGeometry(5.6, 0.03, 4.6),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
@@ -1137,13 +1249,11 @@ if (!apiKey) {
       coffeeTable.castShadow = true;
       scene.add(coffeeTable);
 
-      // Tanaman Hias Sudut Studio
       createIndoorPlant(-20.6, 11.4, 1.25);
       createIndoorPlant(-10.8, -11.5, 1.15);
       createIndoorPlant(18.6, -11.5, 1.2);
       createIndoorPlant(18.6, 11.5, 1.2);
 
-      // --- 6 RUANGAN DIVISI PRODUKSI LUAS (3 ATAS, 3 BAWAH) ---
       const glassMat = new THREE.MeshPhysicalMaterial({
         color: 0xbae6fd,
         transparent: true,
@@ -1159,7 +1269,6 @@ if (!apiKey) {
         const isTopRow = rz < 0;
         const roomCenterZ = isTopRow ? -8.4 : 8.4;
 
-        // Karpet Zona Ruangan
         const zonePad = new THREE.Mesh(
           new THREE.BoxGeometry(8.2, 0.04, 8.2),
           new THREE.MeshStandardMaterial({
@@ -1171,7 +1280,6 @@ if (!apiKey) {
         zonePad.receiveShadow = true;
         scene.add(zonePad);
 
-        // Sekat Kaca dengan Bingkai Aluminium Hitam
         const glassDivider = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.8, 7.8), glassMat);
         glassDivider.position.set(rx - 4.2, 1.4, roomCenterZ);
         scene.add(glassDivider);
@@ -1180,7 +1288,6 @@ if (!apiKey) {
         topFrame.position.set(rx - 4.2, 2.82, roomCenterZ);
         scene.add(topFrame);
 
-        // Lampu Gantung Studio di Atas Setiap Ruangan
         const lampBar = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.08, 0.22),
           new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf8fafc, emissiveIntensity: 0.75 })
@@ -1188,7 +1295,6 @@ if (!apiKey) {
         lampBar.position.set(rx, 3.65, roomCenterZ);
         scene.add(lampBar);
 
-        // Meja Kerja Eksekutif Lebar + Aksen Kayu
         const deskZ = isTopRow ? -9.6 : 9.6;
         const desk = new THREE.Mesh(
           new THREE.BoxGeometry(3.4, 0.14, 1.5),
@@ -1206,7 +1312,6 @@ if (!apiKey) {
         legR.position.set(rx + 1.55, 0.43, deskZ);
         scene.add(legR);
 
-        // Dual Monitor Setup dengan Tekstur UI Menyala
         const uiTex = createMonitorUITexture(room.colorHex, room.id);
         const monZ = isTopRow ? -9.85 : 9.85;
 
@@ -1227,13 +1332,11 @@ if (!apiKey) {
         scene.add(screen);
         monitorScreens[room.id] = screen;
 
-        // Monitor Kedua (Vertikal / Referensi)
         const subMonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.08), frameMat);
         subMonFrame.position.set(rx + 0.98, 1.54, monZ + (isTopRow ? 0.12 : -0.12));
         subMonFrame.rotation.y = isTopRow ? -0.28 : Math.PI + 0.28;
         scene.add(subMonFrame);
 
-        // Keyboard & Mouse Pad
         const deskPad = new THREE.Mesh(
           new THREE.BoxGeometry(1.3, 0.02, 0.48),
           new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
@@ -1241,7 +1344,6 @@ if (!apiKey) {
         deskPad.position.set(rx - 0.2, 0.94, isTopRow ? deskZ + 0.32 : deskZ - 0.32);
         scene.add(deskPad);
 
-        // Kursi Kerja Ergonomis (Sandaran Tinggi + Roda)
         const chairZ = isTopRow ? -8.2 : 8.2;
         const chairSeat = new THREE.Mesh(
           new THREE.BoxGeometry(0.84, 0.14, 0.82),
@@ -1259,7 +1361,6 @@ if (!apiKey) {
         chairBack.castShadow = true;
         scene.add(chairBack);
 
-        // Rak Buku / Arsip di Sudut Setiap Ruangan
         const shelfX = rx + 3.2;
         const shelfZ = isTopRow ? -11.8 : 11.8;
         const shelf = new THREE.Mesh(
@@ -1270,9 +1371,7 @@ if (!apiKey) {
         shelf.castShadow = true;
         scene.add(shelf);
 
-        // Properti Spesifik Ruangan
         if (room.id === "raka") {
-          // Lampu ON AIR Merah + Boom Mic Studio
           const lampGeo = new THREE.BoxGeometry(1.35, 0.38, 0.2);
           const lampMat = new THREE.MeshStandardMaterial({
             color: 0x450a0a,
@@ -1289,7 +1388,6 @@ if (!apiKey) {
         }
 
         if (room.id === "arka") {
-          // 3D Render Progress Bar + PC Tower RGB di atas meja Arka
           const pcTower = new THREE.Mesh(
             new THREE.BoxGeometry(0.48, 0.95, 0.85),
             new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
@@ -1328,13 +1426,11 @@ if (!apiKey) {
         const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
         const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length], roughness: 0.7 });
 
-        // Badan
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
         torso.position.y = 1.04;
         torso.castShadow = true;
         group.add(torso);
 
-        // Kepala + Rambut
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
         head.position.y = 1.68;
         head.castShadow = true;
@@ -1348,7 +1444,6 @@ if (!apiKey) {
         hairBack.position.set(0, 0.04, -0.22);
         head.add(hairBack);
 
-        // Mata (menempel ke head agar ikut menoleh)
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
         const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.04), eyeMat);
         eyeL.position.set(-0.11, 0.03, 0.24);
@@ -1356,7 +1451,6 @@ if (!apiKey) {
         eyeR.position.set(0.11, 0.03, 0.24);
         head.add(eyeL, eyeR);
 
-        // Lengan Kiri & Kanan
         const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.18);
         const leftArm = new THREE.Mesh(armGeo, shirtMat);
         leftArm.position.set(-0.41, 1.06, 0);
@@ -1366,7 +1460,6 @@ if (!apiKey) {
         rightArm.castShadow = true;
         group.add(leftArm, rightArm);
 
-        // Cangkir Kopi Kecil di Tangan Kanan (terlihat saat minum di pantry)
         const cup = new THREE.Mesh(
           new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10),
           new THREE.MeshStandardMaterial({ color: 0xffffff })
@@ -1375,7 +1468,6 @@ if (!apiKey) {
         cup.visible = false;
         rightArm.add(cup);
 
-        // Kaki Kiri & Kanan + Sepatu
         const legGeo = new THREE.BoxGeometry(0.2, 0.64, 0.22);
         const leftLeg = new THREE.Mesh(legGeo, pantsMat);
         leftLeg.position.set(-0.15, 0.35, 0);
@@ -1391,7 +1483,6 @@ if (!apiKey) {
         rightLeg.add(rightShoe);
         group.add(leftLeg, rightLeg);
 
-        // Hitbox Invisible Lebih Besar agar Mudah Diklik di Layar HP
         const hitbox = new THREE.Mesh(
           new THREE.BoxGeometry(1.15, 2.25, 1.15),
           new THREE.MeshBasicMaterial({ visible: false })
@@ -1399,13 +1490,11 @@ if (!apiKey) {
         hitbox.position.y = 1.05;
         group.add(hitbox);
 
-        // Tandai semua child mesh dengan roomId untuk raycasting
         group.traverse(child => {
           child.userData.roomId = room.id;
           if (child.isMesh) clickableTargets.push(child);
         });
 
-        // Indikator Floating Sprite di atas kepala pekerja
         const initialBadgeTex = createFloatingLabelTexture(room.name, "🚶 Santai di Studio", room.colorHex, false);
         const labelSprite = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: initialBadgeTex, transparent: true, depthTest: false })
@@ -1414,7 +1503,6 @@ if (!apiKey) {
         labelSprite.scale.set(2.8, 0.76, 1);
         group.add(labelSprite);
 
-        // Posisi awal tersebar natural di area sosial / koridor
         const startWp = socialWaypoints[index % socialWaypoints.length];
         room.pos.copy(startWp.pos).add(new THREE.Vector3((index % 2 === 0 ? 0.7 : -0.7), 0, 0));
         room.targetPos.copy(room.pos);
@@ -1465,7 +1553,6 @@ if (!apiKey) {
     // 4. SIMULASI PERGERAKAN PEKERJA & KAMERA PENGIKUT
     // =========================================================================
     function updateStudioSimulation(dt, elapsed) {
-      // Ikuti langkah karyawan yang sedang diklik
       if (followWorkerId) {
         const trackedRoom = studioRooms.find(r => r.id === followWorkerId);
         if (trackedRoom) {
@@ -1477,20 +1564,17 @@ if (!apiKey) {
       camOrbit.radius += (camOrbit.desiredRadius - camOrbit.radius) * Math.min(1, dt * 6);
       applyCameraTransform();
 
-      // Lampu ON AIR Raka menyala terang saat bekerja
       if (onAirLampMesh) {
         const raka = studioRooms.find(r => r.id === "raka");
         onAirLampMesh.material.emissiveIntensity = raka && raka.state === "working" ? (0.8 + Math.sin(elapsed * 8) * 0.3) : 0.12;
       }
 
-      // Update Progress Bar 3D Render Arka
       if (arkaRenderBarFill) {
         const arka = studioRooms.find(r => r.id === "arka");
         const pct = arka ? Math.max(0.05, arka.progress / 100) : 0.05;
         arkaRenderBarFill.scale.x = pct;
       }
 
-      // Update setiap pekerja
       studioRooms.forEach((room, idx) => {
         const rig = workerMeshes[room.id];
         if (!rig) return;
@@ -1501,7 +1585,6 @@ if (!apiKey) {
         }
 
         if (room.state === "working") {
-          // Putuskan pasangan ngobrol jika salah satu dipanggil bekerja
           if (room.chatPartnerId) {
             const exPartner = studioRooms.find(r => r.id === room.chatPartnerId);
             if (exPartner && exPartner.chatPartnerId === room.id) {
@@ -1512,7 +1595,6 @@ if (!apiKey) {
             room.chatPartnerId = null;
           }
 
-          // Tentukan titik kursi kerja
           const isTop = room.deskPos.z < 0;
           const seatPos = new THREE.Vector3(room.deskPos.x, 0, isTop ? -8.2 : 8.2);
           if (room.targetPos.distanceTo(seatPos) > 0.15) {
@@ -1522,10 +1604,8 @@ if (!apiKey) {
           }
         } else {
           room.isSeatedAtDesk = false;
-          // Waktu luang: jalan-jalan ke pantry, makan, minum kopi, atau ngobrol berpasangan
           rig.wanderTimer -= dt;
           if (rig.wanderTimer <= 0) {
-            // Lepas pasangan lama sebelum memilih aktivitas baru
             if (room.chatPartnerId) {
               const oldPartner = studioRooms.find(r => r.id === room.chatPartnerId);
               if (oldPartner && oldPartner.chatPartnerId === room.id) {
@@ -1545,14 +1625,12 @@ if (!apiKey) {
               const peer = freePeers[Math.floor(Math.random() * freePeers.length)];
               const peerRig = workerMeshes[peer.id];
 
-              // Pasangkan kedua pekerja secara timbal balik
               room.chatPartnerId = peer.id;
               peer.chatPartnerId = room.id;
               if (peerRig) peerRig.wanderTimer = rig.wanderTimer;
 
               const walkTogether = Math.random() < 0.4;
               if (walkTogether) {
-                // Mode 1: Jalan bareng berdampingan menyusuri koridor
                 const destX = Math.max(-14, Math.min(14, (Math.random() - 0.5) * 26));
                 const destZ = (Math.random() - 0.5) * 2.6;
                 const destA = new THREE.Vector3(destX, 0, destZ - 0.52);
@@ -1566,7 +1644,6 @@ if (!apiKey) {
                 room.socialAction = `🚶💬 Jalan bareng ${peer.name}`;
                 peer.socialAction = `🚶💬 Jalan bareng ${room.name}`;
               } else {
-                // Mode 2: Bertemu di titik tengah koridor/lounge dan berdiri hadap-hadapan
                 const meetX = Math.max(-15, Math.min(14, (room.pos.x + peer.pos.x) * 0.5));
                 const meetZ = Math.max(-2.4, Math.min(2.4, (room.pos.z + peer.pos.z) * 0.5));
                 const spotA = new THREE.Vector3(meetX - 0.7, 0, meetZ);
@@ -1598,14 +1675,12 @@ if (!apiKey) {
           }
         }
 
-        // Ambil waypoint berikutnya agar mengikuti koridor & tidak menembus tembok
         const activeTarget = (room.waypoints && room.waypoints.length > 0) ? room.waypoints[0] : room.targetPos;
         const dir = new THREE.Vector3().subVectors(activeTarget, room.pos);
         dir.y = 0;
         const dist = dir.length();
 
         if (dist > 0.12) {
-          // Sedang berjalan menuju titik tujuan
           room.isSeatedAtDesk = false;
           const speed = room.state === "working" ? 4.8 : 2.1;
           dir.normalize();
@@ -1615,13 +1690,11 @@ if (!apiKey) {
           const targetAngle = Math.atan2(dir.x, dir.z);
           rig.group.rotation.y = targetAngle;
 
-          // Pose berdiri normal saat berjalan
           rig.torso.position.y = 1.02;
           rig.head.position.y = 1.66;
           rig.leftLeg.position.set(-0.15, 0.34, 0);
           rig.rightLeg.position.set(0.15, 0.34, 0);
 
-          // Ayunan kaki & tangan saat melangkah
           const stride = Math.sin(elapsed * (room.state === "working" ? 13 : 8) + idx);
           rig.leftLeg.rotation.x = stride * 0.55;
           rig.rightLeg.rotation.x = -stride * 0.55;
@@ -1630,15 +1703,12 @@ if (!apiKey) {
           rig.cup.visible = false;
           rig.group.position.y = Math.abs(Math.cos(elapsed * 8 + idx)) * 0.05;
         } else if (room.waypoints && room.waypoints.length > 1) {
-          // Lanjut ke waypoint berikutnya di jalur koridor
           room.waypoints.shift();
         } else {
-          // Sudah sampai di tujuan akhir
           room.waypoints = [];
           rig.group.position.y = 0;
 
           if (room.state === "working") {
-            // DUDUK DI KURSI KERJA (turunkan pinggul & tekuk lutut ke depan)
             room.isSeatedAtDesk = true;
             const isTop = room.deskPos.z < 0;
             rig.group.rotation.y = isTop ? Math.PI : 0;
@@ -1650,14 +1720,12 @@ if (!apiKey) {
             rig.leftLeg.rotation.x = -Math.PI / 2.2;
             rig.rightLeg.rotation.x = -Math.PI / 2.2;
 
-            // Tangan mengetik di meja
             rig.leftArm.position.y = 0.88;
             rig.rightArm.position.y = 0.88;
             rig.leftArm.rotation.x = -0.95 + Math.sin(elapsed * 22 + idx) * 0.16;
             rig.rightArm.rotation.x = -0.95 + Math.cos(elapsed * 22 + idx) * 0.16;
             rig.cup.visible = false;
           } else {
-            // Pose berdiri santai di Pantry / Lounge
             room.isSeatedAtDesk = false;
             rig.torso.position.y = 1.02;
             rig.head.position.y = 1.66;
@@ -1674,7 +1742,6 @@ if (!apiKey) {
               rig.rightArm.rotation.x = -1.25 + Math.sin(elapsed * 2.5 + idx) * 0.25;
               rig.leftArm.rotation.x = 0;
             } else if (room.chatPartnerId) {
-              // Hadap langsung ke arah lawan bicara saat berdiri mengobrol
               const partner = studioRooms.find(r => r.id === room.chatPartnerId);
               if (partner) {
                 const dx = partner.pos.x - room.pos.x;
@@ -1693,7 +1760,6 @@ if (!apiKey) {
           }
         }
 
-        // Perbarui indikator status floating di atas kepala pekerja
         let badgeStatus = room.socialAction;
         const isActivelyWorking = room.state === "working" && room.isSeatedAtDesk;
         if (room.state === "working" && !room.isSeatedAtDesk) {
@@ -1719,7 +1785,6 @@ if (!apiKey) {
         }
       });
 
-      // Sinkronkan posisi pekerja di mode 2D Denah & update live inspector
       if (viewMode === "2d") {
         render2DWorkersLayer();
       }
@@ -1779,7 +1844,6 @@ if (!apiKey) {
     }
 
     function panCameraByScreenDelta(dx, dy) {
-      // Melepas kunci kamera jika user menggeser layar secara manual, panel pekerja tetap terbuka
       if (followWorkerId) {
         followWorkerId = null;
       }
@@ -1943,7 +2007,6 @@ if (!apiKey) {
       const layer = document.getElementById("denah-workers-layer");
       if (!layer) return;
       layer.innerHTML = studioRooms.map(room => {
-        // Map x (-21.5..19.5) -> (4%..94%), z (-12.5..12.5) -> (8%..90%)
         const leftPct = Math.max(4, Math.min(94, ((room.pos.x + 21.5) / 41) * 90 + 4));
         const topPct = Math.max(8, Math.min(90, ((room.pos.z + 12.5) / 25) * 82 + 8));
         const isSelected = selectedRoomId === room.id;
@@ -2080,7 +2143,6 @@ if (!apiKey) {
       resetCameraFocus();
     }
 
-    // Upload File .ZIP Skill
     function triggerGlobalZipUpload(roomId) {
       pendingZipRoomId = roomId;
       const inp = document.getElementById("global-zip-input");
@@ -2129,9 +2191,7 @@ if (!apiKey) {
             name: room.skillName,
             content: room.skillContent
           }));
-        } catch (err) {
-          // Abaikan quota localStorage jika penuh
-        }
+        } catch (err) {}
 
         renderRoomDirectory();
         if (selectedRoomId === room.id) {
@@ -2143,10 +2203,9 @@ if (!apiKey) {
       }
     }
 
-    // Pemutar Voice Over (Web Speech API Bahasa Indonesia)
     function playVoiceOverAudio() {
       const raka = studioRooms.find(r => r.id === "raka");
-      const textToSpeak = (raka && raka.output) ? raka.output : "Halo, ini adalah pratinjau suara Voice Over dari studio edukasi Motion AI Studio.";
+      const textToSpeak = (raka && raka.output) ? raka.output : `Halo, ini adalah pratinjau suara Voice Over untuk channel ${connectedChannel.nama}.`;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(textToSpeak.slice(0, 600));
@@ -2178,7 +2237,6 @@ if (!apiKey) {
       copyTextFallback(room.output);
     }
 
-    // Chat Langsung 1-on-1 dengan Pekerja
     function renderInspectorChatLog(room) {
       const logEl = document.getElementById("inspector-chat-log");
       if (!logEl) return;
@@ -2208,7 +2266,7 @@ if (!apiKey) {
       room.chatHistory.push({ sender: "user", text });
       renderInspectorChatLog(room);
 
-      const sys = `${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
+      const sys = `Channel aktif: ${connectedChannel.nama} (${connectedChannel.handle}).\n${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
       const reply = await callGeminiWithRetry(
         `Konteks hasil kerjamu saat ini:\n${room.output || 'Belum ada'}\n\nPertanyaan/arahan bos: ${text}`,
         sys
@@ -2216,7 +2274,7 @@ if (!apiKey) {
 
       room.chatHistory.push({
         sender: "agent",
-        text: reply || `Siap, arahan dicatat dan akan langsung diterapkan pada siklus produksi!`
+        text: reply || `Siap, arahan untuk channel ${connectedChannel.nama} dicatat!`
       });
       if (selectedRoomId === room.id) renderInspectorChatLog(room);
     }
@@ -2255,7 +2313,6 @@ if (!apiKey) {
       renderRoomDirectory();
       setTicker(`${room.name} berjalan menuju meja kerjanya...`);
 
-      // Tunggu sampai pekerja benar-benar sampai dan DUDUK di kursi sebelum mulai bekerja
       await new Promise(resolve => {
         const waitSeated = setInterval(() => {
           if (room.isSeatedAtDesk) {
@@ -2296,21 +2353,21 @@ if (!apiKey) {
       if (btnTrigger) btnTrigger.disabled = true;
 
       try {
-        // Reset progres awal
         studioRooms.forEach(r => {
           r.progress = 0;
           r.state = "roaming";
         });
 
         const forbiddenList = completedTopics.slice(-25).join(", ") || "Belum ada";
+        const chContext = `Kanal YouTube: ${connectedChannel.nama} (${connectedChannel.handle})`;
 
-        // TAHAP 1: NARA (Riset Topik Edukasi Viral < 60 Detik)
+        // TAHAP 1: NARA
         const nara = studioRooms[0];
         const ideaOutput = await simulateStepProgress(
           nara,
-          "Meriset ide topik edukasi viral (< 60 detik)...",
+          `Meriset ide topik viral untuk ${connectedChannel.nama}...`,
           async () => {
-            const prompt = `Tentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
+            const prompt = `${chContext}\nTentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
 Jangan pilih topik dari riwayat berikut: [${forbiddenList}].
 Berikan:
 1. Judul Hook Utama
@@ -2327,67 +2384,66 @@ Berikan:
         if (dashTopic) dashTopic.textContent = currentTopicTitle;
         if (denahTopic) denahTopic.textContent = currentTopicTitle;
 
-        // TAHAP 2: BIMA (Pembuat Naskah < 60 Detik)
+        // TAHAP 2: BIMA
         const bima = studioRooms[1];
         const scriptOutput = await simulateStepProgress(
           bima,
           "Menulis naskah VO padat (< 60 detik)...",
           async () => {
-            const prompt = `Berdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tanpa basa-basi.`;
+            const prompt = `${chContext}\nBerdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tanpa basa-basi.`;
             const res = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}`);
             return res || "Pernah sadar nggak kenapa waktu terasa makin cepat saat kita dewasa? Otak kita merekam memori baru jauh lebih padat saat kecil...";
           }
         );
 
-        // TAHAP 3: KIRANA (Pembuat Referensi Video)
+        // TAHAP 3: KIRANA
         const kirana = studioRooms[2];
         const visualOutput = await simulateStepProgress(
           kirana,
           "Menyusun 5 scene referensi visual motion graphic...",
           async () => {
-            const prompt = `Dari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
+            const prompt = `${chContext}\nDari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
             const res = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}`);
             return res || "Adegan 1: Jam berputar cepat di atas siluet kepala manusia (Clean vector flat motion graphic, 9:16).";
           }
         );
 
-        // TAHAP 4: RAKA (Voice Over)
+        // TAHAP 4: RAKA
         const raka = studioRooms[3];
         const voOutput = await simulateStepProgress(
           raka,
           "Menyiapkan skrip & intonasi Voice Over...",
           async () => {
-            const prompt = `Rapikan naskah berikut menjadi panduan rekaman Voice Over siap baca (tambahkan penanda [JEDA], [TEKANAN], dan estimasi detik agar total < 60 detik):\n${scriptOutput}`;
+            const prompt = `${chContext}\nRapikan naskah berikut menjadi panduan rekaman Voice Over siap baca (tambahkan penanda [JEDA], [TEKANAN], dan estimasi detik agar total < 60 detik):\n${scriptOutput}`;
             const res = await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}`);
             return res || scriptOutput;
           }
         );
 
-        // TAHAP 5: ARKA (Bagian Render + Skill ZIP jika terpasang)
+        // TAHAP 5: ARKA
         const arka = studioRooms[4];
         const renderOutput = await simulateStepProgress(
           arka,
           "Merakit timeline motion graphic & parameter render MP4...",
           async () => {
-            const prompt = `Susun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
+            const prompt = `${chContext}\nSusun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
             const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}`);
             return res || "Render Spec: 1080x1920 30fps H.264 + AAC 192kbps, durasi 48 detik, subtitle dinamis aktif.";
           }
         );
 
-        // TAHAP 6: SORA (Pengecekan Video / QC)
+        // TAHAP 6: SORA
         const sora = studioRooms[5];
         await simulateStepProgress(
           sora,
-          "Memeriksa kualitas akhir, durasi & kelayakan upload...",
+          `Memeriksa kualitas akhir untuk ${connectedChannel.nama}...`,
           async () => {
-            const prompt = `Lakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts.`;
+            const prompt = `${chContext}\nLakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts untuk ${connectedChannel.nama}.`;
             const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}`);
-            return res || "STATUS: LOLOS QC (95/100). Durasi aman di bawah 60 detik, hook kuat, siap upload!";
+            return res || `STATUS: LOLOS QC (95/100). Siap upload ke ${connectedChannel.nama}!`;
           }
         );
 
-        // Simpan ke memori topik selesai
         if (currentTopicTitle && !completedTopics.includes(currentTopicTitle)) {
           completedTopics.push(currentTopicTitle);
           try {
@@ -2402,7 +2458,6 @@ Berikan:
         isCycleRunning = false;
         if (btnTrigger) btnTrigger.disabled = false;
 
-        // Jika Mode Auto-Pilot 24/7 aktif, otomatis mulai topik baru setelah jeda aman 8 detik
         if (isAutoPilotActive) {
           setTimeout(() => {
             if (isAutoPilotActive && !isCycleRunning) {
@@ -2417,7 +2472,7 @@ Berikan:
     // 8. MODAL PAKET HASIL LENGKAP
     // =========================================================================
     function buildFullPacketText() {
-      const header = `=== PAKET PRODUKSI MOTION AI STUDIO ===\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
+      const header = `=== PAKET PRODUKSI ${connectedChannel.nama.toUpperCase()} STUDIO ===\nChannel: ${connectedChannel.nama} (${connectedChannel.handle})\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
       return header + studioRooms.map(r => `[${r.fullTitle}]\n${r.output || "(Belum tersedia)"}`).join("\n\n---------------------------------------\n\n");
     }
 
@@ -2425,7 +2480,7 @@ Berikan:
       const modal = document.getElementById("all-outputs-modal");
       const body = document.getElementById("all-outputs-body");
       const sub = document.getElementById("modal-packet-subtitle");
-      if (sub) sub.textContent = `Topik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}`;
+      if (sub) sub.textContent = `${connectedChannel.nama} • Topik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}`;
 
       if (body) {
         body.innerHTML = studioRooms.map(r => `
@@ -2471,12 +2526,12 @@ Berikan:
     // =========================================================================
     window.addEventListener("load", () => {
       loadSavedStudioState();
+      syncChannelFromJson(false);
       init3DScene();
       renderRoomDirectory();
       safeCreateIcons();
       animate();
 
-      // Langsung mulai siklus produksi otonom setelah kantor 3D tampil
       setTimeout(() => {
         if (isAutoPilotActive && !isCycleRunning) {
           runFullAutonomousCycle();
