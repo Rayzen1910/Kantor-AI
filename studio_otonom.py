@@ -16,6 +16,9 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
+# Setujui lisensi Coqui XTTS-v2 otomatis di environment server
+os.environ["COQUI_TOS_AGREED"] = "1"
+
 # ==========================================
 # KONFIGURASI ENVIRONMENT & 6 BOT TELEGRAM
 # ==========================================
@@ -26,7 +29,7 @@ BOTS = {
     "nara": os.environ.get("BOT_NARA", ""),     # Produser & Koordinator
     "bima": os.environ.get("BOT_BIMA", ""),     # Riset & Penulis Naskah
     "kirana": os.environ.get("BOT_KIRANA", ""), # Desainer & Referensi Visual
-    "raka": os.environ.get("BOT_RAKA", ""),     # Voice Over & Intonasi Audio
+    "raka": os.environ.get("BOT_RAKA", ""),     # Voice Over & Voice Cloning
     "arka": os.environ.get("BOT_ARKA", ""),     # Quality Control & Revisi
     "sora": os.environ.get("BOT_SORA", ""),     # Manajer Upload YouTube
 }
@@ -34,8 +37,6 @@ BOTS = {
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "")
 YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET", "")
 YT_REFRESH_TOKEN = os.environ.get("YT_REFRESH_TOKEN", "")
-ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
-ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "")
 
 SKILL_DIR = "motion-graphic-by-dmvtkn"
 DRAFT_FILE = "draft_konten.json"
@@ -44,6 +45,8 @@ CHANNEL_FILE = "channel_info.json"
 VOICE_DNA_FILE = "voice_dna.json"
 VOICE_SAMPLE_CANDIDATES = ["suara_bos.mp3", "suara_bos.wav", "suara_bos.m4a", "suara_bos.ogg"]
 OUTPUT_VIDEO = "final_shorts.mp4"
+
+_XTTS_MODEL = None
 
 
 def kirim_pesan(bot_key, teks, reply_to=None):
@@ -198,13 +201,58 @@ def bangun_konteks_channel(data_channel):
 
 
 # ==========================================
-# 2. RAKA VOICE & SPEAKING-STYLE CLONING + INTONASI
+# 2. RAKA COQUI XTTS-v2 VOICE CLONING (GRATIS) + DNA GAYA BICARA
 # ==========================================
 def cari_file_sampel_suara():
     for nama in VOICE_SAMPLE_CANDIDATES:
         if os.path.exists(nama):
             return nama
     return None
+
+
+def siapkan_wav_referensi(sample_path):
+    ref_wav = "temp_ref_bos_22k.wav"
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", sample_path, "-ac", "1", "-ar", "22050", "-t", "20", ref_wav],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+    )
+    return ref_wav
+
+
+def muat_model_xtts():
+    global _XTTS_MODEL
+    if _XTTS_MODEL is not None:
+        return _XTTS_MODEL
+    from TTS.api import TTS
+    print("[RAKA] Memuat model Coqui XTTS-v2 untuk kloning suara gratis...")
+    _XTTS_MODEL = TTS("tts_models/multilingual/multi-dataset/xtts_v2", gpu=False)
+    return _XTTS_MODEL
+
+
+def pecah_kalimat_pendek(teks, maks_karakter=180):
+    potongan_awal = re.split(r'(?<=[.!?])\s+', teks.strip())
+    hasil = []
+    for p in potongan_awal:
+        p = p.strip()
+        if not p:
+            continue
+        if len(p) <= maks_karakter:
+            hasil.append(p)
+        else:
+            kata = p.split()
+            baris = ""
+            for k in kata:
+                if len(baris) + len(k) + 1 <= maks_karakter:
+                    baris = f"{baris} {k}".strip()
+                else:
+                    if baris:
+                        hasil.append(baris)
+                    baris = k
+            if baris:
+                hasil.append(baris)
+    return hasil or [teks.strip()]
 
 
 def analisis_gaya_bicara_bos():
@@ -217,21 +265,22 @@ def analisis_gaya_bicara_bos():
         except Exception:
             pass
 
-    if not sample_path:
+    if not sample_path or not GEMINI_API_KEY:
         return dna_lama
 
     mtime = os.path.getmtime(sample_path)
     if dna_lama.get("source_file") == sample_path and dna_lama.get("mtime") == mtime:
         return dna_lama
 
-    print(f"[RAKA] Menganalisis gaya bicara dari {sample_path}...")
-    client = genai.Client(api_key=GEMINI_API_KEY)
-    uploaded = client.files.upload(file=sample_path)
+    try:
+        print(f"[RAKA] Menganalisis gaya bicara dari {sample_path}...")
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        uploaded = client.files.upload(file=sample_path)
 
-    prompt = """Dengarkan rekaman suara kreator ini dengan saksama. Tugasmu membedah CARA NGOMONG dan KARAKTER VOKAL kreator ini agar AI bisa menirunya persis:
-1. Gaya bahasa, logat daerah/gaul, dan kata-kata ciri khas yang sering dipakai (contoh: 'nih', 'lho', 'bayangin deh', 'ternyata', dll).
+        prompt = """Dengarkan rekaman suara kreator ini dengan saksama. Tugasmu membedah CARA NGOMONG dan KARAKTER VOKAL kreator ini agar AI bisa menirunya persis:
+1. Gaya bahasa, logat daerah/gaul, dan kata-kata ciri khas yang sering dipakai (contoh: 'nih', 'lho', 'bayangin deh', 'nah jadi gini', dll).
 2. Pola kalimat & ritme jeda (apakah cepat-enerjik, santai seperti ngobrol sama teman, atau dramatis).
-3. Estimasi setelan TTS Bahasa Indonesia yang paling mendekati karakter suaranya:
+3. Estimasi setelan TTS Bahasa Indonesia cadangan:
    - rate_persen: angka antara "-5%" sampai "+15%"
    - pitch_hz: angka antara "-6Hz" sampai "+6Hz"
    - gaya_penulisan_vo: instruksi detail untuk penulis naskah agar kalimatnya terdengar 100% seperti orang di rekaman ini.
@@ -245,20 +294,23 @@ Keluarkan HANYA JSON valid tanpa markdown dengan format:
   "pitch_hz": "+0Hz"
 }"""
 
-    res = client.models.generate_content(
-        model="gemini-3-flash-preview",
-        contents=[uploaded, prompt],
-    )
-    raw = res.text.strip()
-    if raw.startswith("```"):
-        raw = raw.split("\n", 1)[1].rsplit("```", 1)[0]
+        res = client.models.generate_content(
+            model="gemini-3-flash-preview",
+            contents=[uploaded, prompt],
+        )
+        raw = res.text.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1].rsplit("```", 1)[0]
 
-    dna = json.loads(raw.strip())
-    dna["source_file"] = sample_path
-    dna["mtime"] = mtime
-    with open(VOICE_DNA_FILE, "w", encoding="utf-8") as f:
-        json.dump(dna, f, ensure_ascii=False, indent=2)
-    return dna
+        dna = json.loads(raw.strip())
+        dna["source_file"] = sample_path
+        dna["mtime"] = mtime
+        with open(VOICE_DNA_FILE, "w", encoding="utf-8") as f:
+            json.dump(dna, f, ensure_ascii=False, indent=2)
+        return dna
+    except Exception as e:
+        print(f"[INFO analisis_gaya_bicara_bos]: {e}")
+        return dna_lama
 
 
 def normalisasi_teks_vo(teks: str) -> str:
@@ -288,7 +340,55 @@ def simpan_pcm_ke_wav(pcm_bytes, wav_path, rate=24000):
 async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Friendly"):
     teks_bersih = normalisasi_teks_vo(teks)
     gaya_bos = (voice_dna or {}).get("gaya_penulisan_vo", "Santai, ekspresif, seperti ngobrol dengan teman")
+    sample_path = cari_file_sampel_suara()
 
+    # 1. PRIORITAS UTAMA: Coqui XTTS-v2 (Kloning pita suara asli Boss 100% gratis)
+    if sample_path:
+        try:
+            ref_wav = siapkan_wav_referensi(sample_path)
+            tts = muat_model_xtts()
+            potongan = pecah_kalimat_pendek(teks_bersih, maks_karakter=180)
+            part_wavs = []
+
+            for idx, kalimat in enumerate(potongan):
+                p_wav = f"temp_xtts_{idx}.wav"
+                tts.tts_to_file(
+                    text=kalimat,
+                    speaker_wav=ref_wav,
+                    language="id",
+                    file_path=p_wav,
+                )
+                part_wavs.append(p_wav)
+
+            list_txt = "temp_xtts_concat.txt"
+            with open(list_txt, "w", encoding="utf-8") as lf:
+                for pw in part_wavs:
+                    lf.write(f"file '{os.path.abspath(pw)}'\n")
+
+            merged_wav = "temp_xtts_merged.wav"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_txt, "-c", "copy", merged_wav],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+            )
+
+            tempo_filter = "atempo=1.06" if style_segmen == "Promote" else ("atempo=0.96" if style_segmen == "Whisper" else "atempo=1.02")
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", merged_wav, "-af", f"{tempo_filter},loudnorm=I=-14:TP=-1.5:LRA=11", output_mp3],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+            )
+
+            for f in part_wavs + [list_txt, merged_wav]:
+                if os.path.exists(f):
+                    os.remove(f)
+            return
+        except Exception as e:
+            print(f"[INFO Coqui XTTS-v2 fallback ke Gemini TTS]: {e}")
+
+    # 2. CADANGAN 1: Gemini Native TTS
     preset_style = {
         "Whisper": "Whisper quietly, mysterious and suspenseful tone",
         "Friendly": "Warm, friendly, natural Indonesian conversational delivery with micro-pauses",
@@ -298,28 +398,6 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
     }
     instruksi_style = preset_style.get(style_segmen, style_segmen)
 
-    # 1. Opsi ElevenLabs Voice Clone jika API Key dipasang
-    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
-        try:
-            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
-            headers = {
-                "xi-api-key": ELEVENLABS_API_KEY,
-                "Content-Type": "application/json",
-            }
-            payload = {
-                "text": teks_bersih,
-                "model_id": "eleven_multilingual_v2",
-                "voice_settings": {"stability": 0.45, "similarity_boost": 0.85},
-            }
-            resp = requests.post(url, json=payload, headers=headers, timeout=60)
-            if resp.status_code == 200:
-                with open(output_mp3, "wb") as f:
-                    f.write(resp.content)
-                return
-        except Exception as e:
-            print(f"[INFO ElevenLabs fallback]: {e}")
-
-    # 2. Gemini Native TTS (bisa atur style & intonasi sesuai alur segmen!)
     if GEMINI_API_KEY:
         try:
             client = genai.Client(api_key=GEMINI_API_KEY)
@@ -353,7 +431,7 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
         except Exception as e:
             print(f"[INFO Gemini TTS fallback ke Edge-TTS]: {e}")
 
-    # 3. Cadangan otomatis: Edge-TTS terkalibrasi + EQ FFmpeg
+    # 3. CADANGAN 2: Edge-TTS terkalibrasi + EQ FFmpeg
     rate = (voice_dna or {}).get("rate_persen", "+6%")
     pitch = (voice_dna or {}).get("pitch_hz", "+0Hz")
     if style_segmen == "Promote":
@@ -380,7 +458,7 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
 
 
 # ==========================================
-# 3. PEMBUATAN NASKAH OLEH TIM KREATIF
+# 3. PEMBUATAN NASKAH & VISUAL PALET RESMI "JADI GINI"
 # ==========================================
 def buat_naskah_gemini(catatan_revisi=None, draft_lama=None, data_channel=None, voice_dna=None):
     client = genai.Client(api_key=GEMINI_API_KEY)
@@ -399,7 +477,7 @@ Gunakan bahasa lisan yang persis seperti cara Boss berbicara di atas (kalimat pe
 =========================================================="""
 
     prompt = f"""
-Kamu adalah tim kreatif kanal YouTube Shorts edukasi (seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA).
+Kamu adalah tim kreatif kanal YouTube Shorts edukasi "Jadi Gini" (seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA).
 {konteks_channel}
 {instruksi_gaya_suara}
 
@@ -416,16 +494,20 @@ PERBAIKI naskah di atas berdasarkan catatan revisi dari Boss:
 """
     else:
         prompt += """
-Buat 1 ide topik baru yang segar, unik, selaras dengan isi & gaya channel di atas, berdurasi 35-50 detik (5-6 segmen).
+Buat 1 ide topik baru yang segar, unik, selaras dengan isi & gaya channel di atas (5-6 segmen), dibuka pertanyaan hook tanpa salam, dan wajib memakai kalimat jembatan "Nah, jadi gini..." sebelum penjelasan inti.
 """
 
     prompt += """
-Untuk setiap segmen, pilih `style_vo` yang paling pas dengan intonasi adegannya dari daftar ini:
-- "Promote" (untuk Hook 3 detik pertama yang enerjik)
-- "Friendly" (untuk penjelasan utama yang hangat & santai)
-- "Narration" (untuk fakta penting yang tegas & dramatis)
-- "Podcast" (untuk alur cerita tenang)
-- "Whisper" (untuk rahasia / plot twist mengejutkan)
+Gunakan palet warna resmi "Jadi Gini" pada setiap segmen (DILARANG memakai biru tua lama):
+- Latar utama (`warna_bg`): "#F3DFC1" (Warm Cream) atau "#1E1F24" (Dark Charcoal untuk momen plot twist)
+- Aksen (`warna_aksen`): "#FFC107" atau "#FF8F00" (Golden Amber)
+
+Untuk setiap segmen, pilih `style_vo` yang paling pas dengan intonasi adegannya:
+- "Promote" (Hook 3 detik pertama yang enerjik)
+- "Friendly" (Penjelasan utama yang hangat & santai)
+- "Narration" (Fakta penting yang tegas & dramatis)
+- "Podcast" (Alur cerita tenang)
+- "Whisper" (Rahasia / plot twist mengejutkan)
 
 Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis seperti ini:
 {
@@ -437,9 +519,9 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
     {
       "style_vo": "Promote",
       "teks_vo": "Kalimat narasi lisan sesuai gaya ngomong Boss (natural, tanpa simbol aneh).",
-      "teks_layar": "POIN UTAMA DI LAYAR (MAKS 6 KATA)",
-      "warna_bg": "#111827",
-      "warna_aksen": "#38BDF8"
+      "teks_layar": "POIN UTAMA DI LAYAR (MAKS 4 KATA)",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FFC107"
     }
   ]
 }
@@ -458,50 +540,60 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
 
 def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="Jadi Gini"):
     width, height = 1080, 1920
-    bg_color = segmen.get("warna_bg", "#0F172A")
-    accent_color = segmen.get("warna_aksen", "#38BDF8")
+    bg_color = segmen.get("warna_bg", "#F3DFC1")
+    accent_color = segmen.get("warna_aksen", "#FFC107")
+    is_dark = bg_color.upper() in ("#1E1F24", "#111827", "#0F172A")
+    text_primary = "#FFFDF7" if is_dark else "#1E1F24"
+    text_secondary = "#E2E8F0" if is_dark else "#334155"
 
     img = Image.new("RGB", (width, height), color=bg_color)
     draw = ImageDraw.Draw(img)
 
-    draw.rectangle([50, 120, width - 50, height - 180], outline=accent_color, width=6)
-    draw.rectangle([90, 180, 420, 250], fill=accent_color)
+    # Tekstur grid kotak-kotak tipis ala @nahhjadi saat latar cream
+    if not is_dark:
+        for gx in range(0, width, 60):
+            draw.line([(gx, 0), (gx, height)], fill="#DFD0B6", width=2)
+        for gy in range(0, height, 60):
+            draw.line([(0, gy), (width, gy)], fill="#DFD0B6", width=2)
+
+    draw.rectangle([50, 120, width - 50, height - 180], outline=accent_color, width=8)
+    draw.rectangle([90, 180, 440, 255], fill=accent_color)
 
     try:
         font_badge = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
-        font_main = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 74)
-        font_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 42)
+        font_main = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 76)
+        font_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44)
     except Exception:
         font_badge = ImageFont.load_default()
         font_main = ImageFont.load_default()
         font_sub = ImageFont.load_default()
 
-    draw.text((115, 195), f"{nama_channel.upper()} • {idx + 1}/{total}", fill="#0F172A", font=font_badge)
+    draw.text((115, 196), f"{nama_channel.upper()} • {idx + 1}/{total}", fill="#1E1F24", font=font_badge)
 
     teks_layar = segmen.get("teks_layar", "").upper()
-    wrapped = textwrap.fill(teks_layar, width=18)
+    wrapped = textwrap.fill(teks_layar, width=16)
     bbox = draw.multiline_textbbox((0, 0), wrapped, font=font_main, align="center")
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     draw.multiline_text(
         ((width - tw) / 2, (height - th) / 2 - 80),
         wrapped,
-        fill="#FFFFFF",
+        fill=text_primary,
         font=font_main,
         align="center",
-        spacing=20,
+        spacing=22,
     )
 
     teks_vo = segmen.get("teks_vo", "")
-    wrapped_vo = textwrap.fill(teks_vo, width=36)
+    wrapped_vo = textwrap.fill(teks_vo, width=34)
     bbox_vo = draw.multiline_textbbox((0, 0), wrapped_vo, font=font_sub, align="center")
     vw, vh = bbox_vo[2] - bbox_vo[0], bbox_vo[3] - bbox_vo[1]
     draw.multiline_text(
-        ((width - vw) / 2, height - vh - 300),
+        ((width - vw) / 2, height - vh - 320),
         wrapped_vo,
-        fill="#E2E8F0",
+        fill=text_secondary,
         font=font_sub,
         align="center",
-        spacing=12,
+        spacing=14,
     )
 
     img.save(img_path)
@@ -539,7 +631,7 @@ def render_video_lengkap(draft, voice_dna=None, nama_channel="Jadi Gini"):
 
     for c in clips:
         c.close()
-    for f in temp_files:
+    for f in temp_files + ["temp_ref_bos_22k.wav"]:
         if os.path.exists(f):
             os.remove(f)
 
@@ -559,7 +651,7 @@ def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="Jadi Gini"):
         "snippet": {
             "title": judul[:100],
             "description": deskripsi,
-            "tags": [nama_channel.replace(" ", ""), "FaktaUnik", "Edukasi", "Shorts"],
+            "tags": [nama_channel.replace(" ", ""), "JadiGini", "FaktaUnik", "Edukasi", "Shorts"],
             "categoryId": "27",
         },
         "status": {
@@ -578,6 +670,7 @@ def mode_produksi(catatan_revisi=None):
     data_channel = sinkron_channel_youtube()
     nama_ch = (data_channel or {}).get("nama", "Jadi Gini")
     voice_dna = analisis_gaya_bicara_bos()
+    punya_sampel = cari_file_sampel_suara() is not None
 
     draft_lama = None
     if catatan_revisi and os.path.exists(DRAFT_FILE):
@@ -585,7 +678,7 @@ def mode_produksi(catatan_revisi=None):
             draft_lama = json.load(f)
         kirim_pesan("arka", f"🛠️ *Arka (QC):* Siap Boss! Catatan revisi diterima: _{catatan_revisi}_. Tim langsung perbaiki sekarang.")
     else:
-        info_dna = " (DNA suara Boss aktif!)" if voice_dna else ""
+        info_dna = " (XTTS-v2 Voice Clone & DNA Boss aktif!)" if punya_sampel else ""
         kirim_pesan("nara", f"🎬 *Nara (Produser):* Rapat produksi *{nama_ch}* dimulai{info_dna}! Bima, siapkan naskah sesuai gaya channel.")
 
     time.sleep(2)
@@ -598,8 +691,8 @@ def mode_produksi(catatan_revisi=None):
     kirim_pesan("bima", f"✍️ *Bima (Naskah):* Naskah beres! Seri *{draft['seri']}* — _{draft['topik']}_ ({len(draft['segmen'])} segmen, disesuaikan gaya ngomong Boss).")
 
     time.sleep(2)
-    kirim_pesan("kirana", "🎨 *Kirana (Visual):* Siap, aku susun referensi adegan & tata letak visualnya.")
-    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku rekam narasi dengan variasi intonasi dinamis & gaya bicara Boss!")
+    kirim_pesan("kirana", "🎨 *Kirana (Visual):* Siap, aku susun visual palet Cream/Amber ala Jadi Gini!")
+    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku kloning suaramu lewat XTTS-v2 & rekam narasinya sekarang!")
 
     render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
 
