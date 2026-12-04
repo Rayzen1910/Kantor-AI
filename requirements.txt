@@ -1,1 +1,11 @@
-
+google-genai
+google-api-python-client
+google-auth
+google-auth-oauthlib
+edge-tts
+requests
+pillow
+moviepy==1.0.3
+numpy
+scipy
+pydub
