@@ -36,8 +36,14 @@ previews are still sent to the configured Telegram group.
 - `/buat_video` or `/buat_video <topik>` starts a production request.
 - `/kuota` reports today's quota in WIB.
 
+GitHub Actions runs the production pipeline without opening `index.html`.
+Successful runs create and send `output/paket_jadi_gini.txt` and the Edge TTS
+Indonesian voice-over `output/raka_vo.mp3` to the configured Telegram group.
+
 The quota is two production attempts per WIB calendar day. A reservation is
-made before production and released if production fails. Topic history is kept
+made before production and released if generation or packaging fails. If the
+package is already recorded but Telegram delivery fails, the quota remains
+used to prevent a duplicate production. Topic history is kept
 without a rolling limit in `riwayat_topik.json`; the existing entries from
 `riwayat_topik.txt` are migrated as seed topics. New automatically selected
 topics are checked semantically against the full history, with up to three
