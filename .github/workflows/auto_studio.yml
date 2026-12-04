@@ -11,37 +11,37 @@ permissions:
 jobs:
   produksi-video:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Ambil kode repositori
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Siapkan Python 3.11
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Instal FFmpeg & Font Sistem
+      - name: Install FFmpeg & Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
-
-      - name: Instal Library Python
-        run: |
-          pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Jalankan Pipeline Render Studio AI
+      - name: Jalankan Tim Produksi AI
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          python studio_otonom.py
+          TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          BOT_NARA: ${{ secrets.BOT_NARA }}
+          BOT_BIMA: ${{ secrets.BOT_BIMA }}
+          BOT_KIRANA: ${{ secrets.BOT_KIRANA }}
+          BOT_RAKA: ${{ secrets.BOT_RAKA }}
+          BOT_ARKA: ${{ secrets.BOT_ARKA }}
+          BOT_SORA: ${{ secrets.BOT_SORA }}
+        run: python studio_otonom.py
 
-      - name: Simpan Memori Topik Selesai ke GitHub
+      - name: Simpan Status Draft & Riwayat Topik
         run: |
-          git config --local user.email "bot@studio-ai.local"
-          git config --local user.name "Motion AI Bot"
-          git add riwayat_topik.txt || true
-          git diff --staged --quiet || (git commit -m "Catat topik selesai" && git pull --rebase && git push)
+          git config user.name "Studio AI Bot"
+          git config user.email "bot@studio-ai.local"
+          git add draft_konten.json riwayat_topik.txt
+          git diff --staged --quiet || git commit -m "Update draft konten & riwayat topik"
+          git push
