@@ -1,0 +1,52 @@
+{
+  "seri": "KENAPA?",
+  "topik": "Rahasia Sikut Kesetrum",
+  "judul_youtube": "Kenapa Sikut Kepentok Rasanya Kesetrum? ⚡️ #shorts #edukasi",
+  "deskripsi_youtube": "Pernah kepentok sikut dan rasanya kayak kena listrik? Ternyata ini alasannya! Simak fakta unik saraf ulnaris di video ini. #jadigini #sains #edukasi #funnybone",
+  "segmen": [
+    {
+      "style_vo": "Promote",
+      "teks_vo": "Pernah gak sih sikut kamu kepentok terus tiba tiba rasanya kayak kesetrum listrik yang menjalar sampai ke jari?",
+      "teks_layar": "SIKUT RASANYA KESETRUM?",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FFC107"
+    },
+    {
+      "style_vo": "Friendly",
+      "teks_vo": "Padahal namanya tulang lucu atau funny bone tapi kok malah sakit banget ya bukannya bikin ketawa. Nah jadi gini",
+      "teks_layar": "BUKANNYA LUCU MALAH SAKIT",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FF8F00"
+    },
+    {
+      "style_vo": "Narration",
+      "teks_vo": "Sebenarnya yang kena itu bukan tulang melainkan saraf ulnaris yang melintasi area sendi siku kita",
+      "teks_layar": "ITU SARAF ULNARIS",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FFC107"
+    },
+    {
+      "style_vo": "Podcast",
+      "teks_vo": "Saraf ini bertugas mengirim sinyal ke jari manis dan kelingking tapi posisinya terbuka banget tanpa pelindung bantalan lemak atau otot",
+      "teks_layar": "SARAF TANPA PELINDUNG",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FF8F00"
+    },
+    {
+      "style_vo": "Whisper",
+      "teks_vo": "Pas kepentok saraf ini terjepit langsung ke tulang makanya otak kamu nerima sinyal kejutan listrik yang bikin mati rasa sesaat",
+      "teks_layar": "KEJUTAN LISTRIK MENDADAK",
+      "warna_bg": "#1E1F24",
+      "warna_aksen": "#FFC107"
+    },
+    {
+      "style_vo": "Friendly",
+      "teks_vo": "Nama funny bone sendiri diambil dari tulang lengan atas bernama humerus yang bunyinya mirip kata humorous atau lucu",
+      "teks_layar": "HUMERUS JADI HUMOROUS",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FF8F00"
+    }
+  ],
+  "status": "menunggu_persetujuan",
+  "preview_msg_id": 11
+}
