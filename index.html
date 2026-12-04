@@ -523,13 +523,37 @@ if (!apiKey) {
     async function handleBossVoiceSampleUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (!apiKey) {
-        showToast("Masukkan Gemini API Key untuk menganalisis sampel suara.", "error");
+      if (!apiKey.trim()) {
+        apiKey = (prompt("Masukkan Gemini API Key dari Google AI Studio:") || "").trim();
+        if (!apiKey) {
+          showToast("API Key diperlukan untuk menganalisis sampel suara.", "error");
+          e.target.value = "";
+          return;
+        }
+        localStorage.setItem("gemini_studio_key", apiKey);
+      } else {
+        apiKey = apiKey.trim();
+      }
+
+      if (file.size > 20 * 1024 * 1024) {
+        showToast("Ukuran file lewat 20 MB! Kompres ke MP3/M4A dulu ya.", "error");
         e.target.value = "";
         return;
       }
 
-      showToast("Raka sedang mendengarkan & mempelajari gaya bicaramu...", "info");
+      showToast("Raka sedang mendengarkan rekaman 1 menitmu...", "info");
+
+      const ext = file.name.split(".").pop().toLowerCase();
+      const mimeMap = {
+        mp3: "audio/mp3",
+        wav: "audio/wav",
+        m4a: "audio/mp4",
+        mp4: "audio/mp4",
+        aac: "audio/aac",
+        ogg: "audio/ogg",
+        webm: "audio/webm"
+      };
+      const safeMime = mimeMap[ext] || (file.type && !file.type.includes("x-m4a") ? file.type : "audio/mp3");
 
       const reader = new FileReader();
       reader.onload = async () => {
@@ -542,11 +566,11 @@ if (!apiKey) {
             throw new Error("Audio file data is empty");
           }
 
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
           const payload = {
             contents: [{
               parts: [
-                { inlineData: { mimeType: file.type || "audio/mp3", data: base64Audio } },
+                { inlineData: { mimeType: safeMime, data: base64Audio } },
                 { text: "Analisis cara ngomong, logat, kosakata khas, ritme jeda, dan energi kreator di audio ini. Berikan ringkasan instruksi singkat agar penulis naskah dan VO meniru gaya bicaranya 100%." }
               ]
             }]
@@ -556,14 +580,17 @@ if (!apiKey) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
+          const data = await res.json();
           if (!res.ok) {
-            throw new Error(`Gemini API returned HTTP ${res.status}`);
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            showToast(`Gagal API: ${errMsg.slice(0, 65)}`, "error");
+            return;
           }
 
-          const data = await res.json();
           const dnaText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
           if (!dnaText.trim()) {
-            throw new Error("Gemini returned no voice-style analysis");
+            showToast("Audio kosong atau tidak terdengar suara bicara.", "warning");
+            return;
           }
 
           bossVoiceDNA = { fileName: file.name, stylePrompt: dnaText.trim() };
@@ -573,7 +600,7 @@ if (!apiKey) {
           showToast("Gaya bicara Boss berhasil dipelajari Raka & Bima!", "success");
         } catch (err) {
           console.error("Failed to analyze boss voice sample:", err);
-          showToast("Gagal memproses sampel suara.", "error");
+          showToast(`Koneksi gagal: ${err.message}`, "error");
         } finally {
           e.target.value = "";
         }
