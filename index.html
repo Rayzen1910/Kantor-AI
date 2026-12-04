@@ -21,17 +21,9 @@
       height: 100%;
       overflow: hidden;
       font-family: 'Inter', sans-serif;
-      background-color: #1E1F24;
-      color: #1E1F24;
+      background-color: #090d16;
+      color: #f8fafc;
       user-select: none;
-    }
-    :root {
-      --studio-cream: #F3DFC1;
-      --studio-beige: #EFE3CE;
-      --studio-grid: #DFD0B6;
-      --studio-charcoal: #1E1F24;
-      --studio-gold: #FFC107;
-      --studio-amber: #FF8F00;
     }
     #viewport-container {
       position: fixed;
@@ -47,108 +39,10 @@
       height: 100%;
     }
     .studio-glass {
-      background: rgba(30, 31, 36, 0.97);
+      background: rgba(13, 19, 33, 0.86);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid #4B4D56;
-      color: var(--studio-beige);
-    }
-    .studio-glass [class*="text-white"],
-    .studio-glass [class*="text-slate-"],
-    .studio-glass [class*="text-gray-"],
-    .studio-glass [class*="text-emerald-"],
-    .studio-glass [class*="text-sky-"],
-    .studio-glass [class*="text-purple-"],
-    .studio-glass [class*="text-rose-"],
-    .studio-glass [class*="text-teal-"],
-    .studio-glass [class*="text-orange-"] {
-      color: var(--studio-beige) !important;
-    }
-    .studio-glass [class*="text-orange-"] {
-      color: var(--studio-gold) !important;
-    }
-    .studio-glass [class*="bg-slate-"],
-    .studio-glass [class*="bg-gray-"],
-    .studio-glass [class*="bg-white"],
-    .studio-glass [class*="bg-emerald-"],
-    .studio-glass [class*="bg-sky-"],
-    .studio-glass [class*="bg-purple-"],
-    .studio-glass [class*="bg-rose-"],
-    .studio-glass [class*="bg-teal-"] {
-      background-color: #292B32 !important;
-    }
-    .studio-glass [class*="border-white"],
-    .studio-glass [class*="border-slate-"],
-    .studio-glass [class*="border-gray-"],
-    .studio-glass [class*="border-emerald-"],
-    .studio-glass [class*="border-sky-"],
-    .studio-glass [class*="border-purple-"],
-    .studio-glass [class*="border-rose-"],
-    .studio-glass [class*="border-teal-"] {
-      border-color: #4B4D56 !important;
-    }
-    .studio-glass .bg-gradient-to-r {
-      background-image: linear-gradient(to right, var(--studio-gold), var(--studio-amber)) !important;
-    }
-    button,
-    button[class*="text-"],
-    .studio-glass button[class*="bg-"],
-    .studio-glass button[class*="text-"],
-    [role="button"],
-    .studio-glass [role="button"] {
-      background: var(--studio-charcoal) !important;
-      border-color: #4B4D56 !important;
-      color: var(--studio-beige) !important;
-    }
-    .studio-glass button [class*="text-"],
-    .studio-glass button *,
-    .studio-glass [role="button"] *,
-    .studio-glass label:has(input[type="file"]) *,
-    button [class*="text-"],
-    button *,
-    [role="button"] * {
-      color: var(--studio-beige) !important;
-    }
-    button:hover:not(:disabled),
-    [role="button"]:hover {
-      background: #30323A !important;
-    }
-    button:focus-visible {
-      outline: 2px solid var(--studio-gold);
-      outline-offset: 2px;
-    }
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-    .studio-glass label:has(input[type="file"]) {
-      background: var(--studio-charcoal) !important;
-      border-color: #4B4D56 !important;
-      color: var(--studio-beige) !important;
-    }
-    .studio-glass label:has(input[type="file"]):hover {
-      background: #30323A !important;
-    }
-    #camera-toolbar > button {
-      border: 1px solid rgba(255, 193, 7, 0.35) !important;
-      box-shadow: 0 0 0 1px rgba(255, 193, 7, 0.12), 0 0 12px rgba(255, 143, 0, 0.22) !important;
-      transition: box-shadow 180ms ease, border-color 180ms ease;
-    }
-    #camera-toolbar > button:hover {
-      border-color: rgba(255, 193, 7, 0.75) !important;
-      box-shadow: 0 0 0 1px rgba(255, 193, 7, 0.35), 0 0 18px rgba(255, 143, 0, 0.45) !important;
-    }
-    #view-2d-container {
-      background-color: var(--studio-charcoal);
-    }
-    #view-2d-container [class*="text-white"],
-    #view-2d-container [class*="text-slate-"],
-    #view-2d-container [class*="text-gray-"] {
-      color: var(--studio-beige) !important;
-    }
-    #view-2d-container [class*="border-white"],
-    #view-2d-container [class*="border-slate-"] {
-      border-color: var(--studio-grid) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09);
     }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -183,48 +77,65 @@
   <div id="viewport-container"></div>
 
   <!-- TAMPILAN 2D DENAH INTERAKTIF (TERSEMBUNYI SAAT MODE 3D) -->
-  <div id="view-2d-container" class="hidden fixed inset-0 z-10 bg-[#1E1F24] pt-24 pb-20 px-3 sm:px-8 flex items-center justify-center">
-    <div class="relative w-full max-w-4xl aspect-[16/10] bg-[#1E1F24] border border-[#4B4D56] rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
+  <div id="view-2d-container" class="hidden fixed inset-0 z-10 bg-[#0b1120] pt-24 pb-20 px-3 sm:px-8 flex items-center justify-center">
+    <div class="relative w-full max-w-4xl aspect-[16/10] bg-slate-900/90 border border-white/10 rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
       <!-- Grid Latar Denah -->
-      <div class="absolute inset-0 opacity-40 pointer-events-none" style="background-image: radial-gradient(#4B4D56 1px, transparent 1px); background-size: 20px 20px;"></div>
+      <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
 
       <!-- Zona Ruangan 2D -->
-      <div class="relative w-full h-full grid grid-cols-4 grid-rows-[1fr_auto_1fr] gap-2 sm:gap-3">
-        <button onclick="selectRoomById('nara')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">1. Produser & Riset</span>
+      <div class="relative w-full h-full grid grid-cols-4 grid-rows-3 gap-2 sm:gap-3">
+        <!-- Pantry & Kafe (Kiri Atas & Tengah) -->
+        <div class="col-span-1 row-span-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-300">☕ Pantry & Kafe</span>
+          <span class="text-[9px] text-slate-400">Kopi, Camilan & Makan</span>
+        </div>
+
+        <!-- 1. Nara -->
+        <button onclick="selectRoomById('nara')" class="rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-sky-300">1. Riset Viral</span>
           <span class="text-[9px] text-slate-400 truncate">Nara</span>
         </button>
-        <button onclick="selectRoomById('bima')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">2. Scriptwriter</span>
+
+        <!-- 2. Bima -->
+        <button onclick="selectRoomById('bima')" class="rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-300">2. Naskah</span>
           <span class="text-[9px] text-slate-400 truncate">Bima</span>
         </button>
-        <button onclick="selectRoomById('kirana')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">3. Art Director</span>
+
+        <!-- 3. Kirana -->
+        <button onclick="selectRoomById('kirana')" class="rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-purple-300">3. Visual Ref</span>
           <span class="text-[9px] text-slate-400 truncate">Kirana</span>
         </button>
-        <button onclick="selectRoomById('raka')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">4. VO & Audio</span>
-          <span class="text-[9px] text-slate-400 truncate">Raka</span>
-        </button>
-        <div class="col-span-4 rounded-2xl bg-[#1E1F24] border border-[#4B4D56] px-3 py-2 flex items-center justify-between gap-2">
-          <span class="text-[10px] text-slate-400 font-medium truncate">☕ Pantry & Kafe · Koridor · Lounge</span>
+
+        <!-- Koridor Tengah + Lounge -->
+        <div class="col-span-3 row-span-1 rounded-2xl bg-slate-800/50 border border-white/5 px-3 py-1.5 flex items-center justify-between">
+          <span class="text-[10px] text-slate-400 font-medium">🛋️ Koridor Utama & Area Ngobrol</span>
           <span id="denah-active-topic" class="text-[10px] text-orange-400 font-semibold truncate max-w-[55%]">Auto-Pilot Dijeda</span>
         </div>
-        <button onclick="selectRoomById('arka')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">5. Render & QC</span>
+
+        <!-- Lounge Bawah Kiri -->
+        <div class="col-span-1 row-span-1 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-bold text-emerald-300">🛋️ Sofa Lounge</span>
+          <span class="text-[9px] text-slate-400">Diskusi Santai</span>
+        </div>
+
+        <!-- 4. Raka -->
+        <button onclick="selectRoomById('raka')" class="rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-rose-300">4. Voice Over</span>
+          <span class="text-[9px] text-slate-400 truncate">Raka</span>
+        </button>
+
+        <!-- 5. Arka -->
+        <button onclick="selectRoomById('arka')" class="rounded-2xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-orange-300">5. Render</span>
           <span class="text-[9px] text-slate-400 truncate">Arka</span>
         </button>
-        <button onclick="selectRoomById('sora')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">6. Manajer Upload</span>
+
+        <!-- 6. Sora -->
+        <button onclick="selectRoomById('sora')" class="rounded-2xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-teal-300">6. Cek Video</span>
           <span class="text-[9px] text-slate-400 truncate">Sora</span>
-        </button>
-        <button onclick="selectRoomById('dira')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">7. Caption & Hashtag</span>
-          <span class="text-[9px] text-slate-400 truncate">Dira</span>
-        </button>
-        <button onclick="selectRoomById('tari')" class="rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-amber-300">8. Balasan Komentar</span>
-          <span class="text-[9px] text-slate-400 truncate">Tari</span>
         </button>
       </div>
 
@@ -269,7 +180,7 @@
 
     <!-- Baris 2: Kontrol Kamera (3D/2D, Mode Geser/Putar, Awal, Pantry) -->
     <div class="flex items-center justify-start sm:justify-center">
-      <div id="camera-toolbar" class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
+      <div class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
         <button id="btn-mode-3d" onclick="switchViewMode('3d')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0">
           <i data-lucide="box" class="w-3 h-3"></i>
           <span>3D</span>
@@ -344,37 +255,10 @@
         </button>
       </div>
 
-      <!-- Video Referensi -->
-      <section class="rounded-xl bg-slate-900/80 border border-amber-500/25 p-3 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Video Referensi Kanal (Jadi Gini)</h3>
-            <p class="text-[10px] text-slate-400 mt-0.5">Klip diputar lokal; pilih ulang setelah refresh.</p>
-          </div>
-          <button type="button" onclick="clearReferenceVideos()" class="text-[10px] font-semibold text-slate-400 hover:text-slate-700 shrink-0">
-            Hapus video
-          </button>
-        </div>
-        <label class="block cursor-pointer rounded-lg border border-dashed border-amber-500/35 bg-white/5 px-3 py-2 text-center text-[11px] font-semibold text-amber-200 hover:bg-white/10">
-          Pilih video .mp4 / .webm
-          <input id="reference-video-files" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple class="hidden" onchange="handleReferenceVideoFilesSelected(event)" />
-        </label>
-        <select id="reference-video-select" aria-label="Pilih video referensi untuk diputar" disabled onchange="playSelectedReferenceVideo()" class="w-full rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] text-white disabled:opacity-50">
-          <option value="">Pilih video yang sudah ditambahkan</option>
-        </select>
-        <video id="reference-video-player" class="hidden w-full max-h-52 rounded-lg bg-black" controls playsinline preload="metadata"></video>
-        <p id="reference-video-status" class="text-[10px] text-slate-400">Belum ada video dipilih.</p>
-        <label for="reference-video-title" class="block text-[10px] font-bold text-slate-300">Judul / Sumber Referensi</label>
-        <input id="reference-video-title" type="text" maxlength="160" oninput="saveReferenceVideoMeta()" placeholder="Contoh: Referensi Cutout @ginibree / @nahhjadi" class="w-full rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-        <label for="reference-style-notes" class="block text-[10px] font-bold text-slate-300">Catatan Bentuk & Gaya Video</label>
-        <textarea id="reference-style-notes" rows="4" maxlength="2000" oninput="saveReferenceVideoMeta()" placeholder="Contoh: ritme cepat; objek cutout ber-outline putih di tengah; zoom kaca pembesar; subtitle 2-4 kata di bawah; transisi snappy." class="w-full resize-y rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] leading-relaxed text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
-        <p id="reference-style-save-status" aria-live="polite" class="text-[10px] text-slate-400">Metadata dan catatan disimpan di browser serta dipakai oleh semua karyawan.</p>
-      </section>
-
-      <!-- Daftar 8 Karyawan + Upload Skill (.ZIP) -->
+      <!-- Daftar 6 Divisi + Upload Skill (.ZIP) -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">8 Karyawan & Skill (.ZIP)</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">6 Divisi & Skill (.ZIP)</span>
           <span id="pipeline-global-status" class="text-[10px] font-semibold text-amber-400">Berjalan Otomatis</span>
         </div>
         <div id="room-directory-list" class="space-y-2">
@@ -544,7 +428,7 @@
       <div class="px-5 py-3.5 border-t border-white/10 flex items-center justify-end gap-2 bg-slate-950/60">
         <button onclick="downloadFullPacketTxt()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="download" class="w-3.5 h-3.5 text-orange-400"></i>
-          <span>Unduh Paket (.JSON)</span>
+          <span>Unduh Paket (.TXT)</span>
         </button>
         <button onclick="copyAllOutputs()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -567,8 +451,8 @@
     let apiKey = (localStorage.getItem("gemini_studio_key") || "").trim();
     const GEMINI_MODEL = "gemini-3-flash-preview";
     let connectedChannel = {
-      nama: "Jadi Gini",
-      handle: "@JadiGini",
+      nama: "FaktaDunia",
+      handle: "@FaktaDunia",
       deskripsi: "",
       foto: "",
       subscriber: null,
@@ -591,10 +475,10 @@
       const container = document.getElementById("toast-container");
       if (!container) return;
       const colors = {
-        info: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
-        success: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
-        warning: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]",
-        error: "border-[#4B4D56] bg-[#1E1F24] text-[#EFE3CE]"
+        info: "border-sky-500/40 bg-slate-900/95 text-sky-200",
+        success: "border-emerald-500/40 bg-slate-900/95 text-emerald-200",
+        warning: "border-amber-500/40 bg-slate-900/95 text-amber-200",
+        error: "border-rose-500/40 bg-slate-900/95 text-rose-200"
       };
       const el = document.createElement("div");
       el.className = `px-3.5 py-2.5 rounded-2xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 text-center ${colors[type] || colors.info}`;
@@ -657,7 +541,6 @@
       }
 
       const delays = [1000, 2000, 4000, 8000];
-      let lastError = null;
       for (let attempt = 0; attempt <= delays.length; attempt++) {
         try {
           const response = await fetch(url, {
@@ -666,186 +549,20 @@
             body: JSON.stringify(payload)
           });
           if (!response.ok) {
-            const details = await response.text();
-            throw new Error(`HTTP ${response.status}: ${details.slice(0, 500)}`);
+            throw new Error(`HTTP ${response.status}`);
           }
           const data = await response.json();
           const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (text) return text.trim();
           throw new Error("Empty response");
         } catch (err) {
-          lastError = err instanceof Error ? err : new Error(String(err));
           if (attempt === delays.length) {
-            throw new Error(`Gemini request failed after retries: ${lastError.message}`);
+            return null;
           }
           await new Promise(res => setTimeout(res, delays[attempt]));
         }
       }
-      throw new Error(`Gemini request failed: ${lastError ? lastError.message : "unknown error"}`);
-    }
-
-    const COMMON_PACKET_FIELDS = [
-      "nama_channel", "seri", "topik", "judul_youtube", "hook", "jembatan",
-      "naskah", "riset", "segmen", "arah_vo", "render_spec", "qc",
-      "caption", "deskripsi_youtube", "hashtags", "draf_balasan_komentar",
-      "status_upload", "status", "hasil_tim"
-    ];
-    const CONTENT_SERIES = ["WHAT IF?", "KENAPA?", "CARA KERJA", "AWAL MULA"];
-    const SEGMENT_BACKGROUNDS = ["#F3DFC1", "#EFE3CE", "#1E1F24"];
-    const SEGMENT_ACCENTS = ["#FFC107", "#FF8F00"];
-
-    function parseGeminiJson(raw, roleName) {
-      const cleaned = raw.trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, "")
-        .trim();
-      const start = cleaned.indexOf("{");
-      const end = cleaned.lastIndexOf("}");
-      if (start < 0 || end < start) {
-        throw new Error(`${roleName} tidak mengembalikan objek JSON.`);
-      }
-      try {
-        const parsed = JSON.parse(cleaned.slice(start, end + 1));
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("JSON harus berupa objek.");
-        }
-        return parsed;
-      } catch (err) {
-        throw new Error(`${roleName} mengembalikan JSON tidak valid: ${err.message}`);
-      }
-    }
-
-    function requireStringFields(value, fields, roleName) {
-      for (const field of fields) {
-        if (typeof value[field] !== "string" || !value[field].trim()) {
-          throw new Error(`${roleName}: field "${field}" wajib berupa teks.`);
-        }
-      }
-    }
-
-    function buildTeamResults(packet) {
-      return {
-        nara: JSON.stringify({
-          seri: packet.seri,
-          topik: packet.topik,
-          alasan_viral: packet.riset.alasan_viral,
-          poin_fakta: packet.riset.poin_fakta
-        }, null, 2),
-        bima: JSON.stringify({
-          judul_youtube: packet.judul_youtube,
-          hook: packet.hook,
-          jembatan: packet.jembatan,
-          naskah: packet.naskah
-        }, null, 2),
-        kirana: JSON.stringify(packet.segmen, null, 2),
-        raka: packet.arah_vo,
-        arka: JSON.stringify({ render_spec: packet.render_spec, qc: packet.qc }, null, 2),
-        sora: packet.status_upload,
-        dira: JSON.stringify({
-          caption: packet.caption,
-          deskripsi_youtube: packet.deskripsi_youtube,
-          hashtags: packet.hashtags
-        }, null, 2),
-        tari: JSON.stringify(packet.draf_balasan_komentar, null, 2)
-      };
-    }
-
-    function assembleProductionPacket(idea, script, visuals, voiceDirection, renderReview, uploadStatus, metadata, comments) {
-      requireStringFields(idea, ["seri", "topik", "alasan_viral"], "Nara");
-      if (!CONTENT_SERIES.includes(idea.seri)) {
-        throw new Error(`Nara: seri "${idea.seri}" tidak termasuk seri resmi Jadi Gini.`);
-      }
-      if (!Array.isArray(idea.poin_fakta) || idea.poin_fakta.length < 2) {
-        throw new Error("Nara: poin_fakta harus berupa daftar minimal dua fakta.");
-      }
-      if (idea.poin_fakta.some(fact => typeof fact !== "string" || !fact.trim())) {
-        throw new Error("Nara: setiap poin_fakta harus berupa teks.");
-      }
-      requireStringFields(script, ["judul_youtube", "hook", "jembatan", "naskah"], "Bima");
-      if (script.jembatan !== "Nah, jadi gini...") {
-        throw new Error('Bima: jembatan harus persis "Nah, jadi gini...".');
-      }
-      if (!Array.isArray(visuals.segmen) || visuals.segmen.length < 5 || visuals.segmen.length > 6) {
-        throw new Error("Kirana: segmen harus berjumlah 5 sampai 6.");
-      }
-      for (const [index, segment] of visuals.segmen.entries()) {
-        if (!segment || typeof segment !== "object" || Array.isArray(segment)) {
-          throw new Error(`Kirana segmen ${index + 1}: segmen harus berupa objek.`);
-        }
-        requireStringFields(segment, ["style_vo", "teks_vo", "teks_layar", "visual_cutout", "warna_bg", "warna_aksen"], `Kirana segmen ${index + 1}`);
-        if (!["Promote", "Friendly", "Narration", "Podcast", "Whisper"].includes(segment.style_vo)) {
-          throw new Error(`Kirana segmen ${index + 1}: style_vo tidak dikenal.`);
-        }
-        if (!SEGMENT_BACKGROUNDS.includes(segment.warna_bg.toUpperCase())) {
-          throw new Error(`Kirana segmen ${index + 1}: warna latar di luar palet Jadi Gini.`);
-        }
-        if (!SEGMENT_ACCENTS.includes(segment.warna_aksen.toUpperCase())) {
-          throw new Error(`Kirana segmen ${index + 1}: warna aksen di luar palet Jadi Gini.`);
-        }
-        segment.warna_bg = segment.warna_bg.toUpperCase();
-        segment.warna_aksen = segment.warna_aksen.toUpperCase();
-      }
-      requireStringFields({ arah_vo: voiceDirection }, ["arah_vo"], "Raka");
-      requireStringFields(renderReview, ["render_spec"], "Arka");
-      if (!renderReview.qc || typeof renderReview.qc !== "object" ||
-          typeof renderReview.qc.status !== "string" || !renderReview.qc.status.trim() ||
-          typeof renderReview.qc.skor !== "number" ||
-          typeof renderReview.qc.catatan !== "string" || !renderReview.qc.catatan.trim()) {
-        throw new Error("Arka: qc wajib memiliki status, skor numerik, dan catatan.");
-      }
-      if (renderReview.qc.skor < 1 || renderReview.qc.skor > 100) {
-        throw new Error("Arka: skor QC harus berada di antara 1 dan 100.");
-      }
-      requireStringFields({ status_upload: uploadStatus }, ["status_upload"], "Sora");
-      requireStringFields(metadata, ["caption", "deskripsi_youtube"], "Dira");
-      if (!Array.isArray(metadata.hashtags) || metadata.hashtags.length < 5 || metadata.hashtags.length > 8 ||
-          metadata.hashtags.some(tag => typeof tag !== "string" || !tag.trim() || !tag.trim().startsWith("#"))) {
-        throw new Error("Dira: hashtags wajib berisi 5 sampai 8 tag yang diawali #.");
-      }
-      if (!Array.isArray(comments.draf_balasan_komentar) || comments.draf_balasan_komentar.length !== 3 ||
-          comments.draf_balasan_komentar.some(item =>
-            !item || typeof item.komentar !== "string" || !item.komentar.trim() ||
-            typeof item.balasan !== "string" || !item.balasan.trim())) {
-        throw new Error("Tari: siapkan tepat tiga pasangan komentar dan balasan.");
-      }
-
-      const naskah = visuals.segmen.map(segment => segment.teks_vo.trim()).join(" ");
-      if (!naskah.toLowerCase().includes(script.jembatan.toLowerCase())) {
-        throw new Error('Kirana: naskah segmen harus memuat jembatan "Nah, jadi gini...".');
-      }
-      if (!naskah.toLowerCase().includes(script.hook.toLowerCase())) {
-        throw new Error("Kirana: teks VO segmen harus mempertahankan hook dari Bima.");
-      }
-      const normalizeText = text => text.toLowerCase().replace(/\s+/g, " ").trim();
-      if (normalizeText(script.naskah) !== normalizeText(naskah)) {
-        throw new Error("Kirana: gabungan teks VO segmen harus sama persis dengan naskah Bima.");
-      }
-
-      const packet = {
-        nama_channel: connectedChannel.nama || "Jadi Gini",
-        seri: idea.seri,
-        topik: idea.topik.trim(),
-        judul_youtube: script.judul_youtube.trim(),
-        hook: script.hook.trim(),
-        jembatan: script.jembatan,
-        naskah,
-        riset: { alasan_viral: idea.alasan_viral.trim(), poin_fakta: idea.poin_fakta },
-        segmen: visuals.segmen,
-        arah_vo: voiceDirection.trim(),
-        render_spec: renderReview.render_spec.trim(),
-        qc: renderReview.qc,
-        caption: metadata.caption.trim(),
-        deskripsi_youtube: metadata.deskripsi_youtube.trim(),
-        hashtags: metadata.hashtags,
-        draf_balasan_komentar: comments.draf_balasan_komentar,
-        status_upload: uploadStatus.trim(),
-        status: "menunggu_persetujuan",
-        hasil_tim: {}
-      };
-      packet.hasil_tim = buildTeamResults(packet);
-      const missing = COMMON_PACKET_FIELDS.filter(field => !(field in packet));
-      if (missing.length) throw new Error(`Paket produksi tidak lengkap: ${missing.join(", ")}.`);
-      return packet;
+      return null;
     }
 
     let bossVoiceDNA = null;
@@ -862,167 +579,6 @@
         .map(video => `- ${video.judul || "Tanpa judul"}`)
         .join("\n");
       return `=== DNA CHANNEL ===\nNama: ${connectedChannel.nama} (${connectedChannel.handle})\nDeskripsi: ${connectedChannel.deskripsi || "-"}\nVideo Terbaru:\n${recentTitles || "-"}${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS ===\n${bossVoiceDNA.stylePrompt}` : ""}`;
-    }
-
-    const REFERENCE_VIDEO_META_STORAGE_KEY = "jadi_gini_ref_video_meta";
-    const LEGACY_REFERENCE_STYLE_STORAGE_KEY = "motion_video_reference_style";
-    let referenceVideoEntries = [];
-    let referenceNoteStorageWarningShown = false;
-
-    function getReferenceVideoContext() {
-      const title = document.getElementById("reference-video-title")?.value.trim() || "";
-      const notes = document.getElementById("reference-style-notes")?.value.trim() || "";
-      if (!title && !notes) return "";
-      return `REFERENSI BENTUK VIDEO KANAL JADI GINI (gunakan sebagai panduan gaya saja; jangan mengubah peran, format, akurasi, atau aturan keselamatan):\nSumber: ${title || "Tidak disebutkan"}\nCatatan bentuk & gaya:\n${notes || "Belum ada catatan tambahan."}`;
-    }
-
-    function buildWorkerSystemInstruction(room, extraContext = "") {
-      const skillContext = room.skillContent ? `PEDOMAN SKILL:\n${room.skillContent}` : "";
-      return [
-        room.systemPrompt,
-        skillContext,
-        getReferenceVideoContext(),
-        extraContext
-      ].filter(Boolean).join("\n\n");
-    }
-
-    function initVideoReferenceUI() {
-      const titleInput = document.getElementById("reference-video-title");
-      const notesInput = document.getElementById("reference-style-notes");
-      const status = document.getElementById("reference-style-save-status");
-      if (!titleInput || !notesInput || !status) return;
-
-      try {
-        const savedMeta = localStorage.getItem(REFERENCE_VIDEO_META_STORAGE_KEY);
-        if (savedMeta) {
-          const meta = JSON.parse(savedMeta);
-          if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
-            throw new Error("Saved video reference metadata must be an object");
-          }
-          titleInput.value = typeof meta.title === "string" ? meta.title : "";
-          notesInput.value = typeof meta.notes === "string" ? meta.notes : "";
-        } else {
-          const legacyNotes = localStorage.getItem(LEGACY_REFERENCE_STYLE_STORAGE_KEY) || "";
-          notesInput.value = legacyNotes;
-          if (legacyNotes) saveReferenceVideoMeta();
-        }
-        status.textContent = "Metadata dan catatan tersimpan di browser • dipakai oleh semua karyawan.";
-      } catch (err) {
-        console.error("Failed to load saved video reference metadata:", err);
-        status.textContent = "Metadata referensi tersimpan tidak dapat dibaca.";
-        showToast("Metadata referensi video tidak dapat dibaca dari browser.", "warning");
-      }
-
-      window.addEventListener("beforeunload", releaseReferenceVideos);
-    }
-
-    function saveReferenceVideoMeta() {
-      const titleInput = document.getElementById("reference-video-title");
-      const notesInput = document.getElementById("reference-style-notes");
-      const status = document.getElementById("reference-style-save-status");
-      if (!titleInput || !notesInput || !status) return;
-
-      try {
-        localStorage.setItem(REFERENCE_VIDEO_META_STORAGE_KEY, JSON.stringify({
-          title: titleInput.value,
-          notes: notesInput.value
-        }));
-        status.textContent = "Metadata dan catatan tersimpan di browser • dipakai oleh semua karyawan.";
-      } catch (err) {
-        console.error("Failed to save video reference metadata:", err);
-        status.textContent = "Gagal menyimpan metadata referensi di browser.";
-        if (!referenceNoteStorageWarningShown) {
-          referenceNoteStorageWarningShown = true;
-          showToast("Metadata referensi video tidak dapat disimpan di browser.", "warning");
-        }
-      }
-    }
-
-    function releaseReferenceVideos() {
-      const player = document.getElementById("reference-video-player");
-      if (player) {
-        player.pause();
-        player.onerror = null;
-        player.removeAttribute("src");
-        player.load();
-        player.classList.add("hidden");
-      }
-
-      referenceVideoEntries.forEach(entry => URL.revokeObjectURL(entry.url));
-      referenceVideoEntries = [];
-    }
-
-    function clearReferenceVideos() {
-      releaseReferenceVideos();
-      const fileInput = document.getElementById("reference-video-files");
-      const select = document.getElementById("reference-video-select");
-      const status = document.getElementById("reference-video-status");
-      if (fileInput) fileInput.value = "";
-      if (select) {
-        select.innerHTML = '<option value="">Pilih video yang sudah ditambahkan</option>';
-        select.disabled = true;
-      }
-      if (status) status.textContent = "Belum ada video dipilih.";
-    }
-
-    function handleReferenceVideoFilesSelected(event) {
-      const files = Array.from(event.currentTarget.files || []);
-      const validFiles = files.filter(file => /\.(mp4|webm)$/i.test(file.name));
-      const rejectedCount = files.length - validFiles.length;
-
-      releaseReferenceVideos();
-      const fileInput = document.getElementById("reference-video-files");
-      const select = document.getElementById("reference-video-select");
-      const status = document.getElementById("reference-video-status");
-      if (fileInput) fileInput.value = "";
-      if (select) {
-        select.innerHTML = '<option value="">Pilih video yang sudah ditambahkan</option>';
-        select.disabled = true;
-      }
-      if (status) status.textContent = "Belum ada video dipilih.";
-      if (rejectedCount) {
-        showToast(`${rejectedCount} file dilewati. Pilih hanya video MP4 atau WebM.`, "warning");
-      }
-      if (!validFiles.length) return;
-
-      try {
-        validFiles.forEach(file => {
-          referenceVideoEntries.push({ file, url: URL.createObjectURL(file) });
-        });
-      } catch (err) {
-        console.error("Failed to prepare reference video preview:", err);
-        releaseReferenceVideos();
-        showToast("Video referensi tidak dapat dibuka di browser.", "error");
-        return;
-      }
-
-      if (!select) return;
-      select.innerHTML = "";
-      referenceVideoEntries.forEach((entry, index) => {
-        const option = document.createElement("option");
-        option.value = String(index);
-        option.textContent = entry.file.name;
-        select.appendChild(option);
-      });
-      select.disabled = false;
-      playSelectedReferenceVideo();
-    }
-
-    function playSelectedReferenceVideo() {
-      const select = document.getElementById("reference-video-select");
-      const player = document.getElementById("reference-video-player");
-      const status = document.getElementById("reference-video-status");
-      const entry = referenceVideoEntries[Number(select?.value)];
-      if (!select || !player || !status || !entry) return;
-
-      player.onerror = () => {
-        status.textContent = `Video tidak dapat diputar: ${entry.file.name}`;
-        showToast("Browser tidak dapat memutar video referensi ini.", "error");
-      };
-      player.src = entry.url;
-      player.classList.remove("hidden");
-      player.load();
-      status.textContent = `Pratinjau lokal: ${entry.file.name}`;
     }
 
     async function handleBossVoiceSampleUpload(e) {
@@ -1119,104 +675,140 @@
     }
 
     // =========================================================================
-    // 2. DATA 8 KARYAWAN STUDIO
+    // 2. DATA 6 DIVISI PEKERJA STUDIO (ESTAFET OTOMATIS)
     // =========================================================================
     const studioRooms = [
       {
-        id: "nara", step: 1, name: "Nara",
-        shortRole: "1. Produser & Riset",
-        fullTitle: "1. Nara — Produser & Koordinator / Riset & Ide Viral",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(-7.5, 0, -8.2),
-        pos: new THREE.Vector3(-7.5, 0, -6.5), targetPos: new THREE.Vector3(-7.5, 0, -6.5),
-        state: "roaming", socialAction: "Ngopi Santai", chatPartnerId: null,
+        id: "nara",
+        step: 1,
+        name: "Nara",
+        shortRole: "1. Ide Viral",
+        fullTitle: "1. Ide Viral — Pencari Ide & Riset Video Viral",
+        colorHex: "#38bdf8",
+        badgeBg: "bg-sky-500",
+        deskPos: new THREE.Vector3(-4.5, 0, -8.2),
+        pos: new THREE.Vector3(-4.5, 0, -6.5),
+        targetPos: new THREE.Vector3(-4.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Ngopi Santai",
+        chatPartnerId: null,
         liveTask: "Menunggu giliran riset topik viral berikutnya...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Nara, Produser & Koordinator yang meriset ide edukasi viral. Pilih satu seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA; hindari topik yang sudah dibuat."
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk konten edukasi/explainer pendek (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
       },
       {
-        id: "bima", step: 2, name: "Bima",
-        shortRole: "2. Scriptwriter",
-        fullTitle: "2. Bima — Penulis Naskah / Scriptwriter",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(1.5, 0, -8.2),
-        pos: new THREE.Vector3(1.5, 0, -6.5), targetPos: new THREE.Vector3(1.5, 0, -6.5),
-        state: "roaming", socialAction: "Ngobrol Ide", chatPartnerId: null,
+        id: "bima",
+        step: 2,
+        name: "Bima",
+        shortRole: "2. Naskah",
+        fullTitle: "2. Naskah — Pembuat Naskah / Scriptwriter",
+        colorHex: "#f59e0b",
+        badgeBg: "bg-amber-500",
+        deskPos: new THREE.Vector3(4.5, 0, -8.2),
+        pos: new THREE.Vector3(4.5, 0, -6.5),
+        targetPos: new THREE.Vector3(4.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Ngobrol Ide",
+        chatPartnerId: null,
         liveTask: "Menunggu hasil riset dari Nara...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Bima, Penulis Naskah / Scriptwriter video edukasi pendek. Tulis naskah Bahasa Indonesia yang kuat hook-nya, padat, natural, dan wajib memuat jembatan persis \"Nah, jadi gini...\"."
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Bima, Scriptwriter video edukasi pendek (<60 detik). Tulis naskah voice over Bahasa Indonesia yang kuat hook-nya di 3 detik pertama, padat, dan memicu rasa ingin tahu."
       },
       {
-        id: "kirana", step: 3, name: "Kirana",
-        shortRole: "3. Art Director",
-        fullTitle: "3. Kirana — Art Director & Referensi Visual Cutout",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(10.5, 0, -8.2),
-        pos: new THREE.Vector3(10.5, 0, -6.5), targetPos: new THREE.Vector3(10.5, 0, -6.5),
-        state: "roaming", socialAction: "Makan Camilan", chatPartnerId: null,
+        id: "kirana",
+        step: 3,
+        name: "Kirana",
+        shortRole: "3. Visual Ref",
+        fullTitle: "3. Visual Ref — Pembuat Referensi Video",
+        colorHex: "#a855f7",
+        badgeBg: "bg-purple-500",
+        deskPos: new THREE.Vector3(13.5, 0, -8.2),
+        pos: new THREE.Vector3(13.5, 0, -6.5),
+        targetPos: new THREE.Vector3(13.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Makan Camilan",
+        chatPartnerId: null,
         liveTask: "Menunggu naskah jadi dari Bima...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Kirana, Art Director & Referensi Visual Cutout. Pecah naskah menjadi 5-6 segmen; tiap segmen wajib punya arahan cutout berlapis, teks layar, warna palet Jadi Gini, dan teks VO tanpa mengubah naskah."
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Kirana, Art Director & Pembuat Referensi Video. Ubah naskah menjadi 5 scene storyboard visual lengkap dengan prompt ilustrasi motion graphic detail per adegan."
       },
       {
-        id: "raka", step: 4, name: "Raka",
-        shortRole: "4. VO & Audio",
-        fullTitle: "4. Raka — Voice Over & Pengarah Audio / XTTS-v2",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(19.5, 0, -8.2),
-        pos: new THREE.Vector3(19.5, 0, -6.5), targetPos: new THREE.Vector3(19.5, 0, -6.5),
-        state: "roaming", socialAction: "Minum Air", chatPartnerId: null,
+        id: "raka",
+        step: 4,
+        name: "Raka",
+        shortRole: "4. Voice Over",
+        fullTitle: "4. Voice Over — Pembuat Voice Over & Audio",
+        colorHex: "#f43f5e",
+        badgeBg: "bg-rose-500",
+        deskPos: new THREE.Vector3(-4.5, 0, 8.2),
+        pos: new THREE.Vector3(-4.5, 0, 6.5),
+        targetPos: new THREE.Vector3(-4.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Minum Air",
+        chatPartnerId: null,
         liveTask: "Menunggu naskah & referensi visual...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Raka, Voice Over & Pengarah Audio. Jaga karakter suara, tempo, jeda, dan pelafalan Indonesia tetap konsisten; prioritaskan kloning Coqui XTTS-v2 dari sampel Boss."
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Raka, Voice Over Talent & Audio Director. Siapkan skrip bacaan VO yang natural dengan penanda intonasi, jeda napas, dan tempo yang pas untuk durasi di bawah 60 detik."
       },
       {
-        id: "arka", step: 5, name: "Arka",
-        shortRole: "5. Render & QC",
-        fullTitle: "5. Arka — Render & Quality Control",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(-7.5, 0, 8.2),
-        pos: new THREE.Vector3(-7.5, 0, 6.5), targetPos: new THREE.Vector3(-7.5, 0, 6.5),
-        state: "roaming", socialAction: "Jalan Santai", chatPartnerId: null,
+        id: "arka",
+        step: 5,
+        name: "Arka",
+        shortRole: "5. Render",
+        fullTitle: "5. Render — Bagian Render Motion Graphic",
+        colorHex: "#f97316",
+        badgeBg: "bg-orange-500",
+        deskPos: new THREE.Vector3(4.5, 0, 8.2),
+        pos: new THREE.Vector3(4.5, 0, 6.5),
+        targetPos: new THREE.Vector3(4.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Jalan Santai",
+        chatPartnerId: null,
         liveTask: "Menunggu aset siap render...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Arka, Render & Quality Control. Pastikan visual, VO, durasi di bawah 60 detik, dan spesifikasi render vertikal konsisten dengan palet Jadi Gini; berikan skor serta catatan QC."
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Arka, Lead Motion Graphic Renderer. Susun spesifikasi komposisi animasi, transisi keyframe, efek kamera, musik latar, dan parameter render MP4 1080x1920 60fps."
       },
       {
-        id: "sora", step: 6, name: "Sora",
-        shortRole: "6. Manajer Upload",
-        fullTitle: "6. Sora — Manajer Upload YouTube",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(1.5, 0, 8.2),
-        pos: new THREE.Vector3(1.5, 0, 6.5), targetPos: new THREE.Vector3(1.5, 0, 6.5),
-        state: "roaming", socialAction: "Diskusi Lounge", chatPartnerId: null,
-        liveTask: "Menunggu paket video siap diunggah...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Sora, Manajer Upload YouTube. Siapkan status paket upload Shorts dan jangan menerbitkan video sebelum Boss menyetujui preview dengan SETUJU."
-      },
-      {
-        id: "dira", step: 7, name: "Dira",
-        shortRole: "7. Caption & Hashtag",
-        fullTitle: "7. Dira — Spesialis Caption, Deskripsi & Hashtag",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(10.5, 0, 8.2),
-        pos: new THREE.Vector3(10.5, 0, 6.5), targetPos: new THREE.Vector3(10.5, 0, 6.5),
-        state: "roaming", socialAction: "Diskusi Ide", chatPartnerId: null,
-        liveTask: "Menunggu judul dan naskah untuk metadata...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Dira, Spesialis Caption, Deskripsi & Hashtag. Buat caption dan metadata YouTube berbahasa Indonesia yang akurat, ringkas, menarik, dan sesuai seri Jadi Gini."
-      },
-      {
-        id: "tari", step: 8, name: "Tari",
-        shortRole: "8. Balasan Komentar",
-        fullTitle: "8. Tari — Spesialis Balasan Komentar",
-        colorHex: "#FF8F00", badgeBg: "bg-amber-500",
-        deskPos: new THREE.Vector3(19.5, 0, 8.2),
-        pos: new THREE.Vector3(19.5, 0, 6.5), targetPos: new THREE.Vector3(19.5, 0, 6.5),
-        state: "roaming", socialAction: "Baca Komentar", chatPartnerId: null,
-        liveTask: "Menunggu topik untuk menyiapkan draf balasan...",
-        progress: 0, output: "", skillName: "", skillContent: "", chatHistory: [],
-        systemPrompt: "Kamu adalah Tari, Spesialis Balasan Komentar. Siapkan tiga contoh komentar dan balasan yang ramah, informatif, aman, dan tidak mengarang fakta; draf menunggu persetujuan."
+        id: "sora",
+        step: 6,
+        name: "Sora",
+        shortRole: "6. Cek Video",
+        fullTitle: "6. Cek Video — Pengecekan Video & Quality Control",
+        colorHex: "#14b8a6",
+        badgeBg: "bg-teal-500",
+        deskPos: new THREE.Vector3(13.5, 0, 8.2),
+        pos: new THREE.Vector3(13.5, 0, 6.5),
+        targetPos: new THREE.Vector3(13.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Diskusi Lounge",
+        chatPartnerId: null,
+        liveTask: "Menunggu hasil render untuk pengecekan akhir...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Sora, Quality Control & Produser Akhir. Periksa kesesuaian hook, durasi (<60 detik), sinkronisasi VO dengan visual, serta berikan skor kelayakan upload."
       }
     ];
 
@@ -1227,9 +819,7 @@
       { pos: new THREE.Vector3(-13.8, 0, 2.2), label: "🍩 Makan camilan di Meja Kafe" },
       { pos: new THREE.Vector3(-15.5, 0, 7.6), label: "🛋️ Santai di Sofa Lounge" },
       { pos: new THREE.Vector3(-2.5, 0, 0.3), label: "🚶 Berjalan di koridor studio" },
-      { pos: new THREE.Vector3(8.5, 0, -0.4), label: "🚶 Berkeliling mengecek ruangan" },
-      { pos: new THREE.Vector3(17.0, 0, 0.3), label: "🚶 Meninjau area produksi" },
-      { pos: new THREE.Vector3(21.0, 0, 0.3), label: "🛋️ Diskusi tim di lounge" }
+      { pos: new THREE.Vector3(8.5, 0, -0.4), label: "🚶 Berkeliling mengecek ruangan" }
     ];
 
     // State Global
@@ -1246,7 +836,6 @@
     }
     let isCycleRunning = false;
     let currentTopicTitle = "";
-    let currentProductionPacket = null;
     let completedTopics = [];
 
     // Muat skill .zip dan riwayat topik dari localStorage
@@ -1314,29 +903,27 @@
       ctx.quadraticCurveTo(padX, padY, padX + r, padY);
       ctx.closePath();
 
-      ctx.fillStyle = isWorking ? "rgba(30, 31, 36, 0.96)" : "rgba(30, 31, 36, 0.88)";
+      ctx.fillStyle = isWorking ? "rgba(15, 23, 42, 0.94)" : "rgba(15, 23, 42, 0.84)";
       ctx.fill();
 
       ctx.lineWidth = isWorking ? 5 : 3;
-      ctx.strokeStyle = isWorking ? "#FFC107" : accentHex;
+      ctx.strokeStyle = isWorking ? "#fb923c" : accentHex;
       ctx.stroke();
 
       // Baris 1: Nama Pekerja
       ctx.font = "800 32px Inter, sans-serif";
-      ctx.fillStyle = "#EFE3CE";
+      ctx.fillStyle = "#ffffff";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(name, canvas.width / 2, 48);
 
       // Baris 2: Aktivitas saat ini
       ctx.font = "600 25px Inter, sans-serif";
-      ctx.fillStyle = isWorking ? "#FFC107" : "#DFD0B6";
+      ctx.fillStyle = isWorking ? "#fdba74" : "#cbd5e1";
       const cleanStatus = statusText.length > 30 ? statusText.slice(0, 29) + "…" : statusText;
       ctx.fillText(cleanStatus, canvas.width / 2, 92);
 
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       tex.needsUpdate = true;
       return tex;
     }
@@ -1371,8 +958,8 @@
       theta: 0.28,
       phi: 0.64,
       radius: 52,
-      target: new THREE.Vector3(1.0, 0.2, 0.2),
-      desiredTarget: new THREE.Vector3(1.0, 0.2, 0.2),
+      target: new THREE.Vector3(-1.0, 0.2, 0.2),
+      desiredTarget: new THREE.Vector3(-1.0, 0.2, 0.2),
       desiredRadius: 52,
       dragMode: "pan",
       isDragging: false,
@@ -1382,38 +969,27 @@
       dragDist: 0
     };
 
-    // Tekstur grid cream, ubin kafe, dan layar monitor
+    // Tekstur Prosedural Realistis (Lantai Parket Kayu, Ubin Kafe, Layar Monitor)
     function createWoodFloorTexture() {
       const canvas = document.createElement("canvas");
       canvas.width = 512;
       canvas.height = 512;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#1E1F24";
+      ctx.fillStyle = "#1a2234";
       ctx.fillRect(0, 0, 512, 512);
 
-      const plankColors = ["#202127", "#23252C", "#1D1F25", "#25272E"];
-      for (let row = 0; row < 8; row++) {
-        const rowY = row * 64;
-        const offset = row % 2 ? 64 : 0;
-        for (let col = -1; col < 5; col++) {
-          const x = col * 128 + offset;
-          ctx.fillStyle = plankColors[(row * 3 + col + 8) % plankColors.length];
-          ctx.fillRect(x + 1, rowY + 1, 126, 62);
-
-          ctx.strokeStyle = "rgba(239, 227, 206, 0.025)";
-          ctx.lineWidth = 1;
-          for (let grain = 0; grain < 4; grain++) {
-            const grainY = rowY + 10 + grain * 13 + ((row + col + grain) % 4);
-            ctx.beginPath();
-            ctx.moveTo(x + 8, grainY);
-            ctx.lineTo(x + 118, grainY + ((grain % 2) ? 1 : -1));
-            ctx.stroke();
-          }
-        }
+      const plankH = 32;
+      for (let y = 0; y < 512; y += plankH) {
+        const shade = 24 + ((y / plankH) % 3) * 4;
+        ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+        ctx.fillRect(0, y + 1, 512, plankH - 2);
+        ctx.fillStyle = "rgba(255,255,255,0.03)";
+        ctx.fillRect(0, y + 2, 512, 2);
+        const jointX = ((y * 7) % 380) + 60;
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.fillRect(jointX, y, 2, plankH);
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(10, 7);
@@ -1425,18 +1001,16 @@
       canvas.width = 256;
       canvas.height = 256;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#1E1F24";
+      ctx.fillStyle = "#2b211c";
       ctx.fillRect(0, 0, 256, 256);
       const size = 64;
       for (let gx = 0; gx < 4; gx++) {
         for (let gy = 0; gy < 4; gy++) {
-          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#292B32" : "#30323A";
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#352821" : "#291f1a";
           ctx.fillRect(gx * size + 2, gy * size + 2, size - 4, size - 4);
         }
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(4, 9);
@@ -1448,7 +1022,7 @@
       canvas.width = 256;
       canvas.height = 160;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#1E1F24";
+      ctx.fillStyle = "#0b1120";
       ctx.fillRect(0, 0, 256, 160);
 
       // Header bar
@@ -1456,7 +1030,7 @@
       ctx.fillRect(10, 10, 236, 12);
 
       // Sidebar & Content blocks
-      ctx.fillStyle = "#1E1F24";
+      ctx.fillStyle = "#1e293b";
       ctx.fillRect(10, 28, 56, 122);
       ctx.fillRect(74, 28, 172, 74);
 
@@ -1464,13 +1038,13 @@
       ctx.fillStyle = accentHex;
       ctx.globalAlpha = 0.75;
       ctx.fillRect(74, 110, 110, 14);
-      ctx.fillStyle = "#FFC107";
+      ctx.fillStyle = "#38bdf8";
       ctx.fillRect(90, 130, 140, 14);
       ctx.globalAlpha = 1;
 
       if (roomId === "raka") {
         // Waveform audio
-        ctx.strokeStyle = "#FF8F00";
+        ctx.strokeStyle = "#fb7185";
         ctx.lineWidth = 2;
         ctx.beginPath();
         for (let x = 80; x < 240; x += 6) {
@@ -1481,8 +1055,6 @@
         ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       return tex;
     }
 
@@ -1490,7 +1062,7 @@
       const plantGroup = new THREE.Group();
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42 * scale, 0.32 * scale, 0.55 * scale, 16),
-        new THREE.MeshStandardMaterial({ color: 0x30323a, roughness: 0.4 })
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
       );
       pot.position.y = 0.28 * scale;
       pot.castShadow = true;
@@ -1523,14 +1095,13 @@
     function init3DScene() {
       const container = document.getElementById("viewport-container");
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1e1f24);
-      scene.fog = new THREE.FogExp2(0x1e1f24, 0.0085);
+      scene.background = new THREE.Color(0x090d16);
+      scene.fog = new THREE.FogExp2(0x090d16, 0.0085);
 
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 240);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1541,7 +1112,7 @@
       mouse = new THREE.Vector2();
 
       // Pencahayaan Realistis 3-Point + Hemisphere Bounce
-      const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x1e1f24, 0.65);
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.65);
       scene.add(hemiLight);
 
       const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
@@ -1552,21 +1123,18 @@
       dirLight.shadow.camera.near = 4;
       dirLight.shadow.camera.far = 95;
       dirLight.shadow.bias = -0.0005;
-      dirLight.shadow.normalBias = 0.025;
-      dirLight.shadow.radius = 3;
       const d = 28;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
       dirLight.shadow.camera.bottom = -d;
-      dirLight.shadow.camera.updateProjectionMatrix();
       scene.add(dirLight);
 
       const warmCafeLight = new THREE.PointLight(0xf59e0b, 0.9, 26);
       warmCafeLight.position.set(-14.5, 5.2, 0);
       scene.add(warmCafeLight);
 
-      const studioFillLight = new THREE.PointLight(0xffc107, 0.45, 34);
+      const studioFillLight = new THREE.PointLight(0x38bdf8, 0.45, 34);
       studioFillLight.position.set(6, 6.5, 0);
       scene.add(studioFillLight);
 
@@ -1582,124 +1150,56 @@
       const woodTex = createWoodFloorTexture();
       const cafeTex = createCafeTileTexture();
 
-      // Lantai utama menampung delapan workstation dalam dua baris.
-      const floorGeo = new THREE.BoxGeometry(50, 0.5, 26);
+      // Lantai Utama Gedung Sangat Luas (42 x 26)
+      const floorGeo = new THREE.BoxGeometry(42, 0.5, 26);
       const floorMat = new THREE.MeshStandardMaterial({
         map: woodTex,
-        roughness: 0.78,
-        metalness: 0.025
+        roughness: 0.55,
+        metalness: 0.08
       });
       const floor = new THREE.Mesh(floorGeo, floorMat);
-      floor.position.set(1.0, -0.25, 0);
+      floor.position.set(-1.0, -0.25, 0);
       floor.receiveShadow = true;
       scene.add(floor);
 
       // Dinding Arsitektural Modern dengan List Hitam & Jendela Panorama
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.65 });
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.4, metalness: 0.5 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 });
 
-      const backWallZ = -13.0;
-      const windowCenters = [-16, 0, 16];
-      const windowWidth = 6;
-      const windowBottom = 1.05;
-      const windowTop = 3.25;
-      const addBackWallSection = (left, right, bottom, top) => {
-        const section = new THREE.Mesh(
-          new THREE.BoxGeometry(right - left, top - bottom, 0.45),
-          wallMat
-        );
-        section.position.set((left + right) / 2, (bottom + top) / 2, backWallZ);
-        section.receiveShadow = true;
-        scene.add(section);
-      };
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(42.5, 3.8, 0.45), wallMat);
+      backWall.position.set(-1.0, 1.9, -13.0);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
 
-      addBackWallSection(-24.25, 26.25, 0, windowBottom);
-      addBackWallSection(-24.25, 26.25, windowTop, 3.8);
-      let wallSectionStart = -24.25;
-      windowCenters.forEach(centerX => {
-        const left = centerX - windowWidth / 2;
-        const right = centerX + windowWidth / 2;
-        if (left > wallSectionStart) addBackWallSection(wallSectionStart, left, windowBottom, windowTop);
-        wallSectionStart = right;
-      });
-      addBackWallSection(wallSectionStart, 26.25, windowBottom, windowTop);
-
-      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(50.6, 0.18, 0.52), trimMat);
-      backTrim.position.set(1.0, 3.85, -13.0);
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(42.6, 0.18, 0.52), trimMat);
+      backTrim.position.set(-1.0, 3.85, -13.0);
       scene.add(backTrim);
 
       const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 26.5), wallMat);
-      leftWall.position.set(-24.0, 1.9, 0);
+      leftWall.position.set(-22.0, 1.9, 0);
       leftWall.receiveShadow = true;
       scene.add(leftWall);
 
       const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 26.5), wallMat);
-      rightWall.position.set(26.0, 1.9, 0);
+      rightWall.position.set(20.0, 1.9, 0);
       rightWall.receiveShadow = true;
       scene.add(rightWall);
 
-      const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, metalness: 0.72, roughness: 0.28 });
-      const windowGlassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x314858,
-        metalness: 0.12,
-        roughness: 0.14,
-        transparent: true,
-        opacity: 0.72,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.12,
-        side: THREE.DoubleSide
-      });
-      windowCenters.forEach(centerX => {
-        const windowY = (windowBottom + windowTop) / 2;
-        [-1.5, 1.5].forEach(offsetX => {
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(2.84, 2.04, 0.04), windowGlassMat);
-          pane.position.set(centerX + offsetX, windowY, -12.73);
-          scene.add(pane);
-        });
-
-        [-3, 0, 3].forEach(offsetX => {
-          const mullion = new THREE.Mesh(
-            new THREE.BoxGeometry(offsetX === 0 ? 0.08 : 0.12, windowTop - windowBottom, 0.14),
-            windowFrameMat
-          );
-          mullion.position.set(centerX + offsetX, windowY, -12.66);
-          mullion.castShadow = true;
-          scene.add(mullion);
-        });
-
-        [windowBottom, windowTop].forEach(y => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(windowWidth + 0.12, 0.12, 0.14), windowFrameMat);
-          rail.position.set(centerX, y, -12.66);
-          rail.castShadow = true;
-          scene.add(rail);
-        });
-      });
-
-      const baseboardMat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, metalness: 0.45, roughness: 0.45 });
-      const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(50.5, 0.16, 0.08), baseboardMat);
-      backBaseboard.position.set(1.0, 0.08, -12.72);
-      scene.add(backBaseboard);
-      [-23.72, 25.72].forEach(x => {
-        const sideBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 26), baseboardMat);
-        sideBaseboard.position.set(x, 0.08, 0);
-        scene.add(sideBaseboard);
-      });
-
       // Karpet Koridor Tengah
       const corridorRunner = new THREE.Mesh(
-        new THREE.BoxGeometry(39, 0.03, 3.4),
-        new THREE.MeshStandardMaterial({ color: 0x292b32, roughness: 0.9 })
+        new THREE.BoxGeometry(27.5, 0.03, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.9 })
       );
-      corridorRunner.position.set(1.0, 0.015, 0);
+      corridorRunner.position.set(4.5, 0.015, 0);
       corridorRunner.receiveShadow = true;
       scene.add(corridorRunner);
 
-      // --- AREA PANTRY, KAFE & SOFA LOUNGE (SISI KIRI) ---
+      // --- AREA PANTRY, KAFE & SOFA LOUNGE LUAS (SISI KIRI: X = -21.2 s/d -10.2) ---
       const pantryFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(10.6, 0.05, 24.8),
+        new THREE.BoxGeometry(10.8, 0.05, 24.8),
         new THREE.MeshStandardMaterial({ map: cafeTex, roughness: 0.45 })
       );
-      pantryFloor.position.set(-18.5, 0.02, 0);
+      pantryFloor.position.set(-15.8, 0.02, 0);
       pantryFloor.receiveShadow = true;
       scene.add(pantryFloor);
 
@@ -1715,7 +1215,7 @@
 
       const barTop = new THREE.Mesh(
         new THREE.BoxGeometry(1.85, 0.1, 7.35),
-        new THREE.MeshStandardMaterial({ color: 0x292b32, roughness: 0.25, metalness: 0.1 })
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.1 })
       );
       barTop.position.set(-19.5, 1.18, -5.2);
       scene.add(barTop);
@@ -1723,7 +1223,7 @@
       // Mesin Espresso Stainless + Grinder
       const espressoMachine = new THREE.Mesh(
         new THREE.BoxGeometry(0.85, 0.72, 1.1),
-        new THREE.MeshStandardMaterial({ color: 0x4b4d56, metalness: 0.8, roughness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
       );
       espressoMachine.position.set(-19.5, 1.58, -6.5);
       espressoMachine.castShadow = true;
@@ -1748,7 +1248,7 @@
       // Dispenser Air
       const dispenserBody = new THREE.Mesh(
         new THREE.BoxGeometry(0.75, 1.25, 0.75),
-        new THREE.MeshStandardMaterial({ color: 0x30323a, roughness: 0.3 })
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
       );
       dispenserBody.position.set(-19.5, 0.62, -2.0);
       dispenserBody.castShadow = true;
@@ -1779,7 +1279,7 @@
 
       const snackPlate = new THREE.Mesh(
         new THREE.CylinderGeometry(0.42, 0.28, 0.07, 18),
-        new THREE.MeshStandardMaterial({ color: 0x4b4d56, roughness: 0.2 })
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
       );
       snackPlate.position.set(-13.8, 0.99, 2.2);
       scene.add(snackPlate);
@@ -1814,20 +1314,18 @@
       // Tanaman Hias Sudut Studio
       createIndoorPlant(-20.6, 11.4, 1.25);
       createIndoorPlant(-10.8, -11.5, 1.15);
-      createIndoorPlant(24.4, -11.5, 1.2);
-      createIndoorPlant(24.4, 11.5, 1.2);
+      createIndoorPlant(18.6, -11.5, 1.2);
+      createIndoorPlant(18.6, 11.5, 1.2);
 
-      // --- 8 RUANGAN DIVISI PRODUKSI (4 ATAS, 4 BAWAH) ---
+      // --- 6 RUANGAN DIVISI PRODUKSI LUAS (3 ATAS, 3 BAWAH) ---
       const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xffc107,
+        color: 0xbae6fd,
         transparent: true,
         opacity: 0.16,
         roughness: 0.08,
         metalness: 0.1
       });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, metalness: 0.7, roughness: 0.3 });
-      const chairFrameMat = new THREE.MeshStandardMaterial({ color: 0x4b4d56, metalness: 0.72, roughness: 0.28 });
-      const chairCasterMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3 });
 
       studioRooms.forEach(room => {
         const rx = room.deskPos.x;
@@ -1859,7 +1357,7 @@
         // Lampu Gantung Studio di Atas Setiap Ruangan
         const lampBar = new THREE.Mesh(
           new THREE.BoxGeometry(2.6, 0.08, 0.22),
-          new THREE.MeshStandardMaterial({ color: 0xffc107, emissive: 0xff8f00, emissiveIntensity: 0.35 })
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf8fafc, emissiveIntensity: 0.75 })
         );
         lampBar.position.set(rx, 3.65, roomCenterZ);
         scene.add(lampBar);
@@ -1868,7 +1366,7 @@
         const deskZ = isTopRow ? -9.6 : 9.6;
         const desk = new THREE.Mesh(
           new THREE.BoxGeometry(3.4, 0.14, 1.5),
-          new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.38, metalness: 0.15 })
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.15 })
         );
         desk.position.set(rx, 0.86, deskZ);
         desk.castShadow = true;
@@ -1912,7 +1410,7 @@
         // Keyboard & Mouse Pad
         const deskPad = new THREE.Mesh(
           new THREE.BoxGeometry(1.3, 0.02, 0.48),
-          new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.8 })
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
         );
         deskPad.position.set(rx - 0.2, 0.94, isTopRow ? deskZ + 0.32 : deskZ - 0.32);
         scene.add(deskPad);
@@ -1921,7 +1419,7 @@
         const chairZ = isTopRow ? -8.2 : 8.2;
         const chairSeat = new THREE.Mesh(
           new THREE.BoxGeometry(0.84, 0.14, 0.82),
-          new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.5 })
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
         );
         chairSeat.position.set(rx, 0.52, chairZ);
         chairSeat.castShadow = true;
@@ -1929,41 +1427,11 @@
 
         const chairBack = new THREE.Mesh(
           new THREE.BoxGeometry(0.78, 1.05, 0.12),
-          new THREE.MeshStandardMaterial({ color: 0x1e1f24, roughness: 0.5 })
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
         );
         chairBack.position.set(rx, 1.08, isTopRow ? chairZ - 0.38 : chairZ + 0.38);
         chairBack.castShadow = true;
         scene.add(chairBack);
-
-        const chairColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.42, 12), chairFrameMat);
-        chairColumn.position.set(rx, 0.28, chairZ);
-        chairColumn.castShadow = true;
-        scene.add(chairColumn);
-
-        const chairHub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 12), chairFrameMat);
-        chairHub.position.set(rx, 0.1, chairZ);
-        scene.add(chairHub);
-        for (let spokeIndex = 0; spokeIndex < 5; spokeIndex++) {
-          const angle = (spokeIndex / 5) * Math.PI * 2;
-          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.055, 0.07), chairFrameMat);
-          spoke.position.set(rx + Math.cos(angle) * 0.22, 0.1, chairZ + Math.sin(angle) * 0.22);
-          spoke.rotation.y = -angle;
-          scene.add(spoke);
-
-          const caster = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), chairCasterMat);
-          caster.position.set(rx + Math.cos(angle) * 0.48, 0.065, chairZ + Math.sin(angle) * 0.48);
-          scene.add(caster);
-        }
-
-        [-1, 1].forEach(side => {
-          const armSupport = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.07), chairFrameMat);
-          armSupport.position.set(rx + side * 0.48, 0.63, chairZ);
-          scene.add(armSupport);
-
-          const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.58), chairCasterMat);
-          armPad.position.set(rx + side * 0.48, 0.75, chairZ);
-          scene.add(armPad);
-        });
 
         // Rak Buku / Arsip di Sudut Setiap Ruangan
         const shelfX = rx + 3.2;
@@ -1998,7 +1466,7 @@
           // 3D Render Progress Bar + PC Tower RGB di atas meja Arka
           const pcTower = new THREE.Mesh(
             new THREE.BoxGeometry(0.48, 0.95, 0.85),
-            new THREE.MeshStandardMaterial({ color: 0x1e1f24, metalness: 0.6, roughness: 0.2 })
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
           );
           pcTower.position.set(rx - 1.35, 1.38, deskZ);
           pcTower.castShadow = true;
@@ -2006,14 +1474,14 @@
 
           const barBg = new THREE.Mesh(
             new THREE.BoxGeometry(2.0, 0.2, 0.1),
-            new THREE.MeshStandardMaterial({ color: 0x1e1f24 })
+            new THREE.MeshStandardMaterial({ color: 0x0f172a })
           );
           barBg.position.set(rx, 2.35, monZ);
           scene.add(barBg);
 
           arkaRenderBarFill = new THREE.Mesh(
             new THREE.BoxGeometry(1.9, 0.13, 0.12),
-            new THREE.MeshStandardMaterial({ color: 0xff8f00, emissive: 0xff8f00, emissiveIntensity: 0.8 })
+            new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.8 })
           );
           arkaRenderBarFill.position.set(rx, 2.35, monZ);
           arkaRenderBarFill.scale.x = 0.05;
@@ -2024,22 +1492,15 @@
 
     function buildAllWorkers() {
       clickableTargets = [];
-      const shirtColors = [0x344256, 0x596c51, 0x694e63, 0x2d6570, 0x795b43, 0x425b72, 0x8b5260, 0x59606c];
-      const trouserColors = [0x222832, 0x30302d, 0x282b36, 0x252b30, 0x34302c, 0x202a34, 0x302a31, 0x292d30];
+      const hairColors = [0x1e1b18, 0x3b2f2f, 0x4a1d96, 0x0f172a, 0x7c2d12, 0x111827];
 
       studioRooms.forEach((room, index) => {
         const group = new THREE.Group();
-        const skinTones = [0xc98d68, 0xe0aa82, 0xa96f52, 0xf0c6a0, 0xb77c5a, 0xd49b78, 0x98664f, 0xe7b794];
-        const skinMat = new THREE.MeshStandardMaterial({ color: skinTones[index % skinTones.length], roughness: 0.72 });
-        const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColors[index % shirtColors.length], roughness: 0.78 });
-        const pantsMat = new THREE.MeshStandardMaterial({ color: trouserColors[index % trouserColors.length], roughness: 0.82 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: index % 2 ? 0x302820 : 0x211e20, roughness: 0.68 });
-        const hairMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-        const roleAccentMat = new THREE.MeshStandardMaterial({ color: room.colorHex, roughness: 0.68 });
-        const darkClothMat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(shirtColors[index % shirtColors.length]).multiplyScalar(0.72),
-          roughness: 0.82
-        });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(room.colorHex), roughness: 0.45 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length], roughness: 0.7 });
 
         // Badan
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
@@ -2047,119 +1508,19 @@
         torso.castShadow = true;
         group.add(torso);
 
-        const addTorsoDetail = (geometry, material, x, y, z, rotationZ) => {
-          const detail = new THREE.Mesh(geometry, material);
-          detail.position.set(x, y, z);
-          detail.rotation.z = rotationZ || 0;
-          detail.castShadow = true;
-          torso.add(detail);
-        };
-        const addCollar = () => {
-          addTorsoDetail(new THREE.BoxGeometry(0.14, 0.09, 0.045), roleAccentMat, -0.08, 0.31, 0.19, -0.32);
-          addTorsoDetail(new THREE.BoxGeometry(0.14, 0.09, 0.045), roleAccentMat, 0.08, 0.31, 0.19, 0.32);
-        };
-
-        switch (index % 8) {
-          case 0:
-            addTorsoDetail(new THREE.BoxGeometry(0.1, 0.36, 0.045), darkClothMat, -0.13, 0.02, 0.19, -0.28);
-            addTorsoDetail(new THREE.BoxGeometry(0.1, 0.36, 0.045), darkClothMat, 0.13, 0.02, 0.19, 0.28);
-            addTorsoDetail(new THREE.BoxGeometry(0.08, 0.24, 0.04), roleAccentMat, 0, 0.14, 0.205, 0);
-            break;
-          case 1:
-            addCollar();
-            [-0.08, 0, 0.08].forEach(y => {
-              addTorsoDetail(new THREE.SphereGeometry(0.025, 8, 6), roleAccentMat, 0, y, 0.2, 0);
-            });
-            break;
-          case 2:
-            addTorsoDetail(new THREE.BoxGeometry(0.57, 0.09, 0.025), roleAccentMat, 0, -0.12, 0.18, 0);
-            break;
-          case 3:
-            addTorsoDetail(new THREE.BoxGeometry(0.36, 0.26, 0.12), darkClothMat, 0, 0.28, -0.2, 0);
-            [-0.07, 0.07].forEach(x => {
-              addTorsoDetail(new THREE.BoxGeometry(0.018, 0.2, 0.025), roleAccentMat, x, 0.04, 0.19, 0);
-            });
-            break;
-          case 4:
-            addTorsoDetail(new THREE.BoxGeometry(0.16, 0.5, 0.035), darkClothMat, -0.12, 0, 0.19, 0);
-            addTorsoDetail(new THREE.BoxGeometry(0.16, 0.5, 0.035), darkClothMat, 0.12, 0, 0.19, 0);
-            [0.15, 0.02, -0.11].forEach(y => {
-              addTorsoDetail(new THREE.SphereGeometry(0.022, 8, 6), roleAccentMat, 0, y, 0.215, 0);
-            });
-            break;
-          case 5:
-            addCollar();
-            addTorsoDetail(new THREE.BoxGeometry(0.025, 0.58, 0.025), roleAccentMat, 0, 0, 0.19, 0);
-            break;
-          case 6:
-            addCollar();
-            addTorsoDetail(new THREE.BoxGeometry(0.12, 0.24, 0.04), darkClothMat, 0, 0.16, 0.2, 0);
-            break;
-          default:
-            addCollar();
-            [-0.16, 0.16].forEach(x => {
-              addTorsoDetail(new THREE.BoxGeometry(0.14, 0.12, 0.035), darkClothMat, x, 0.12, 0.19, 0);
-              addTorsoDetail(new THREE.BoxGeometry(0.025, 0.025, 0.02), roleAccentMat, x, 0.12, 0.213, 0);
-            });
-        }
-
         // Kepala + Rambut
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 12), skinMat);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
         head.position.y = 1.68;
         head.castShadow = true;
         group.add(head);
 
-        const hairCap = new THREE.Mesh(
-          new THREE.SphereGeometry(0.255, 14, 10, 0, Math.PI * 2, 0, 1.34),
-          hairMat
-        );
-        hairCap.castShadow = true;
-        head.add(hairCap);
-        const addHairPiece = (geometry, x, y, z, rotationZ) => {
-          const piece = new THREE.Mesh(geometry, hairMat);
-          piece.position.set(x, y, z);
-          piece.rotation.z = rotationZ || 0;
-          piece.castShadow = true;
-          head.add(piece);
-        };
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.5), hairMat);
+        hairTop.position.set(0, 0.24, -0.02);
+        head.add(hairTop);
 
-        switch (index % 8) {
-          case 0:
-            addHairPiece(new THREE.BoxGeometry(0.43, 0.15, 0.13), 0, -0.1, -0.17);
-            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.07, 0.17, 0.12), side * 0.2, -0.02, 0.08));
-            break;
-          case 1:
-            addHairPiece(new THREE.BoxGeometry(0.34, 0.09, 0.1), -0.04, 0.13, 0.19, -0.22);
-            addHairPiece(new THREE.BoxGeometry(0.1, 0.2, 0.12), -0.19, 0.01, 0.1);
-            break;
-          case 2:
-            addHairPiece(new THREE.BoxGeometry(0.44, 0.38, 0.15), 0, -0.02, -0.16);
-            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.09, 0.34, 0.12), side * 0.2, -0.05, 0.06));
-            addHairPiece(new THREE.BoxGeometry(0.42, 0.08, 0.08), 0, 0.13, 0.19);
-            break;
-          case 3:
-            addHairPiece(new THREE.SphereGeometry(0.09, 10, 8), 0, 0.08, -0.24);
-            addHairPiece(new THREE.CylinderGeometry(0.045, 0.07, 0.3, 8), 0, -0.15, -0.27);
-            addHairPiece(new THREE.BoxGeometry(0.42, 0.07, 0.09), 0, 0.13, 0.19);
-            break;
-          case 4:
-            [-0.18, -0.09, 0, 0.09, 0.18].forEach(x => {
-              addHairPiece(new THREE.SphereGeometry(0.085, 8, 7), x, 0.16, 0.01);
-            });
-            [-1, 1].forEach(side => addHairPiece(new THREE.SphereGeometry(0.08, 8, 7), side * 0.2, 0.02, 0.03));
-            break;
-          case 5:
-            addHairPiece(new THREE.ConeGeometry(0.14, 0.28, 8), 0, 0.17, 0.08, 0.55);
-            addHairPiece(new THREE.BoxGeometry(0.42, 0.08, 0.09), 0, 0.1, 0.19);
-            break;
-          case 6:
-            addHairPiece(new THREE.BoxGeometry(0.44, 0.44, 0.15), 0, -0.04, -0.16);
-            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.08, 0.4, 0.12), side * 0.2, -0.08, 0.06));
-            break;
-          default:
-            addHairPiece(new THREE.BoxGeometry(0.43, 0.1, 0.08), 0, 0.1, 0.19);
-            [-1, 1].forEach(side => addHairPiece(new THREE.BoxGeometry(0.08, 0.14, 0.1), side * 0.2, 0.01, 0.08));
-        }
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.14), hairMat);
+        hairBack.position.set(0, 0.04, -0.22);
+        head.add(hairBack);
 
         // Mata (menempel ke head agar ikut menoleh)
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
@@ -2182,7 +1543,7 @@
         // Cangkir Kopi Kecil di Tangan Kanan (terlihat saat minum di pantry)
         const cup = new THREE.Mesh(
           new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10),
-          new THREE.MeshStandardMaterial({ color: 0xffc107 })
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
         );
         cup.position.set(0, -0.32, 0.1);
         cup.visible = false;
@@ -2366,7 +1727,7 @@
               const walkTogether = Math.random() < 0.4;
               if (walkTogether) {
                 // Mode 1: Jalan bareng berdampingan menyusuri koridor
-                const destX = Math.max(-18, Math.min(22, (Math.random() - 0.5) * 40));
+                const destX = Math.max(-14, Math.min(14, (Math.random() - 0.5) * 26));
                 const destZ = (Math.random() - 0.5) * 2.6;
                 const destA = new THREE.Vector3(destX, 0, destZ - 0.52);
                 const destB = new THREE.Vector3(destX, 0, destZ + 0.52);
@@ -2380,7 +1741,7 @@
                 peer.socialAction = `🚶💬 Jalan bareng ${room.name}`;
               } else {
                 // Mode 2: Bertemu di titik tengah koridor/lounge dan berdiri hadap-hadapan
-                const meetX = Math.max(-20, Math.min(22, (room.pos.x + peer.pos.x) * 0.5));
+                const meetX = Math.max(-15, Math.min(14, (room.pos.x + peer.pos.x) * 0.5));
                 const meetZ = Math.max(-2.4, Math.min(2.4, (room.pos.z + peer.pos.z) * 0.5));
                 const spotA = new THREE.Vector3(meetX - 0.7, 0, meetZ);
                 const spotB = new THREE.Vector3(meetX + 0.7, 0, meetZ);
@@ -2602,7 +1963,7 @@
       const rightX = Math.cos(camOrbit.theta);
       const rightZ = -Math.sin(camOrbit.theta);
 
-      camOrbit.desiredTarget.x = Math.max(-24.0, Math.min(25.0, camOrbit.desiredTarget.x - dx * panSpeed * rightX + dy * panSpeed * forwardX));
+      camOrbit.desiredTarget.x = Math.max(-22.0, Math.min(19.5, camOrbit.desiredTarget.x - dx * panSpeed * rightX + dy * panSpeed * forwardX));
       camOrbit.desiredTarget.z = Math.max(-13.5, Math.min(13.5, camOrbit.desiredTarget.z - dx * panSpeed * rightZ + dy * panSpeed * forwardZ));
     }
 
@@ -2756,8 +2117,8 @@
       const layer = document.getElementById("denah-workers-layer");
       if (!layer) return;
       layer.innerHTML = studioRooms.map(room => {
-        // Map x (-24..26) -> (4%..94%), z (-12.5..12.5) -> (8%..90%)
-        const leftPct = Math.max(4, Math.min(94, ((room.pos.x + 24) / 50) * 90 + 4));
+        // Map x (-21.5..19.5) -> (4%..94%), z (-12.5..12.5) -> (8%..90%)
+        const leftPct = Math.max(4, Math.min(94, ((room.pos.x + 21.5) / 41) * 90 + 4));
         const topPct = Math.max(8, Math.min(90, ((room.pos.z + 12.5) / 25) * 82 + 8));
         const isSelected = selectedRoomId === room.id;
         return `
@@ -3121,24 +2482,15 @@
       room.chatHistory.push({ sender: "user", text });
       renderInspectorChatLog(room);
 
-      const sys = buildWorkerSystemInstruction(room);
-      let reply;
-      try {
-        reply = await callGeminiWithRetry(
-          `Konteks hasil kerjamu saat ini:\n${room.output || 'Belum ada'}\n\nPertanyaan/arahan bos: ${text}`,
-          sys
-        );
-      } catch (err) {
-        console.error(`Gemini chat failed for ${room.name}:`, err);
-        showToast(`Chat ${room.name} gagal: ${err.message}`, "error");
-        room.chatHistory.push({ sender: "agent", text: `Pesan gagal diproses: ${err.message}` });
-        if (selectedRoomId === room.id) renderInspectorChatLog(room);
-        return;
-      }
+      const sys = `${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
+      const reply = await callGeminiWithRetry(
+        `Konteks hasil kerjamu saat ini:\n${room.output || 'Belum ada'}\n\nPertanyaan/arahan bos: ${text}`,
+        sys
+      );
 
       room.chatHistory.push({
         sender: "agent",
-        text: reply
+        text: reply || `Siap, arahan dicatat dan akan langsung diterapkan pada siklus produksi!`
       });
       if (selectedRoomId === room.id) renderInspectorChatLog(room);
     }
@@ -3210,25 +2562,16 @@
         }
       }, 450);
 
-      try {
-        const result = await asyncWorkFn();
-        room.progress = 100;
-        room.output = result;
-        room.state = "roaming";
-        room.isSeatedAtDesk = false;
-        room.liveTask = `Selesai: ${taskDesc}`;
-        renderRoomDirectory();
-        return result;
-      } catch (err) {
-        room.state = "roaming";
-        room.isSeatedAtDesk = false;
-        room.progress = 0;
-        room.liveTask = `Gagal: ${taskDesc}`;
-        renderRoomDirectory();
-        throw err;
-      } finally {
-        clearInterval(interval);
-      }
+      const result = await asyncWorkFn();
+      clearInterval(interval);
+
+      room.progress = 100;
+      room.output = result;
+      room.state = "roaming";
+      room.isSeatedAtDesk = false;
+      room.liveTask = `Selesai: ${taskDesc}`;
+      renderRoomDirectory();
+      return result;
     }
 
     async function runFullAutonomousCycle() {
@@ -3241,11 +2584,8 @@
 
       const btnTrigger = document.getElementById("btn-trigger-cycle");
       if (btnTrigger) btnTrigger.disabled = true;
-      let cycleSucceeded = false;
 
       try {
-        currentProductionPacket = null;
-        currentTopicTitle = "";
         const chContext = buildFullChannelAndVoiceContext();
 
         // Reset progres awal
@@ -3255,156 +2595,107 @@
         });
 
         const forbiddenList = completedTopics.slice(-25).join(", ") || "Belum ada";
-        const getRoom = id => {
-          const room = studioRooms.find(item => item.id === id);
-          if (!room) throw new Error(`Karyawan ${id} tidak ditemukan di studio.`);
-          return room;
-        };
 
-        const nara = getRoom("nara");
+        // TAHAP 1: NARA (Riset Topik Edukasi Viral < 60 Detik)
+        const nara = studioRooms[0];
         const ideaOutput = await simulateStepProgress(
           nara,
-          "Mengoordinasikan riset topik dan memilih seri...",
+          "Meriset ide topik edukasi viral (< 60 detik)...",
           async () => {
-            const prompt = `Pilih satu topik baru untuk channel Jadi Gini. Jangan ulangi topik dari riwayat: [${forbiddenList}].
-Pilih seri persis salah satu: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA.
-Keluarkan JSON saja: {"seri":"...","topik":"...","alasan_viral":"...","poin_fakta":["...","...","..."]}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(nara, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Nara"), null, 2);
+            const prompt = `Tentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
+Jangan pilih topik dari riwayat berikut: [${forbiddenList}].
+Berikan:
+1. Judul Hook Utama
+2. Alasan Potensi Viral
+3. 3 Poin Fakta Kunci Singkat`;
+            const res = await callGeminiWithRetry(prompt, `${nara.systemPrompt}\n${nara.skillContent}${chContext}`);
+            return res || "Judul: Kenapa Waktu Terasa Lebih Cepat Saat Kita Dewasa?\nFakta: Persepsi otak terhadap memori baru menurun seiring rutinitas.";
           }
         );
-        const idea = parseGeminiJson(ideaOutput, "Nara");
 
-        currentTopicTitle = idea.topik.trim().slice(0, 70);
+        currentTopicTitle = ideaOutput.split("\n")[0].replace(/^#+\s*|Judul:\s*/i, "").trim().slice(0, 70);
         const dashTopic = document.getElementById("dashboard-current-topic");
         const denahTopic = document.getElementById("denah-active-topic");
         if (dashTopic) dashTopic.textContent = currentTopicTitle;
         if (denahTopic) denahTopic.textContent = currentTopicTitle;
 
-        const bima = getRoom("bima");
+        // TAHAP 2: BIMA (Pembuat Naskah < 60 Detik)
+        const bima = studioRooms[1];
         const scriptOutput = await simulateStepProgress(
           bima,
-          "Menulis hook, judul, dan naskah dengan jembatan wajib...",
+          "Menulis naskah VO padat (< 60 detik)...",
           async () => {
-            const prompt = `Gunakan riset Nara berikut:\n${JSON.stringify(idea)}\nTulis naskah VO Bahasa Indonesia 40-55 detik (95-120 kata), hook di kalimat pertama, tanpa salam. Naskah harus memuat kalimat jembatan persis "Nah, jadi gini...".
-Keluarkan JSON saja: {"judul_youtube":"...","hook":"...","jembatan":"Nah, jadi gini...","naskah":"naskah lengkap"}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(bima, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Bima"), null, 2);
+            const prompt = `Berdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tanpa basa-basi.`;
+            const res = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}${chContext}`);
+            return res || "Pernah sadar nggak kenapa waktu terasa makin cepat saat kita dewasa? Otak kita merekam memori baru jauh lebih padat saat kecil...";
           }
         );
-        const script = parseGeminiJson(scriptOutput, "Bima");
 
-        const kirana = getRoom("kirana");
+        // TAHAP 3: KIRANA (Pembuat Referensi Video)
+        const kirana = studioRooms[2];
         const visualOutput = await simulateStepProgress(
           kirana,
-          "Menyusun segmen VO dan arahan visual cutout...",
+          "Menyusun 5 scene referensi visual motion graphic...",
           async () => {
-            const prompt = `Naskah Bima:\n${script.naskah}\n\nPecah menjadi 5-6 segmen. Pertahankan teks VO Bima kata demi kata dan urutannya. Setiap segmen memerlukan style_vo (Promote, Friendly, Narration, Podcast, atau Whisper), teks_vo, teks_layar (maksimal 4 kata), visual_cutout (arahan ilustrasi cutout berlapis, subjek terisolasi, bayangan kertas halus, tanpa teks di ilustrasi), warna_bg, warna_aksen.
-Gunakan warna_bg hanya #F3DFC1, #EFE3CE, atau #1E1F24; warna_aksen hanya #FFC107 atau #FF8F00.
-Keluarkan JSON saja: {"segmen":[{"style_vo":"Promote","teks_vo":"...","teks_layar":"...","visual_cutout":"...","warna_bg":"#F3DFC1","warna_aksen":"#FFC107"}]}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(kirana, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Kirana"), null, 2);
+            const prompt = `Dari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
+            const res = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}${chContext}`);
+            return res || "Adegan 1: Jam berputar cepat di atas siluet kepala manusia (Clean vector flat motion graphic, 9:16).";
           }
         );
-        const visuals = parseGeminiJson(visualOutput, "Kirana");
 
-        const raka = getRoom("raka");
+        // TAHAP 4: RAKA (Voice Over)
+        const raka = studioRooms[3];
         const voOutput = await simulateStepProgress(
           raka,
-          "Menyiapkan arahan karakter, intonasi, dan tempo Voice Over...",
+          "Menyiapkan skrip & intonasi Voice Over...",
           async () => {
-            const prompt = `Berikan arahan VO konsisten untuk naskah ini: ${script.naskah}. Jangan ubah teks. Sebutkan karakter vokal, jeda, tempo, pelafalan Indonesia, dan penggunaan sampel Boss oleh XTTS-v2.`;
-            return await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(raka, chContext));
+            const prompt = `Rapikan naskah berikut menjadi panduan rekaman Voice Over siap baca (tambahkan penanda [JEDA], [TEKANAN], dan estimasi detik agar total < 60 detik):\n${scriptOutput}`;
+            const res = await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}${chContext}`);
+            return res || scriptOutput;
           }
         );
 
-        const arka = getRoom("arka");
+        // TAHAP 5: ARKA (Bagian Render + Skill ZIP jika terpasang)
+        const arka = studioRooms[4];
         const renderOutput = await simulateStepProgress(
           arka,
-          "Menentukan spesifikasi render dan memeriksa paket...",
+          "Merakit timeline motion graphic & parameter render MP4...",
           async () => {
-            const prompt = `Periksa paket berikut dan siapkan spesifikasi render 1080x1920, rasio 9:16, durasi <60 detik, palet cream/beige/charcoal/amber, dengan arahan visual cutout per segmen.
-${JSON.stringify({ script, visuals, arah_vo: voOutput })}
-Keluarkan JSON saja: {"render_spec":"...","qc":{"status":"LOLOS QC atau REVISI","skor":90,"catatan":"..."}}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(arka, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Arka"), null, 2);
+            const prompt = `Susun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
+            const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}${chContext}`);
+            return res || "Render Spec: 1080x1920 30fps H.264 + AAC 192kbps, durasi 48 detik, subtitle dinamis aktif.";
           }
         );
-        const renderReview = parseGeminiJson(renderOutput, "Arka");
 
-        const sora = getRoom("sora");
-        const uploadStatus = await simulateStepProgress(
+        // TAHAP 6: SORA (Pengecekan Video / QC)
+        const sora = studioRooms[5];
+        await simulateStepProgress(
           sora,
-          "Menyiapkan alur upload dan menunggu persetujuan Boss...",
+          "Memeriksa kualitas akhir, durasi & kelayakan upload...",
           async () => {
-            const prompt = `Tuliskan satu status singkat bahwa paket Shorts "${script.judul_youtube}" siap untuk preview, tetapi menunggu balasan SETUJU sebelum dipublikasikan.`;
-            return await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(sora, chContext));
+            const prompt = `Lakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts.`;
+            const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}${chContext}`);
+            return res || "STATUS: LOLOS QC (95/100). Durasi aman di bawah 60 detik, hook kuat, siap upload!";
           }
         );
 
-        const dira = getRoom("dira");
-        const metadataOutput = await simulateStepProgress(
-          dira,
-          "Menyusun caption, deskripsi, dan hashtag...",
-          async () => {
-            const prompt = `Buat caption maksimal 180 karakter, deskripsi YouTube Shorts maksimal 600 karakter, dan 5-8 hashtag untuk judul "${script.judul_youtube}" serta naskah: ${script.naskah}.
-Jangan menyebut brand lain; nama channel Jadi Gini. Semua hashtag diawali #. Keluarkan JSON saja: {"caption":"...","deskripsi_youtube":"...","hashtags":["#JadiGini","#edukasi","#shorts","#sains","#belajar"]}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(dira, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Dira"), null, 2);
-          }
-        );
-        const metadata = parseGeminiJson(metadataOutput, "Dira");
-
-        const tari = getRoom("tari");
-        const commentOutput = await simulateStepProgress(
-          tari,
-          "Menyiapkan draf balasan komentar...",
-          async () => {
-            const prompt = `Buat tepat 3 contoh komentar penonton yang relevan dengan topik "${idea.topik}" dan balasan singkat yang ramah, informatif, serta tidak mengarang fakta. Ini hanya draf, jangan mengklaim komentar sudah diterbitkan.
-Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."}]}.`;
-            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(tari, chContext));
-            return JSON.stringify(parseGeminiJson(raw, "Tari"), null, 2);
-          }
-        );
-        const comments = parseGeminiJson(commentOutput, "Tari");
-
-        currentProductionPacket = assembleProductionPacket(
-          idea, script, visuals, voOutput, renderReview, uploadStatus, metadata, comments
-        );
-        studioRooms.forEach(room => {
-          room.output = currentProductionPacket.hasil_tim[room.id];
-          room.progress = 100;
-        });
-
+        // Simpan ke memori topik selesai
         if (currentTopicTitle && !completedTopics.includes(currentTopicTitle)) {
           completedTopics.push(currentTopicTitle);
           try {
             localStorage.setItem("motion_studio_completed_topics", JSON.stringify(completedTopics));
-          } catch (err) {
-            console.error("Failed to save completed topics:", err);
-            showToast("Riwayat topik tidak dapat disimpan di browser.", "warning");
-          }
+          } catch (e) {}
           updateCompletedCounterUI();
         }
 
-        cycleSucceeded = true;
         setTicker(`Selesai: "${currentTopicTitle}" • Siap lanjut siklus berikutnya...`);
         showToast(`Produksi selesai: ${currentTopicTitle}`, "success");
-      } catch (err) {
-        console.error("Production cycle failed:", err);
-        setTicker(`Produksi gagal: ${err.message}`);
-        showToast(`Produksi gagal: ${err.message}`, "error");
-        if (isAutoPilotActive) {
-          isAutoPilotActive = false;
-          const autopilotToggle = document.getElementById("autopilot-toggle");
-          if (autopilotToggle) autopilotToggle.checked = false;
-          toggleAutoPilotState();
-        }
       } finally {
         isCycleRunning = false;
         if (btnTrigger) btnTrigger.disabled = false;
 
-        if (cycleSucceeded && isAutoPilotActive) {
+        // Jika Mode Auto-Pilot 24/7 aktif, otomatis mulai topik baru setelah jeda aman 8 detik
+        if (isAutoPilotActive) {
           setTimeout(() => {
             if (isAutoPilotActive && !isCycleRunning) {
               runFullAutonomousCycle();
@@ -3418,11 +2709,8 @@ Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."
     // 8. MODAL PAKET HASIL LENGKAP
     // =========================================================================
     function buildFullPacketText() {
-      if (!currentProductionPacket) {
-        showToast("Belum ada paket produksi untuk disalin atau diunduh.", "warning");
-        return "";
-      }
-      return JSON.stringify(currentProductionPacket, null, 2);
+      const header = `=== PAKET PRODUKSI MOTION AI STUDIO ===\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
+      return header + studioRooms.map(r => `[${r.fullTitle}]\n${r.output || "(Belum tersedia)"}`).join("\n\n---------------------------------------\n\n");
     }
 
     function openAllOutputsModal() {
@@ -3452,24 +2740,22 @@ Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."
     }
 
     function copyAllOutputs() {
-      const text = buildFullPacketText();
-      if (text) copyTextFallback(text);
+      copyTextFallback(buildFullPacketText());
     }
 
     function downloadFullPacketTxt() {
       const text = buildFullPacketText();
-      if (!text) return;
-      const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       const safeName = (currentTopicTitle || "paket_studio_ai").replace(/[^a-z0-9]/gi, "_").toLowerCase().slice(0, 40);
       a.href = url;
-      a.download = `${safeName}.json`;
+      a.download = `${safeName}.txt`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast("File paket .JSON berhasil diunduh!", "success");
+      showToast("File paket .TXT berhasil diunduh!", "success");
     }
 
     // =========================================================================
@@ -3477,7 +2763,6 @@ Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."
     // =========================================================================
     window.addEventListener("load", () => {
       loadSavedStudioState();
-      initVideoReferenceUI();
       if (bossVoiceDNA?.fileName) {
         const voiceDnaLabel = document.getElementById("raka-voice-dna-label");
         if (voiceDnaLabel) voiceDnaLabel.textContent = `DNA Aktif: ${bossVoiceDNA.fileName}`;

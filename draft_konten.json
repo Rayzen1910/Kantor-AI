@@ -1,112 +1,52 @@
 {
-  "nama_channel": "Jadi Gini",
   "seri": "KENAPA?",
-  "topik": "Rahasia Brain Freeze",
-  "judul_youtube": "Kenapa Es Krim Bikin Otak Sakit? 🍦🧠",
-  "hook": "Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim?",
-  "jembatan": "Nah, jadi gini...",
-  "naskah": "Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim? Sensasi nyut-nyutan ini sering disebut brain freeze. Nah, jadi gini... Saat suhu dingin nyentuh langit-langit mulut, pembuluh darah di sana langsung menyempit drastis buat nahan panas. Terus, mereka melebar lagi dengan cepat pas suhu balik normal. Perubahan ukuran yang tiba-tiba ini dideteksi saraf sebagai rasa sakit yang dikirim langsung ke otak. Biar cepet ilang, coba tempelin lidah kamu ke langit-langit mulut biar suhunya stabil lagi.",
-  "riset": {
-    "alasan_viral": "Hampir semua orang pernah merasakan sensasi sakit kepala saat makan es krim, tapi sedikit yang tahu mekanisme biologis di baliknya.",
-    "poin_fakta": [
-      "Nama ilmiahnya adalah Sphenopalatine Ganglioneuralgia.",
-      "Terjadi karena penyempitan dan pelebaran pembuluh darah arteri karotis secara mendadak.",
-      "Saraf trigeminal salah mengartikan suhu dingin ekstrem sebagai rasa sakit di otak."
-    ]
-  },
+  "topik": "Rahasia Sikut Kesetrum",
+  "judul_youtube": "Kenapa Sikut Kepentok Rasanya Kesetrum? ⚡️ #shorts #edukasi",
+  "deskripsi_youtube": "Pernah kepentok sikut dan rasanya kayak kena listrik? Ternyata ini alasannya! Simak fakta unik saraf ulnaris di video ini. #jadigini #sains #edukasi #funnybone",
   "segmen": [
     {
-      "style_vo": "Friendly",
-      "teks_vo": "Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim?",
-      "teks_layar": "OTAK TERASA DITUSUK?",
-      "visual_cutout": "Isolated layered cutout illustration, a person eating colorful ice cream with a shocked face, paper shadow, no text",
-      "warna_bg": "#EFE3CE",
-      "warna_aksen": "#FF8F00"
-    },
-    {
-      "style_vo": "Narration",
-      "teks_vo": "Sensasi nyut-nyutan ini sering disebut brain freeze.",
-      "teks_layar": "BRAIN FREEZE",
-      "visual_cutout": "Isolated layered cutout illustration, human brain glowing with blue electric pulses, paper shadow, no text",
-      "warna_bg": "#1E1F24",
+      "style_vo": "Promote",
+      "teks_vo": "Pernah gak sih sikut kamu kepentok terus tiba tiba rasanya kayak kesetrum listrik yang menjalar sampai ke jari?",
+      "teks_layar": "SIKUT RASANYA KESETRUM?",
+      "warna_bg": "#F3DFC1",
       "warna_aksen": "#FFC107"
     },
     {
-      "style_vo": "Promote",
-      "teks_vo": "Nah, jadi gini...",
-      "teks_layar": "NAH, JADI GINI...",
-      "visual_cutout": "Isolated layered cutout illustration, character pointing to the head with a lightbulb idea, paper shadow, no text",
+      "style_vo": "Friendly",
+      "teks_vo": "Padahal namanya tulang lucu atau funny bone tapi kok malah sakit banget ya bukannya bikin ketawa. Nah jadi gini",
+      "teks_layar": "BUKANNYA LUCU MALAH SAKIT",
       "warna_bg": "#F3DFC1",
       "warna_aksen": "#FF8F00"
     },
     {
       "style_vo": "Narration",
-      "teks_vo": "Saat suhu dingin nyentuh langit-langit mulut, pembuluh darah di sana langsung menyempit drastis buat nahan panas.",
-      "teks_layar": "PEMBULUH DARAH MENYEMPIT",
-      "visual_cutout": "Isolated layered cutout illustration, stylized mouth interior showing the upper palate, paper shadow, no text",
-      "warna_bg": "#EFE3CE",
+      "teks_vo": "Sebenarnya yang kena itu bukan tulang melainkan saraf ulnaris yang melintasi area sendi siku kita",
+      "teks_layar": "ITU SARAF ULNARIS",
+      "warna_bg": "#F3DFC1",
       "warna_aksen": "#FFC107"
-    },
-    {
-      "style_vo": "Narration",
-      "teks_vo": "Terus, mereka melebar lagi dengan cepat pas suhu balik normal. Perubahan ukuran yang tiba-tiba ini dideteksi saraf sebagai rasa sakit yang dikirim langsung ke otak.",
-      "teks_layar": "SINYAL RASA SAKIT",
-      "visual_cutout": "Isolated layered cutout illustration, microscopic view of blood vessels expanding rapidly, paper shadow, no text",
-      "warna_bg": "#1E1F24",
-      "warna_aksen": "#FF8F00"
     },
     {
       "style_vo": "Podcast",
-      "teks_vo": "Biar cepet ilang, coba tempelin lidah kamu ke langit-langit mulut biar suhunya stabil lagi.",
-      "teks_layar": "TRIK LIDAH HANGAT",
-      "visual_cutout": "Isolated layered cutout illustration, tongue pressing against the roof of the mouth with a warm yellow glow, paper shadow, no text",
+      "teks_vo": "Saraf ini bertugas mengirim sinyal ke jari manis dan kelingking tapi posisinya terbuka banget tanpa pelindung bantalan lemak atau otot",
+      "teks_layar": "SARAF TANPA PELINDUNG",
       "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FF8F00"
+    },
+    {
+      "style_vo": "Whisper",
+      "teks_vo": "Pas kepentok saraf ini terjepit langsung ke tulang makanya otak kamu nerima sinyal kejutan listrik yang bikin mati rasa sesaat",
+      "teks_layar": "KEJUTAN LISTRIK MENDADAK",
+      "warna_bg": "#1E1F24",
       "warna_aksen": "#FFC107"
-    }
-  ],
-  "arah_vo": "Karakter Raka: Gunakan suara berat tapi enerjik. Berikan penekanan pada kata 'dititusk-tusuk' dan 'drastis'. Tempo sedang, pastikan jeda setelah jembatan terasa dramatis.",
-  "render_spec": "Spesifikasi render vertikal 1080x1920, rasio 9:16, di bawah 60 detik",
-  "qc": {
-    "status": "LOLOS QC",
-    "skor": 95,
-    "catatan": "Visual cutout konsisten dengan palet Jadi Gini. Durasi narasi 42 detik, pas untuk Shorts. Kontras teks aman."
-  },
-  "caption": "Kenapa ya makan es krim bikin otak mendadak sakit? 🍦🧠 #JadiGini #BrainFreeze #Sains",
-  "deskripsi_youtube": "Pernah nggak sih pas lagi asyik makan es krim atau minum air es, tiba-tiba kepala rasanya ditusuk-tusuk? Fenomena ini namanya Brain Freeze atau Sphenopalatine Ganglioneuralgia. Di video ini, kita bakal bedah cara kerja otak saat merespons suhu dingin yang ekstrem di langit-langit mulut kamu. Simak sampai habis buat tahu cara ngilangin sakitnya dengan cepat!",
-  "hashtags": [
-    "#JadiGini",
-    "#Edukasi",
-    "#Sains",
-    "#BrainFreeze",
-    "#FaktaUnik",
-    "#Belajar",
-    "#ShortsIndonesia"
-  ],
-  "draf_balasan_komentar": [
-    {
-      "komentar": "Baru tau kalau lidah ditempelin ke atas bisa bantu!",
-      "balasan": "Iya betul! Itu cara paling cepat buat ngangetin kembali saraf yang 'kaget' karena suhu dingin tadi."
     },
     {
-      "komentar": "Nama ilmiahnya susah banget disebut, ribet.",
-      "balasan": "Memang panjang banget ya! Bilang saja Brain Freeze, yang penting sekarang kamu sudah tahu cara kerjanya."
-    },
-    {
-      "komentar": "Berarti jangan makan es krim cepat-cepat ya?",
-      "balasan": "Betul banget! Menikmati perlahan bisa mencegah pembuluh darah kaget dan menghindari rasa sakitnya."
+      "style_vo": "Friendly",
+      "teks_vo": "Nama funny bone sendiri diambil dari tulang lengan atas bernama humerus yang bunyinya mirip kata humorous atau lucu",
+      "teks_layar": "HUMERUS JADI HUMOROUS",
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FF8F00"
     }
   ],
-  "status_upload": "Paket siap; menunggu SETUJU dari Boss.",
   "status": "menunggu_persetujuan",
-  "hasil_tim": {
-    "nara": "{\n  \"seri\": \"KENAPA?\",\n  \"topik\": \"Rahasia Brain Freeze\",\n  \"alasan_viral\": \"Hampir semua orang pernah merasakan sensasi sakit kepala saat makan es krim, tapi sedikit yang tahu mekanisme biologis di baliknya.\",\n  \"poin_fakta\": [\n    \"Nama ilmiahnya adalah Sphenopalatine Ganglioneuralgia.\",\n    \"Terjadi karena penyempitan dan pelebaran pembuluh darah arteri karotis secara mendadak.\",\n    \"Saraf trigeminal salah mengartikan suhu dingin ekstrem sebagai rasa sakit di otak.\"\n  ]\n}",
-    "bima": "{\n  \"judul_youtube\": \"Kenapa Es Krim Bikin Otak Sakit? 🍦🧠\",\n  \"hook\": \"Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim?\",\n  \"jembatan\": \"Nah, jadi gini...\",\n  \"naskah\": \"Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim? Sensasi nyut-nyutan ini sering disebut brain freeze. Nah, jadi gini... Saat suhu dingin nyentuh langit-langit mulut, pembuluh darah di sana langsung menyempit drastis buat nahan panas. Terus, mereka melebar lagi dengan cepat pas suhu balik normal. Perubahan ukuran yang tiba-tiba ini dideteksi saraf sebagai rasa sakit yang dikirim langsung ke otak. Biar cepet ilang, coba tempelin lidah kamu ke langit-langit mulut biar suhunya stabil lagi.\"\n}",
-    "kirana": "[\n  {\n    \"style_vo\": \"Friendly\",\n    \"teks_vo\": \"Pernah ngerasa otak kayak ditusuk-tusuk pas lagi asyik makan es krim?\",\n    \"teks_layar\": \"OTAK TERASA DITUSUK?\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, a person eating colorful ice cream with a shocked face, paper shadow, no text\",\n    \"warna_bg\": \"#EFE3CE\",\n    \"warna_aksen\": \"#FF8F00\"\n  },\n  {\n    \"style_vo\": \"Narration\",\n    \"teks_vo\": \"Sensasi nyut-nyutan ini sering disebut brain freeze.\",\n    \"teks_layar\": \"BRAIN FREEZE\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, human brain glowing with blue electric pulses, paper shadow, no text\",\n    \"warna_bg\": \"#1E1F24\",\n    \"warna_aksen\": \"#FFC107\"\n  },\n  {\n    \"style_vo\": \"Promote\",\n    \"teks_vo\": \"Nah, jadi gini...\",\n    \"teks_layar\": \"NAH, JADI GINI...\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, character pointing to the head with a lightbulb idea, paper shadow, no text\",\n    \"warna_bg\": \"#F3DFC1\",\n    \"warna_aksen\": \"#FF8F00\"\n  },\n  {\n    \"style_vo\": \"Narration\",\n    \"teks_vo\": \"Saat suhu dingin nyentuh langit-langit mulut, pembuluh darah di sana langsung menyempit drastis buat nahan panas.\",\n    \"teks_layar\": \"PEMBULUH DARAH MENYEMPIT\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, stylized mouth interior showing the upper palate, paper shadow, no text\",\n    \"warna_bg\": \"#EFE3CE\",\n    \"warna_aksen\": \"#FFC107\"\n  },\n  {\n    \"style_vo\": \"Narration\",\n    \"teks_vo\": \"Terus, mereka melebar lagi dengan cepat pas suhu balik normal. Perubahan ukuran yang tiba-tiba ini dideteksi saraf sebagai rasa sakit yang dikirim langsung ke otak.\",\n    \"teks_layar\": \"SINYAL RASA SAKIT\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, microscopic view of blood vessels expanding rapidly, paper shadow, no text\",\n    \"warna_bg\": \"#1E1F24\",\n    \"warna_aksen\": \"#FF8F00\"\n  },\n  {\n    \"style_vo\": \"Podcast\",\n    \"teks_vo\": \"Biar cepet ilang, coba tempelin lidah kamu ke langit-langit mulut biar suhunya stabil lagi.\",\n    \"teks_layar\": \"TRIK LIDAH HANGAT\",\n    \"visual_cutout\": \"Isolated layered cutout illustration, tongue pressing against the roof of the mouth with a warm yellow glow, paper shadow, no text\",\n    \"warna_bg\": \"#F3DFC1\",\n    \"warna_aksen\": \"#FFC107\"\n  }\n]",
-    "raka": "Karakter Raka: Gunakan suara berat tapi enerjik. Berikan penekanan pada kata 'dititusk-tusuk' dan 'drastis'. Tempo sedang, pastikan jeda setelah jembatan terasa dramatis.",
-    "arka": "{\n  \"render_spec\": \"Spesifikasi render vertikal 1080x1920, rasio 9:16, di bawah 60 detik\",\n  \"qc\": {\n    \"status\": \"LOLOS QC\",\n    \"skor\": 95,\n    \"catatan\": \"Visual cutout konsisten dengan palet Jadi Gini. Durasi narasi 42 detik, pas untuk Shorts. Kontras teks aman.\"\n  }\n}",
-    "sora": "Paket siap; menunggu SETUJU dari Boss.",
-    "dira": "{\n  \"caption\": \"Kenapa ya makan es krim bikin otak mendadak sakit? 🍦🧠 #JadiGini #BrainFreeze #Sains\",\n  \"deskripsi_youtube\": \"Pernah nggak sih pas lagi asyik makan es krim atau minum air es, tiba-tiba kepala rasanya ditusuk-tusuk? Fenomena ini namanya Brain Freeze atau Sphenopalatine Ganglioneuralgia. Di video ini, kita bakal bedah cara kerja otak saat merespons suhu dingin yang ekstrem di langit-langit mulut kamu. Simak sampai habis buat tahu cara ngilangin sakitnya dengan cepat!\",\n  \"hashtags\": [\n    \"#JadiGini\",\n    \"#Edukasi\",\n    \"#Sains\",\n    \"#BrainFreeze\",\n    \"#FaktaUnik\",\n    \"#Belajar\",\n    \"#ShortsIndonesia\"\n  ]\n}",
-    "tari": "[\n  {\n    \"komentar\": \"Baru tau kalau lidah ditempelin ke atas bisa bantu!\",\n    \"balasan\": \"Iya betul! Itu cara paling cepat buat ngangetin kembali saraf yang 'kaget' karena suhu dingin tadi.\"\n  },\n  {\n    \"komentar\": \"Nama ilmiahnya susah banget disebut, ribet.\",\n    \"balasan\": \"Memang panjang banget ya! Bilang saja Brain Freeze, yang penting sekarang kamu sudah tahu cara kerjanya.\"\n  },\n  {\n    \"komentar\": \"Berarti jangan makan es krim cepat-cepat ya?\",\n    \"balasan\": \"Betul banget! Menikmati perlahan bisa mencegah pembuluh darah kaget dan menghindari rasa sakitnya.\"\n  }\n]"
-  },
-  "preview_msg_id": 24
+  "preview_msg_id": 11
 }

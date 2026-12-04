@@ -20,42 +20,18 @@ from googleapiclient.http import MediaFileUpload
 os.environ["COQUI_TOS_AGREED"] = "1"
 
 # ==========================================
-# KONFIGURASI ENVIRONMENT & BOT TELEGRAM
+# KONFIGURASI ENVIRONMENT & 6 BOT TELEGRAM
 # ==========================================
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 TELEGRAM_GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
 
 BOTS = {
-    "nara": os.environ.get("BOT_NARA", ""),
-    "bima": os.environ.get("BOT_BIMA", ""),
-    "kirana": os.environ.get("BOT_KIRANA", ""),
-    "raka": os.environ.get("BOT_RAKA", ""),
-    "arka": os.environ.get("BOT_ARKA", ""),
-    "sora": os.environ.get("BOT_SORA", ""),
-    "dira": os.environ.get("BOT_DIRA", ""),
-    "tari": os.environ.get("BOT_TARI", ""),
-}
-
-DEFAULT_CHANNEL_NAME = "Jadi Gini"
-CONTENT_SERIES = ("WHAT IF?", "KENAPA?", "CARA KERJA", "AWAL MULA")
-SEGMENT_BACKGROUNDS = ("#F3DFC1", "#EFE3CE", "#1E1F24")
-SEGMENT_ACCENTS = ("#FFC107", "#FF8F00")
-VO_STYLES = ("Promote", "Friendly", "Narration", "Podcast", "Whisper")
-COMMON_PACKET_FIELDS = (
-    "nama_channel", "seri", "topik", "judul_youtube", "hook", "jembatan",
-    "naskah", "riset", "segmen", "arah_vo", "render_spec", "qc",
-    "caption", "deskripsi_youtube", "hashtags", "draf_balasan_komentar",
-    "status_upload", "status", "hasil_tim",
-)
-ROLE_PROMPTS = {
-    "nara": "Kamu adalah Nara, Produser & Koordinator yang meriset ide edukasi viral. Pilih satu seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA; hindari topik yang sudah dibuat.",
-    "bima": "Kamu adalah Bima, Penulis Naskah / Scriptwriter video edukasi pendek. Tulis naskah Bahasa Indonesia yang kuat hook-nya, padat, natural, dan wajib memuat jembatan persis \"Nah, jadi gini...\".",
-    "kirana": "Kamu adalah Kirana, Art Director & Referensi Visual Cutout. Pecah naskah menjadi 5-6 segmen; tiap segmen wajib punya arahan cutout berlapis, teks layar, warna palet Jadi Gini, dan teks VO tanpa mengubah naskah.",
-    "raka": "Kamu adalah Raka, Voice Over & Pengarah Audio. Jaga karakter suara, tempo, jeda, dan pelafalan Indonesia tetap konsisten; prioritaskan kloning Coqui XTTS-v2 dari sampel Boss.",
-    "arka": "Kamu adalah Arka, Render & Quality Control. Pastikan visual, VO, durasi di bawah 60 detik, dan spesifikasi render vertikal konsisten dengan palet Jadi Gini; berikan skor serta catatan QC.",
-    "sora": "Kamu adalah Sora, Manajer Upload YouTube. Siapkan status paket upload Shorts dan jangan menerbitkan video sebelum Boss menyetujui preview dengan SETUJU.",
-    "dira": "Kamu adalah Dira, Spesialis Caption, Deskripsi & Hashtag. Buat caption dan metadata YouTube berbahasa Indonesia yang akurat, ringkas, menarik, dan sesuai seri Jadi Gini.",
-    "tari": "Kamu adalah Tari, Spesialis Balasan Komentar. Siapkan tiga contoh komentar dan balasan yang ramah, informatif, aman, dan tidak mengarang fakta; draf menunggu persetujuan.",
+    "nara": os.environ.get("BOT_NARA", ""),     # Produser & Koordinator
+    "bima": os.environ.get("BOT_BIMA", ""),     # Riset & Penulis Naskah
+    "kirana": os.environ.get("BOT_KIRANA", ""), # Desainer & Referensi Visual
+    "raka": os.environ.get("BOT_RAKA", ""),     # Voice Over & Voice Cloning
+    "arka": os.environ.get("BOT_ARKA", ""),     # Quality Control & Revisi
+    "sora": os.environ.get("BOT_SORA", ""),     # Manajer Upload YouTube
 }
 
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "")
@@ -516,180 +492,6 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Fr
         os.remove(raw_mp3)
 
 
-def parse_model_json(raw, role_name):
-    if not isinstance(raw, str) or not raw.strip():
-        raise ValueError(f"{role_name} tidak mengembalikan JSON.")
-    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE).strip()
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start < 0 or end < start:
-        raise ValueError(f"{role_name} tidak mengembalikan objek JSON.")
-    try:
-        parsed = json.loads(cleaned[start:end + 1])
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"{role_name} mengembalikan JSON tidak valid: {exc}") from exc
-    if not isinstance(parsed, dict):
-        raise ValueError(f"JSON dari {role_name} harus berupa objek.")
-    return parsed
-
-
-def required_text(data, field, role_name):
-    value = data.get(field) if isinstance(data, dict) else None
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{role_name}: field '{field}' wajib berupa teks.")
-    return value.strip()
-
-
-def build_team_results(packet):
-    def dump(value):
-        return json.dumps(value, ensure_ascii=False, indent=2)
-
-    return {
-        "nara": dump({
-            "seri": packet["seri"],
-            "topik": packet["topik"],
-            "alasan_viral": packet["riset"]["alasan_viral"],
-            "poin_fakta": packet["riset"]["poin_fakta"],
-        }),
-        "bima": dump({
-            "judul_youtube": packet["judul_youtube"],
-            "hook": packet["hook"],
-            "jembatan": packet["jembatan"],
-            "naskah": packet["naskah"],
-        }),
-        "kirana": dump(packet["segmen"]),
-        "raka": packet["arah_vo"],
-        "arka": dump({"render_spec": packet["render_spec"], "qc": packet["qc"]}),
-        "sora": packet["status_upload"],
-        "dira": dump({
-            "caption": packet["caption"],
-            "deskripsi_youtube": packet["deskripsi_youtube"],
-            "hashtags": packet["hashtags"],
-        }),
-        "tari": dump(packet["draf_balasan_komentar"]),
-    }
-
-
-def normalize_production_packet(draft, data_channel=None):
-    if not isinstance(draft, dict):
-        raise ValueError("Paket produksi dari Gemini harus berupa objek JSON.")
-
-    seri = required_text(draft, "seri", "Nara")
-    topik = required_text(draft, "topik", "Nara")
-    if seri not in CONTENT_SERIES:
-        raise ValueError(f"Nara: seri '{seri}' bukan seri resmi Jadi Gini.")
-
-    riset_raw = draft.get("riset")
-    if not isinstance(riset_raw, dict):
-        raise ValueError("Nara: riset wajib berupa objek.")
-    alasan_viral = required_text(riset_raw, "alasan_viral", "Nara")
-    poin_fakta = riset_raw.get("poin_fakta")
-    if not isinstance(poin_fakta, list) or len(poin_fakta) < 2 or any(
-        not isinstance(item, str) or not item.strip() for item in poin_fakta
-    ):
-        raise ValueError("Nara: poin_fakta wajib berisi minimal dua fakta teks.")
-
-    judul_youtube = required_text(draft, "judul_youtube", "Bima")
-    hook = required_text(draft, "hook", "Bima")
-    jembatan = required_text(draft, "jembatan", "Bima")
-    script_text = required_text(draft, "naskah", "Bima")
-    if jembatan != "Nah, jadi gini...":
-        raise ValueError('Bima: jembatan harus persis "Nah, jadi gini...".')
-
-    segments = draft.get("segmen")
-    if not isinstance(segments, list) or not 5 <= len(segments) <= 6:
-        raise ValueError("Kirana: segmen harus berjumlah 5 sampai 6.")
-    normalized_segments = []
-    for index, segment in enumerate(segments, start=1):
-        role_name = f"Kirana segmen {index}"
-        if not isinstance(segment, dict):
-            raise ValueError(f"{role_name}: segmen harus berupa objek.")
-        item = {
-            field: required_text(segment, field, role_name)
-            for field in ("style_vo", "teks_vo", "teks_layar", "visual_cutout", "warna_bg", "warna_aksen")
-        }
-        if item["style_vo"] not in VO_STYLES:
-            raise ValueError(f"{role_name}: style_vo tidak dikenal.")
-        item["warna_bg"] = item["warna_bg"].upper()
-        item["warna_aksen"] = item["warna_aksen"].upper()
-        if item["warna_bg"] not in SEGMENT_BACKGROUNDS:
-            raise ValueError(f"{role_name}: warna latar di luar palet Jadi Gini.")
-        if item["warna_aksen"] not in SEGMENT_ACCENTS:
-            raise ValueError(f"{role_name}: warna aksen di luar palet Jadi Gini.")
-        normalized_segments.append(item)
-
-    naskah = " ".join(segment["teks_vo"].strip() for segment in normalized_segments)
-    if "nah, jadi gini..." not in naskah.casefold():
-        raise ValueError('Kirana: teks VO segmen wajib memuat "Nah, jadi gini...".')
-    normalize_text = lambda text: re.sub(r"\s+", " ", text).strip().casefold()
-    if hook.casefold() not in naskah.casefold() or hook.casefold() not in script_text.casefold():
-        raise ValueError("Kirana/Bima: teks VO harus mempertahankan hook dari Bima.")
-    if normalize_text(script_text) != normalize_text(naskah):
-        raise ValueError("Kirana: gabungan teks VO segmen harus sama persis dengan naskah Bima.")
-
-    arah_vo = required_text(draft, "arah_vo", "Raka")
-    render_spec = required_text(draft, "render_spec", "Arka")
-    qc_raw = draft.get("qc")
-    if not isinstance(qc_raw, dict):
-        raise ValueError("Arka: qc wajib berupa objek.")
-    qc = {
-        "status": required_text(qc_raw, "status", "Arka"),
-        "skor": qc_raw.get("skor"),
-        "catatan": required_text(qc_raw, "catatan", "Arka"),
-    }
-    if isinstance(qc["skor"], bool) or not isinstance(qc["skor"], (int, float)) or not 1 <= qc["skor"] <= 100:
-        raise ValueError("Arka: skor QC harus berupa angka 1 sampai 100.")
-
-    caption = required_text(draft, "caption", "Dira")
-    deskripsi_youtube = required_text(draft, "deskripsi_youtube", "Dira")
-    hashtags = draft.get("hashtags")
-    if not isinstance(hashtags, list) or not 5 <= len(hashtags) <= 8 or any(
-        not isinstance(tag, str) or not tag.strip().startswith("#") for tag in hashtags
-    ):
-        raise ValueError("Dira: hashtags wajib berisi 5 sampai 8 tag yang diawali #.")
-
-    comments = draft.get("draf_balasan_komentar")
-    if not isinstance(comments, list) or len(comments) != 3:
-        raise ValueError("Tari: siapkan tepat tiga draf balasan komentar.")
-    normalized_comments = []
-    for index, comment in enumerate(comments, start=1):
-        if not isinstance(comment, dict):
-            raise ValueError(f"Tari: item komentar {index} harus berupa objek.")
-        normalized_comments.append({
-            "komentar": required_text(comment, "komentar", "Tari"),
-            "balasan": required_text(comment, "balasan", "Tari"),
-        })
-
-    packet = {
-        "nama_channel": (data_channel or {}).get("nama") or DEFAULT_CHANNEL_NAME,
-        "seri": seri,
-        "topik": topik,
-        "judul_youtube": judul_youtube,
-        "hook": hook,
-        "jembatan": jembatan,
-        "naskah": naskah,
-        "riset": {"alasan_viral": alasan_viral, "poin_fakta": poin_fakta},
-        "segmen": normalized_segments,
-        "arah_vo": arah_vo,
-        "render_spec": render_spec,
-        "qc": qc,
-        "caption": caption,
-        "deskripsi_youtube": deskripsi_youtube,
-        "hashtags": [tag.strip() for tag in hashtags],
-        "draf_balasan_komentar": normalized_comments,
-        "status_upload": required_text(draft, "status_upload", "Sora"),
-        "status": "menunggu_persetujuan",
-        "hasil_tim": {},
-    }
-    if not script_text:
-        raise ValueError("Bima: naskah kosong.")
-    packet["hasil_tim"] = build_team_results(packet)
-    missing = [field for field in COMMON_PACKET_FIELDS if field not in packet]
-    if missing:
-        raise ValueError(f"Paket produksi tidak lengkap: {', '.join(missing)}.")
-    return packet
-
-
 # ==========================================
 # 3. PEMBUATAN NASKAH & VISUAL PALET RESMI "JADI GINI"
 # ==========================================
@@ -698,7 +500,6 @@ def buat_naskah_gemini(catatan_revisi=None, draft_lama=None, data_channel=None, 
     riwayat = baca_riwayat()
     riwayat_teks = "\n".join(f"- {r}" for r in riwayat[-30:]) if riwayat else "Belum ada."
     konteks_channel = bangun_konteks_channel(data_channel)
-    instruksi_peran = "\n".join(ROLE_PROMPTS.values())
 
     instruksi_gaya_suara = ""
     if voice_dna:
@@ -711,12 +512,7 @@ Gunakan bahasa lisan yang persis seperti cara Boss berbicara di atas (kalimat pe
 =========================================================="""
 
     prompt = f"""
-Kamu adalah tim produksi delapan orang untuk kanal YouTube Shorts edukasi "Jadi Gini".
-Semua peran harus bekerja sesuai jobdesk; tidak ada figuran atau pekerja nonaktif.
-Identitas channel: Jadi Gini. Seri resmi: {", ".join(CONTENT_SERIES)}.
-Palet: Warm Cream #F3DFC1, Beige #EFE3CE, grid #DFD0B6, Dark Charcoal #1E1F24, Golden Yellow #FFC107, Amber #FF8F00.
-Peran yang harus diikuti:
-{instruksi_peran}
+Kamu adalah tim kreatif kanal YouTube Shorts edukasi "Jadi Gini" (seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA).
 {konteks_channel}
 {instruksi_gaya_suara}
 
@@ -733,47 +529,34 @@ PERBAIKI naskah di atas berdasarkan catatan revisi dari Boss:
 """
     else:
         prompt += """
-Buat satu topik baru yang segar. Naskah dibuka dengan hook tanpa salam, memuat persis jembatan "Nah, jadi gini...", dan terdiri dari 5-6 segmen.
+Buat 1 ide topik baru yang segar, unik, selaras dengan isi & gaya channel di atas (5-6 segmen), dibuka pertanyaan hook tanpa salam, dan wajib memakai kalimat jembatan "Nah, jadi gini..." sebelum penjelasan inti.
 """
 
     prompt += """
-Untuk tiap segmen, pertahankan teks VO dari naskah tanpa parafrasa. Isi arahan `visual_cutout` dengan ilustrasi cutout berlapis, subjek terisolasi, bayangan kertas halus, tanpa teks di ilustrasi. Gunakan warna_bg hanya "#F3DFC1", "#EFE3CE", atau "#1E1F24", warna_aksen hanya "#FFC107" atau "#FF8F00", dan style_vo hanya "Promote", "Friendly", "Narration", "Podcast", atau "Whisper".
-Tulis caption maksimal 180 karakter, deskripsi maksimal 600 karakter, 5-8 hashtag yang diawali #, dan tepat 3 draf balasan komentar. Jangan mengarang fakta, jangan memakai brand lain, dan jangan menerbitkan komentar atau video.
+Gunakan palet warna resmi "Jadi Gini" pada setiap segmen (DILARANG memakai biru tua lama):
+- Latar utama (`warna_bg`): "#F3DFC1" (Warm Cream) atau "#1E1F24" (Dark Charcoal untuk momen plot twist)
+- Aksen (`warna_aksen`): "#FFC107" atau "#FF8F00" (Golden Amber)
 
-Keluarkan HANYA JSON valid tanpa markdown dengan field bersama yang sama seperti paket web:
+Untuk setiap segmen, pilih `style_vo` yang paling pas dengan intonasi adegannya:
+- "Promote" (Hook 3 detik pertama yang enerjik)
+- "Friendly" (Penjelasan utama yang hangat & santai)
+- "Narration" (Fakta penting yang tegas & dramatis)
+- "Podcast" (Alur cerita tenang)
+- "Whisper" (Rahasia / plot twist mengejutkan)
+
+Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis seperti ini:
 {
   "seri": "KENAPA?",
   "topik": "Judul Singkat Topik",
-  "riset": {
-    "alasan_viral": "Alasan topik menarik",
-    "poin_fakta": ["Fakta satu", "Fakta dua", "Fakta tiga"]
-  },
-  "judul_youtube": "Judul Shorts menarik",
-  "hook": "Kalimat hook yang muncul di awal naskah",
-  "jembatan": "Nah, jadi gini...",
-  "naskah": "Naskah VO lengkap, termasuk hook dan kalimat jembatan",
-  "arah_vo": "Arahan karakter, intonasi, tempo, dan pelafalan untuk Raka",
-  "render_spec": "Spesifikasi render vertikal 1080x1920, rasio 9:16, di bawah 60 detik",
-  "qc": {
-    "status": "LOLOS QC atau REVISI",
-    "skor": 90,
-    "catatan": "Catatan pemeriksaan Arka"
-  },
-  "caption": "Caption singkat",
-  "deskripsi_youtube": "Deskripsi YouTube Shorts",
-  "hashtags": ["#JadiGini", "#edukasi", "#shorts", "#sains", "#belajar"],
-  "draf_balasan_komentar": [
-    {"komentar": "Contoh komentar penonton", "balasan": "Balasan Tari"}
-  ],
-  "status_upload": "Paket siap; menunggu SETUJU dari Boss.",
+  "judul_youtube": "Judul YouTube Shorts Menarik #shorts",
+  "deskripsi_youtube": "Deskripsi singkat sesuai gaya channel + hashtag edukasi",
   "segmen": [
     {
       "style_vo": "Promote",
-      "teks_vo": "Potongan persis dari naskah VO",
+      "teks_vo": "Kalimat narasi lisan sesuai gaya ngomong Boss (natural, tanpa simbol aneh).",
       "teks_layar": "POIN UTAMA DI LAYAR (MAKS 4 KATA)",
-      "visual_cutout": "Isolated layered cutout illustration, ...",
-      "warna_bg": "#EFE3CE",
-      "warna_aksen": "#FF8F00"
+      "warna_bg": "#F3DFC1",
+      "warna_aksen": "#FFC107"
     }
   ]
 }
@@ -782,19 +565,21 @@ Keluarkan HANYA JSON valid tanpa markdown dengan field bersama yang sama seperti
         model="gemini-3-flash-preview",
         contents=prompt,
     )
-    return normalize_production_packet(
-        parse_model_json(response.text, "Tim Jadi Gini"),
-        data_channel=data_channel,
-    )
+    raw = response.text.strip()
+    if raw.startswith("```"):
+        raw = raw.split("\n", 1)[1]
+        if raw.endswith("```"):
+            raw = raw.rsplit("```", 1)[0]
+    return json.loads(raw.strip())
 
 
-def buat_slide_gambar(segmen, idx, total, img_path, nama_channel=DEFAULT_CHANNEL_NAME):
+def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="Jadi Gini"):
     width, height = 1080, 1920
     bg_color = segmen.get("warna_bg", "#F3DFC1")
     accent_color = segmen.get("warna_aksen", "#FFC107")
-    is_dark = bg_color.upper() == "#1E1F24"
-    text_primary = "#EFE3CE" if is_dark else "#1E1F24"
-    text_secondary = "#DFD0B6" if is_dark else "#514333"
+    is_dark = bg_color.upper() in ("#1E1F24", "#111827", "#0F172A")
+    text_primary = "#FFFDF7" if is_dark else "#1E1F24"
+    text_secondary = "#E2E8F0" if is_dark else "#334155"
 
     img = Image.new("RGB", (width, height), color=bg_color)
     draw = ImageDraw.Draw(img)
@@ -849,7 +634,7 @@ def buat_slide_gambar(segmen, idx, total, img_path, nama_channel=DEFAULT_CHANNEL
     img.save(img_path)
 
 
-def render_video_lengkap(draft, voice_dna=None, nama_channel=DEFAULT_CHANNEL_NAME):
+def render_video_lengkap(draft, voice_dna=None, nama_channel="Jadi Gini"):
     clips = []
     temp_files = []
     segmen_list = draft.get("segmen", [])
@@ -886,7 +671,7 @@ def render_video_lengkap(draft, voice_dna=None, nama_channel=DEFAULT_CHANNEL_NAM
             os.remove(f)
 
 
-def upload_ke_youtube(video_path, judul, deskripsi, nama_channel=DEFAULT_CHANNEL_NAME, hashtags=None):
+def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="Jadi Gini"):
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
@@ -897,17 +682,11 @@ def upload_ke_youtube(video_path, judul, deskripsi, nama_channel=DEFAULT_CHANNEL
     )
     youtube = build("youtube", "v3", credentials=creds)
 
-    tags = [nama_channel.replace(" ", ""), "JadiGini", "Edukasi", "Shorts"]
-    for hashtag in hashtags or []:
-        tag = hashtag.strip().lstrip("#").strip()
-        if tag and tag not in tags:
-            tags.append(tag)
-
     body = {
         "snippet": {
             "title": judul[:100],
             "description": deskripsi,
-            "tags": tags[:30],
+            "tags": [nama_channel.replace(" ", ""), "JadiGini", "FaktaUnik", "Edukasi", "Shorts"],
             "categoryId": "27",
         },
         "status": {
@@ -924,7 +703,7 @@ def upload_ke_youtube(video_path, judul, deskripsi, nama_channel=DEFAULT_CHANNEL
 
 def mode_produksi(catatan_revisi=None):
     data_channel = sinkron_channel_youtube()
-    nama_ch = (data_channel or {}).get("nama") or DEFAULT_CHANNEL_NAME
+    nama_ch = (data_channel or {}).get("nama", "Jadi Gini")
     voice_dna = analisis_gaya_bicara_bos()
     punya_sampel = cari_file_sampel_suara() is not None
 
@@ -932,10 +711,10 @@ def mode_produksi(catatan_revisi=None):
     if catatan_revisi and os.path.exists(DRAFT_FILE):
         with open(DRAFT_FILE, "r", encoding="utf-8") as f:
             draft_lama = json.load(f)
-        kirim_pesan("nara", f"🛠️ *Nara (Produser):* Catatan revisi diterima. Tim *{nama_ch}* menyusun ulang paket.")
+        kirim_pesan("arka", f"🛠️ *Arka (QC):* Siap Boss! Catatan revisi diterima: _{catatan_revisi}_. Tim langsung perbaiki sekarang.")
     else:
-        info_dna = " Coqui XTTS-v2 dan DNA Boss aktif." if punya_sampel else ""
-        kirim_pesan("nara", f"🎬 *Nara:* Rapat produksi *{nama_ch}* dimulai.{info_dna} Seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA.")
+        info_dna = " (XTTS-v2 Voice Clone & DNA Boss aktif!)" if punya_sampel else ""
+        kirim_pesan("nara", f"🎬 *Nara (Produser):* Rapat produksi *{nama_ch}* dimulai{info_dna}! Bima, siapkan naskah sesuai gaya channel.")
 
     time.sleep(2)
     draft = buat_naskah_gemini(
@@ -944,54 +723,19 @@ def mode_produksi(catatan_revisi=None):
         data_channel=data_channel,
         voice_dna=voice_dna,
     )
-    kirim_pesan(
-        "nara",
-        f"📚 *Nara — Riset:* Seri *{draft['seri']}* · _{draft['topik']}_\n"
-        f"{draft['riset']['alasan_viral']}\n"
-        + "\n".join(f"• {fact}" for fact in draft["riset"]["poin_fakta"]),
-    )
-    kirim_pesan(
-        "bima",
-        f"✍️ *Bima — Naskah:*\n*Judul:* {draft['judul_youtube']}\n"
-        f"*Hook:* {draft['hook']}\n*Jembatan:* {draft['jembatan']}\n\n{draft['naskah']}",
-    )
-    visual_summary = "\n".join(
-        f"{index}. *{segment['teks_layar']}:* {segment['visual_cutout'][:180]}"
-        for index, segment in enumerate(draft["segmen"], start=1)
-    )
-    kirim_pesan("kirana", f"🎨 *Kirana — Visual Cutout:*\n{visual_summary}")
-    mode_suara = "Coqui XTTS-v2" if punya_sampel else "Gemini Native TTS / Edge-TTS"
-    kirim_pesan("raka", f"🎙️ *Raka — VO & Audio:* {mode_suara}. {draft['arah_vo']}")
-    kirim_pesan("sora", f"📺 *Sora — Upload YouTube:* {draft['status_upload']}")
-    kirim_pesan(
-        "dira",
-        f"📝 *Dira — Metadata:*\n*Caption:* {draft['caption']}\n"
-        f"*Deskripsi:* {draft['deskripsi_youtube']}\n"
-        f"*Hashtag:* {' '.join(draft['hashtags'])}",
-    )
-    kirim_pesan(
-        "tari",
-        "💬 *Tari — Draf Balasan Komentar:*\n"
-        + "\n".join(
-            f"• Komentar: {item['komentar']}\n  Balasan: {item['balasan']}"
-            for item in draft["draf_balasan_komentar"]
-        ),
-    )
+    kirim_pesan("bima", f"✍️ *Bima (Naskah):* Naskah beres! Seri *{draft['seri']}* — _{draft['topik']}_ ({len(draft['segmen'])} segmen, disesuaikan gaya ngomong Boss).")
+
+    time.sleep(2)
+    kirim_pesan("kirana", "🎨 *Kirana (Visual):* Siap, aku susun visual palet Cream/Amber ala Jadi Gini!")
+    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku kloning suaramu lewat XTTS-v2 & rekam narasinya sekarang!")
 
     render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
 
-    kirim_pesan(
-        "arka",
-        f"✅ *Arka — Render & QC:* {draft['qc']['status']} "
-        f"({draft['qc']['skor']}/100). {draft['qc']['catatan']}\n"
-        f"{draft['render_spec']}",
-    )
+    kirim_pesan("arka", "✅ *Arka (QC):* Audio jernih, resolusi 1080x1920 aman. Mengirim preview ke Boss...")
     caption = (
         f"🎥 *PREVIEW VIDEO ({nama_ch})*\n"
         f"• *Seri:* {draft['seri']}\n"
-        f"• *Judul:* {draft['judul_youtube']}\n"
-        f"• *Caption:* {draft['caption']}\n"
-        f"• *Hashtag:* {' '.join(draft['hashtags'])}\n\n"
+        f"• *Judul:* {draft['judul_youtube']}\n\n"
         f"Balas **`SETUJU`** untuk langsung upload ke YouTube, atau balas **`REVISI: [catatanmu]`** jika ingin diubah."
     )
     msg_id = kirim_video("nara", OUTPUT_VIDEO, caption)
@@ -1063,19 +807,12 @@ def cek_balasan_telegram():
 
     if keputusan == "SETUJU" and draft.get("status") == "menunggu_persetujuan":
         data_channel = sinkron_channel_youtube()
-        nama_ch = (data_channel or {}).get("nama") or DEFAULT_CHANNEL_NAME
+        nama_ch = (data_channel or {}).get("nama", "Jadi Gini")
         voice_dna = analisis_gaya_bicara_bos()
         kirim_pesan("sora", f"🚀 *Sora (Upload):* Perintah `SETUJU` diterima! Mengunggah video ke *{nama_ch}*...")
         if not os.path.exists(OUTPUT_VIDEO):
             render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
-        deskripsi = f"{draft['deskripsi_youtube']}\n\n{' '.join(draft['hashtags'])}"
-        link_yt = upload_ke_youtube(
-            OUTPUT_VIDEO,
-            draft["judul_youtube"],
-            deskripsi,
-            nama_channel=nama_ch,
-            hashtags=draft["hashtags"],
-        )
+        link_yt = upload_ke_youtube(OUTPUT_VIDEO, draft["judul_youtube"], draft["deskripsi_youtube"], nama_channel=nama_ch)
         sinkron_channel_youtube()
         kirim_pesan("sora", f"🎉 *UPLOAD BERHASIL!*\nVideo sudah tayang di *{nama_ch}*:\n{link_yt}")
         draft["status"] = "selesai"
