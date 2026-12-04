@@ -1,12 +1,13 @@
 import os
+import re
 import sys
 import json
 import time
 import asyncio
 import textwrap
+import subprocess
 import requests
 import edge_tts
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
 from google import genai
@@ -32,10 +33,15 @@ BOTS = {
 YT_CLIENT_ID = os.environ.get("YT_CLIENT_ID", "")
 YT_CLIENT_SECRET = os.environ.get("YT_CLIENT_SECRET", "")
 YT_REFRESH_TOKEN = os.environ.get("YT_REFRESH_TOKEN", "")
+ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
+ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "")
 
 SKILL_DIR = "motion-graphic-by-dmvtkn"
 DRAFT_FILE = "draft_konten.json"
 HISTORY_FILE = "riwayat_topik.txt"
+CHANNEL_FILE = "channel_info.json"
+VOICE_DNA_FILE = "voice_dna.json"
+VOICE_SAMPLE_CANDIDATES = ["suara_bos.mp3", "suara_bos.wav", "suara_bos.m4a", "suara_bos.ogg"]
 OUTPUT_VIDEO = "final_shorts.mp4"
 
 
@@ -91,16 +97,259 @@ def simpan_riwayat(topik):
         f.write(topik.strip() + "\n")
 
 
-def buat_naskah_gemini(catatan_revisi=None, draft_lama=None):
+# ==========================================
+# 1. SINKRONISASI FULL DATA CHANNEL YOUTUBE
+# ==========================================
+def sinkron_channel_youtube():
+    data_lama = {}
+    if os.path.exists(CHANNEL_FILE):
+        try:
+            with open(CHANNEL_FILE, "r", encoding="utf-8") as f:
+                data_lama = json.load(f)
+        except Exception:
+            pass
+
+    if not YT_REFRESH_TOKEN:
+        return data_lama
+
+    try:
+        creds = Credentials(
+            token=None,
+            refresh_token=YT_REFRESH_TOKEN,
+            token_uri="https://oauth2.googleapis.com/token",
+            client_id=YT_CLIENT_ID,
+            client_secret=YT_CLIENT_SECRET,
+            scopes=[
+                "https://www.googleapis.com/auth/youtube.upload",
+                "https://www.googleapis.com/auth/youtube.readonly",
+            ],
+        )
+        youtube = build("youtube", "v3", credentials=creds)
+        res = youtube.channels().list(
+            part="snippet,statistics,contentDetails,brandingSettings",
+            mine=True
+        ).execute()
+        items = res.get("items", [])
+        if not items:
+            return data_lama
+
+        ch = items[0]
+        snippet = ch.get("snippet", {})
+        stats = ch.get("statistics", {})
+        branding = ch.get("brandingSettings", {}).get("channel", {})
+        uploads_id = ch.get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
+
+        # Ambil 15 video terbaru agar karyawan paham gaya konten channel
+        video_terbaru = []
+        if uploads_id:
+            pl_res = youtube.playlistItems().list(
+                part="snippet",
+                playlistId=uploads_id,
+                maxResults=15
+            ).execute()
+            for item in pl_res.get("items", []):
+                v_snip = item.get("snippet", {})
+                video_terbaru.append({
+                    "video_id": v_snip.get("resourceId", {}).get("videoId", ""),
+                    "judul": v_snip.get("title", ""),
+                    "deskripsi": v_snip.get("description", "")[:220],
+                    "tanggal": v_snip.get("publishedAt", "")[:10],
+                })
+
+        data_channel = {
+            "channel_id": ch["id"],
+            "nama": snippet.get("title", "FaktaDunia"),
+            "handle": snippet.get("customUrl", "@FaktaDunia"),
+            "deskripsi": snippet.get("description", ""),
+            "kata_kunci": branding.get("keywords", ""),
+            "foto": snippet.get("thumbnails", {}).get("default", {}).get("url", ""),
+            "subscriber": int(stats.get("subscriberCount", 0)),
+            "total_views": int(stats.get("viewCount", 0)),
+            "total_video": int(stats.get("videoCount", 0)),
+            "video_terbaru": video_terbaru,
+            "terakhir_update": time.strftime("%Y-%m-%d %H:%M WIB"),
+        }
+
+        with open(CHANNEL_FILE, "w", encoding="utf-8") as f:
+            json.dump(data_channel, f, ensure_ascii=False, indent=2)
+        return data_channel
+    except Exception as e:
+        print(f"[INFO sinkron_channel]: {e}")
+        return data_lama
+
+
+def bangun_konteks_channel(data_channel):
+    if not data_channel:
+        return "Kanal YouTube: FaktaDunia (Edukasi Shorts: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA)."
+
+    daftar_vid = "\n".join(
+        f"  - {v['judul']} ({v['tanggal']})"
+        for v in data_channel.get("video_terbaru", [])[:12]
+    ) or "  - Belum ada video terdata."
+
+    return f"""=== PROFIL RESMI CHANNEL YANG HARUS DIIKUTI SEMUA DIVISI ===
+- Nama Channel : {data_channel.get('nama', 'FaktaDunia')} ({data_channel.get('handle', '')})
+- Tentang Channel : {data_channel.get('deskripsi', 'Kanal edukasi fakta unik dan sains populer')}
+- Kata Kunci Utama : {data_channel.get('kata_kunci', 'fakta unik, edukasi, shorts')}
+- Statistik Saat Ini : {data_channel.get('subscriber', 0):,} Subscriber | {data_channel.get('total_views', 0):,} Views | {data_channel.get('total_video', 0)} Video
+- Daftar Video Terbaru di Channel (sesuaikan gaya judul, topik, dan ciri khasnya, JANGAN duplikat):
+{daftar_vid}
+==============================================================="""
+
+
+# ==========================================
+# 2. RAKA VOICE & SPEAKING-STYLE CLONING
+# ==========================================
+def cari_file_sampel_suara():
+    for nama in VOICE_SAMPLE_CANDIDATES:
+        if os.path.exists(nama):
+            return nama
+    return None
+
+
+def analisis_gaya_bicara_bos():
+    """Mendengarkan file suara_bos.mp3/wav pakai Gemini Audio agar Bima & Raka meniru cara ngomong Boss."""
+    sample_path = cari_file_sampel_suara()
+    dna_lama = {}
+    if os.path.exists(VOICE_DNA_FILE):
+        try:
+            with open(VOICE_DNA_FILE, "r", encoding="utf-8") as f:
+                dna_lama = json.load(f)
+        except Exception:
+            pass
+
+    if not sample_path:
+        return dna_lama
+
+    mtime = os.path.getmtime(sample_path)
+    if dna_lama.get("source_file") == sample_path and dna_lama.get("mtime") == mtime:
+        return dna_lama
+
+    print(f"[RAKA] Menganalisis gaya bicara dari {sample_path}...")
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    uploaded = client.files.upload(file=sample_path)
+
+    prompt = """Dengarkan rekaman suara kreator ini dengan saksama. Tugasmu membedah CARA NGOMONG dan KARAKTER VOKAL kreator ini agar AI bisa menirunya persis:
+1. Gaya bahasa, logat daerah/gaul, dan kata-kata ciri khas yang sering dipakai (contoh: 'nih', 'lho', 'bayangin deh', 'ternyata', dll).
+2. Pola kalimat & ritme jeda (apakah cepat-enerjik, santai seperti ngobrol sama teman, atau dramatis).
+3. Estimasi setelan TTS Bahasa Indonesia yang paling mendekati karakter suaranya:
+   - rate_persen: angka antara "-5%" sampai "+15%"
+   - pitch_hz: angka antara "-6Hz" sampai "+6Hz"
+   - gaya_penulisan_vo: instruksi detail untuk penulis naskah agar kalimatnya terdengar 100% seperti orang di rekaman ini.
+
+Keluarkan HANYA JSON valid tanpa markdown dengan format:
+{
+  "ringkasan_karakter": "...",
+  "kosakata_khas": ["kata1", "kata2", "kata3"],
+  "gaya_penulisan_vo": "...",
+  "rate_persen": "+6%",
+  "pitch_hz": "+0Hz"
+}"""
+
+    res = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[uploaded, prompt],
+    )
+    raw = res.text.strip()
+    if raw.startswith("```"):
+        raw = raw.split("\n", 1)[1].rsplit("```", 1)[0]
+
+    dna = json.loads(raw.strip())
+    dna["source_file"] = sample_path
+    dna["mtime"] = mtime
+    with open(VOICE_DNA_FILE, "w", encoding="utf-8") as f:
+        json.dump(dna, f, ensure_ascii=False, indent=2)
+    return dna
+
+
+def normalisasi_teks_vo(teks: str) -> str:
+    pengganti = {
+        r"\bAI\b": "E-Ai",
+        r"\bYouTube\b": "Yutub",
+        r"\bWiFi\b": "Wai-Fai",
+        r"\bHP\b": "hape",
+        r"\bgak\b": "nggak",
+        r"%": " persen",
+    }
+    hasil = teks
+    for pola, ganti in pengganti.items():
+        hasil = re.sub(pola, ganti, hasil, flags=re.IGNORECASE)
+    hasil = re.sub(r'[\"\*\(\)\[\]]', '', hasil)
+    return hasil.strip()
+
+
+async def generate_tts_cloned(teks, output_mp3, voice_dna=None):
+    teks_bersih = normalisasi_teks_vo(teks)
+
+    # Opsi 1: Jika user memasang ElevenLabs Voice Clone ID
+    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
+        try:
+            url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
+            headers = {
+                "xi-api-key": ELEVENLABS_API_KEY,
+                "Content-Type": "application/json",
+            }
+            payload = {
+                "text": teks_bersih,
+                "model_id": "eleven_multilingual_v2",
+                "voice_settings": {"stability": 0.45, "similarity_boost": 0.85},
+            }
+            resp = requests.post(url, json=payload, headers=headers, timeout=60)
+            if resp.status_code == 200:
+                with open(output_mp3, "wb") as f:
+                    f.write(resp.content)
+                return
+        except Exception as e:
+            print(f"[INFO ElevenLabs fallback ke Edge-TTS]: {e}")
+
+    # Opsi 2: Edge-TTS yang sudah dikalibrasi dengan Voice DNA & EQ FFmpeg
+    rate = (voice_dna or {}).get("rate_persen", "+6%")
+    pitch = (voice_dna or {}).get("pitch_hz", "+0Hz")
+    raw_mp3 = output_mp3.replace(".mp3", "_raw.mp3")
+
+    communicate = edge_tts.Communicate(
+        teks_bersih,
+        voice="id-ID-ArdiNeural",
+        rate=rate,
+        pitch=pitch,
+    )
+    await communicate.save(raw_mp3)
+
+    cmd = [
+        "ffmpeg", "-y", "-i", raw_mp3,
+        "-af", "highpass=f=85,equalizer=f=4800:width_type=h:width=1500:g=-3,loudnorm=I=-14:TP=-1.5:LRA=11",
+        output_mp3
+    ]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    if os.path.exists(raw_mp3):
+        os.remove(raw_mp3)
+
+
+# ==========================================
+# 3. PEMBUATAN NASKAH OLEH TIM KREATIF
+# ==========================================
+def buat_naskah_gemini(catatan_revisi=None, draft_lama=None, data_channel=None, voice_dna=None):
     client = genai.Client(api_key=GEMINI_API_KEY)
     riwayat = baca_riwayat()
     riwayat_teks = "\n".join(f"- {r}" for r in riwayat[-30:]) if riwayat else "Belum ada."
+    konteks_channel = bangun_konteks_channel(data_channel)
+
+    instruksi_gaya_suara = ""
+    if voice_dna:
+        instruksi_gaya_suara = f"""
+=== DNA CARA NGOMONG BOSS (WAJIB DITIRU BIMA & RAKA) ===
+- Karakter Bicara : {voice_dna.get('ringkasan_karakter', '')}
+- Kosakata Khas    : {', '.join(voice_dna.get('kosakata_khas', []))}
+- Aturan Naskah VO : {voice_dna.get('gaya_penulisan_vo', '')}
+Gunakan bahasa lisan yang persis seperti cara Boss berbicara di atas (kalimat pendek 10-14 kata, natural, pakai koma/elipsis untuk jeda napas, BUKAN bahasa robot terjemahan).
+=========================================================="""
 
     prompt = f"""
-Kamu adalah tim kreatif kanal YouTube Shorts edukasi 'Jadi Gini' (seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA).
-Gaya bahasa santai, cerdas, engaging, langsung ke inti (hook kuat di 3 detik pertama), durasi sekitar 30-45 detik (5-6 segmen).
+Kamu adalah tim kreatif kanal YouTube Shorts edukasi (seri: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA).
+{konteks_channel}
+{instruksi_gaya_suara}
 
-Topik yang SUDAH PERNAH dibahas (JANGAN diulang):
+Topik yang SUDAH PERNAH dibuat sistem (JANGAN diulang):
 {riwayat_teks}
 """
     if catatan_revisi and draft_lama:
@@ -113,7 +362,7 @@ PERBAIKI naskah di atas berdasarkan catatan revisi dari Boss:
 """
     else:
         prompt += """
-Buat 1 ide topik baru yang segar, unik, dan bikin penasaran untuk YouTube Shorts.
+Buat 1 ide topik baru yang segar, unik, selaras dengan isi & gaya channel di atas, berdurasi 35-50 detik (5-6 segmen).
 """
 
     prompt += """
@@ -122,10 +371,10 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
   "seri": "KENAPA?",
   "topik": "Judul Singkat Topik",
   "judul_youtube": "Judul YouTube Shorts Menarik #shorts",
-  "deskripsi_youtube": "Deskripsi singkat menarik + hashtag edukasi",
+  "deskripsi_youtube": "Deskripsi singkat sesuai gaya channel + hashtag edukasi",
   "segmen": [
     {
-      "teks_vo": "Kalimat narasi yang dibacakan voice over (natural, tanpa simbol aneh).",
+      "teks_vo": "Kalimat narasi lisan sesuai gaya ngomong Boss (natural, tanpa simbol aneh).",
       "teks_layar": "POIN UTAMA DI LAYAR (MAKS 6 KATA)",
       "warna_bg": "#111827",
       "warna_aksen": "#38BDF8"
@@ -145,12 +394,7 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
     return json.loads(raw.strip())
 
 
-async def generate_tts(teks, output_mp3):
-    communicate = edge_tts.Communicate(teks, voice="id-ID-ArdiNeural", rate="+8%")
-    await communicate.save(output_mp3)
-
-
-def buat_slide_gambar(segmen, idx, total, img_path):
+def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="FaktaDunia"):
     width, height = 1080, 1920
     bg_color = segmen.get("warna_bg", "#0F172A")
     accent_color = segmen.get("warna_aksen", "#38BDF8")
@@ -158,12 +402,11 @@ def buat_slide_gambar(segmen, idx, total, img_path):
     img = Image.new("RGB", (width, height), color=bg_color)
     draw = ImageDraw.Draw(img)
 
-    # Bingkai & aksen motion graphic minimalis
     draw.rectangle([50, 120, width - 50, height - 180], outline=accent_color, width=6)
-    draw.rectangle([90, 180, 360, 250], fill=accent_color)
+    draw.rectangle([90, 180, 420, 250], fill=accent_color)
 
     try:
-        font_badge = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 36)
+        font_badge = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
         font_main = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 74)
         font_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 42)
     except Exception:
@@ -171,9 +414,8 @@ def buat_slide_gambar(segmen, idx, total, img_path):
         font_main = ImageFont.load_default()
         font_sub = ImageFont.load_default()
 
-    draw.text((115, 195), f"BAGIAN {idx + 1}/{total}", fill="#0F172A", font=font_badge)
+    draw.text((115, 195), f"{nama_channel.upper()} • {idx + 1}/{total}", fill="#0F172A", font=font_badge)
 
-    # Teks utama di tengah layar
     teks_layar = segmen.get("teks_layar", "").upper()
     wrapped = textwrap.fill(teks_layar, width=18)
     bbox = draw.multiline_textbbox((0, 0), wrapped, font=font_main, align="center")
@@ -187,7 +429,6 @@ def buat_slide_gambar(segmen, idx, total, img_path):
         spacing=20,
     )
 
-    # Subtitle VO di bagian bawah
     teks_vo = segmen.get("teks_vo", "")
     wrapped_vo = textwrap.fill(teks_vo, width=36)
     bbox_vo = draw.multiline_textbbox((0, 0), wrapped_vo, font=font_sub, align="center")
@@ -204,7 +445,7 @@ def buat_slide_gambar(segmen, idx, total, img_path):
     img.save(img_path)
 
 
-def render_video_lengkap(draft):
+def render_video_lengkap(draft, voice_dna=None, nama_channel="FaktaDunia"):
     clips = []
     temp_files = []
     segmen_list = draft.get("segmen", [])
@@ -215,11 +456,11 @@ def render_video_lengkap(draft):
         img_path = f"temp_slide_{i}.png"
         temp_files.extend([mp3_path, img_path])
 
-        asyncio.run(generate_tts(seg["teks_vo"], mp3_path))
-        buat_slide_gambar(seg, i, total, img_path)
+        asyncio.run(generate_tts_cloned(seg["teks_vo"], mp3_path, voice_dna=voice_dna))
+        buat_slide_gambar(seg, i, total, img_path, nama_channel=nama_channel)
 
         audio_clip = AudioFileClip(mp3_path)
-        durasi = audio_clip.duration + 0.25
+        durasi = audio_clip.duration + 0.22
         img_clip = ImageClip(img_path).set_duration(durasi).set_audio(audio_clip)
         clips.append(img_clip)
 
@@ -240,7 +481,7 @@ def render_video_lengkap(draft):
             os.remove(f)
 
 
-def upload_ke_youtube(video_path, judul, deskripsi):
+def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="FaktaDunia"):
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
@@ -255,8 +496,8 @@ def upload_ke_youtube(video_path, judul, deskripsi):
         "snippet": {
             "title": judul[:100],
             "description": deskripsi,
-            "tags": ["JadiGini", "FaktaUnik", "Edukasi", "Shorts"],
-            "categoryId": "27",  # Education
+            "tags": [nama_channel.replace(" ", ""), "FaktaUnik", "Edukasi", "Shorts"],
+            "categoryId": "27",
         },
         "status": {
             "privacyStatus": "public",
@@ -271,27 +512,37 @@ def upload_ke_youtube(video_path, judul, deskripsi):
 
 
 def mode_produksi(catatan_revisi=None):
+    data_channel = sinkron_channel_youtube()
+    nama_ch = (data_channel or {}).get("nama", "FaktaDunia")
+    voice_dna = analisis_gaya_bicara_bos()
+
     draft_lama = None
     if catatan_revisi and os.path.exists(DRAFT_FILE):
         with open(DRAFT_FILE, "r", encoding="utf-8") as f:
             draft_lama = json.load(f)
         kirim_pesan("arka", f"🛠️ *Arka (QC):* Siap Boss! Catatan revisi diterima: _{catatan_revisi}_. Tim langsung perbaiki sekarang.")
     else:
-        kirim_pesan("nara", "🎬 *Nara (Produser):* Rapat produksi dimulai! Bima, tolong siapkan ide & naskah segar hari ini.")
+        info_dna = " (DNA suara Boss aktif!)" if voice_dna else ""
+        kirim_pesan("nara", f"🎬 *Nara (Produser):* Rapat produksi *{nama_ch}* dimulai{info_dna}! Bima, siapkan naskah sesuai gaya channel.")
 
     time.sleep(2)
-    draft = buat_naskah_gemini(catatan_revisi=catatan_revisi, draft_lama=draft_lama)
-    kirim_pesan("bima", f"✍️ *Bima (Naskah):* Naskah beres! Seri *{draft['seri']}* — _{draft['topik']}_ ({len(draft['segmen'])} segmen).")
+    draft = buat_naskah_gemini(
+        catatan_revisi=catatan_revisi,
+        draft_lama=draft_lama,
+        data_channel=data_channel,
+        voice_dna=voice_dna,
+    )
+    kirim_pesan("bima", f"✍️ *Bima (Naskah):* Naskah beres! Seri *{draft['seri']}* — _{draft['topik']}_ ({len(draft['segmen'])} segmen, disesuaikan gaya ngomong Boss).")
 
     time.sleep(2)
-    kirim_pesan("kirana", "🎙️ *Kirana (VO):* Siap, aku rekam narasi & atur tempo audionya sekarang.")
-    kirim_pesan("raka", "🎨 *Raka (Visual):* Oke, aku susun layout motion graphic vertikal 9:16-nya.")
+    kirim_pesan("kirana", "🎨 *Kirana (Visual):* Siap, aku susun referensi adegan & tata letak visualnya.")
+    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku rekam narasi dengan intonasi & ritme gaya bicara Boss!")
 
-    render_video_lengkap(draft)
+    render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
 
-    kirim_pesan("arka", "✅ *Arka (QC):* Audio sinkron, resolusi 1080x1920 aman. Mengirim preview ke Boss...")
+    kirim_pesan("arka", "✅ *Arka (QC):* Audio jernih, resolusi 1080x1920 aman. Mengirim preview ke Boss...")
     caption = (
-        f"🎥 *PREVIEW VIDEO SIAP REVIEW*\n"
+        f"🎥 *PREVIEW VIDEO ({nama_ch})*\n"
         f"• *Seri:* {draft['seri']}\n"
         f"• *Judul:* {draft['judul_youtube']}\n\n"
         f"Balas **`SETUJU`** untuk langsung upload ke YouTube, atau balas **`REVISI: [catatanmu]`** jika ingin diubah."
@@ -315,10 +566,6 @@ def cek_balasan_telegram():
     with open(DRAFT_FILE, "r", encoding="utf-8") as f:
         draft = json.load(f)
 
-    if draft.get("status") != "menunggu_persetujuan":
-        print("Tidak ada video yang menunggu persetujuan.")
-        return
-
     token_nara = BOTS.get("nara")
     last_update_id = draft.get("last_update_id", 0)
     url = f"https://api.telegram.org/bot{token_nara}/getUpdates?offset={last_update_id + 1}"
@@ -330,10 +577,6 @@ def cek_balasan_telegram():
         return
 
     updates = res.get("result", [])
-    if not updates:
-        print("Belum ada balasan baru di grup.")
-        return
-
     keputusan = None
     catatan_revisi = None
     max_uid = last_update_id
@@ -356,20 +599,36 @@ def cek_balasan_telegram():
         elif teks_upper.startswith("REVISI"):
             keputusan = "REVISI"
             catatan_revisi = teks.split(":", 1)[1].strip() if ":" in teks else teks[6:].strip()
+        elif teks_upper == "/CHANNEL":
+            info = sinkron_channel_youtube()
+            if info:
+                kirim_pesan(
+                    "sora",
+                    f"📺 *DATA CHANNEL TERHUBUNG*\n"
+                    f"• *Nama:* {info.get('nama')} ({info.get('handle')})\n"
+                    f"• *Subscriber:* {info.get('subscriber', 0):,}\n"
+                    f"• *Total Views:* {info.get('total_views', 0):,}\n"
+                    f"• *Total Video:* {info.get('total_video', 0)}\n"
+                    f"• *Video Terbaca Tim:* {len(info.get('video_terbaru', []))} video terakhir"
+                )
 
     draft["last_update_id"] = max_uid
 
-    if keputusan == "SETUJU":
-        kirim_pesan("sora", "🚀 *Sora (Upload):* Perintah `SETUJU` diterima! Merender ulang & mengunggah video ke YouTube sekarang...")
+    if keputusan == "SETUJU" and draft.get("status") == "menunggu_persetujuan":
+        data_channel = sinkron_channel_youtube()
+        nama_ch = (data_channel or {}).get("nama", "FaktaDunia")
+        voice_dna = analisis_gaya_bicara_bos()
+        kirim_pesan("sora", f"🚀 *Sora (Upload):* Perintah `SETUJU` diterima! Mengunggah video ke *{nama_ch}*...")
         if not os.path.exists(OUTPUT_VIDEO):
-            render_video_lengkap(draft)
-        link_yt = upload_ke_youtube(OUTPUT_VIDEO, draft["judul_youtube"], draft["deskripsi_youtube"])
-        kirim_pesan("sora", f"🎉 *UPLOAD BERHASIL!*\nVideo sudah tayang di YouTube:\n{link_yt}")
+            render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
+        link_yt = upload_ke_youtube(OUTPUT_VIDEO, draft["judul_youtube"], draft["deskripsi_youtube"], nama_channel=nama_ch)
+        sinkron_channel_youtube()
+        kirim_pesan("sora", f"🎉 *UPLOAD BERHASIL!*\nVideo sudah tayang di *{nama_ch}*:\n{link_yt}")
         draft["status"] = "selesai"
         with open(DRAFT_FILE, "w", encoding="utf-8") as f:
             json.dump(draft, f, ensure_ascii=False, indent=2)
 
-    elif keputusan == "REVISI":
+    elif keputusan == "REVISI" and draft.get("status") == "menunggu_persetujuan":
         with open(DRAFT_FILE, "w", encoding="utf-8") as f:
             json.dump(draft, f, ensure_ascii=False, indent=2)
         mode_produksi(catatan_revisi=catatan_revisi or "Perbaiki agar lebih menarik dan jelas.")
