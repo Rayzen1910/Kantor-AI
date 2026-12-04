@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Motion AI Studio — Kantor Virtual 3D & Pipeline Konten</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      user-select: none;
+    }
+    #viewport-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .studio-glass {
+      background: rgba(13, 19, 33, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-slow {
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- KANVAS 3D UTAMA -->
+  <div id="viewport-container"></div>
+
+  <!-- TAMPILAN 2D DENAH INTERAKTIF (TERSEMBUNYI SAAT MODE 3D) -->
+  <div id="view-2d-container" class="hidden fixed inset-0 z-10 bg-[#0b1120] pt-24 pb-20 px-3 sm:px-8 flex items-center justify-center">
+    <div class="relative w-full max-w-4xl aspect-[16/10] bg-slate-900/90 border border-white/10 rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
+      <!-- Grid Latar Denah -->
+      <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+      <!-- Zona Ruangan 2D -->
+      <div class="relative w-full h-full grid grid-cols-4 grid-rows-3 gap-2 sm:gap-3">
+        <!-- Pantry & Kafe (Kiri Atas & Tengah) -->
+        <div class="col-span-1 row-span-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-300">☕ Pantry & Kafe</span>
+          <span class="text-[9px] text-slate-400">Kopi, Camilan & Makan</span>
+        </div>
+
+        <!-- 1. Nara -->
+        <button onclick="selectRoomById('nara')" class="rounded-2xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-sky-300">1. Riset Viral</span>
+          <span class="text-[9px] text-slate-400 truncate">Nara</span>
+        </button>
+
+        <!-- 2. Bima -->
+        <button onclick="selectRoomById('bima')" class="rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-amber-300">2. Naskah</span>
+          <span class="text-[9px] text-slate-400 truncate">Bima</span>
+        </button>
+
+        <!-- 3. Kirana -->
+        <button onclick="selectRoomById('kirana')" class="rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-purple-300">3. Visual Ref</span>
+          <span class="text-[9px] text-slate-400 truncate">Kirana</span>
+        </button>
+
+        <!-- Koridor Tengah + Lounge -->
+        <div class="col-span-3 row-span-1 rounded-2xl bg-slate-800/50 border border-white/5 px-3 py-1.5 flex items-center justify-between">
+          <span class="text-[10px] text-slate-400 font-medium">🛋️ Koridor Utama & Area Ngobrol</span>
+          <span id="denah-active-topic" class="text-[10px] text-orange-400 font-semibold truncate max-w-[55%]">Auto-Pilot Aktif</span>
+        </div>
+
+        <!-- Lounge Bawah Kiri -->
+        <div class="col-span-1 row-span-1 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-bold text-emerald-300">🛋️ Sofa Lounge</span>
+          <span class="text-[9px] text-slate-400">Diskusi Santai</span>
+        </div>
+
+        <!-- 4. Raka -->
+        <button onclick="selectRoomById('raka')" class="rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-rose-300">4. Voice Over</span>
+          <span class="text-[9px] text-slate-400 truncate">Raka</span>
+        </button>
+
+        <!-- 5. Arka -->
+        <button onclick="selectRoomById('arka')" class="rounded-2xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-orange-300">5. Render</span>
+          <span class="text-[9px] text-slate-400 truncate">Arka</span>
+        </button>
+
+        <!-- 6. Sora -->
+        <button onclick="selectRoomById('sora')" class="rounded-2xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-teal-300">6. Cek Video</span>
+          <span class="text-[9px] text-slate-400 truncate">Sora</span>
+        </button>
+      </div>
+
+      <!-- Marker Pekerja Real-time di Peta 2D -->
+      <div id="denah-workers-layer" class="absolute inset-3 sm:inset-5 pointer-events-none"></div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR (DIRAPIKAN KHUSUS LAYAR HP & DESKTOP) -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-col gap-1.5 pointer-events-none">
+    <!-- Baris 1: Brand + Dashboard + Paket -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="studio-glass rounded-2xl px-3 py-2 flex items-center gap-2 shadow-xl pointer-events-auto min-w-0">
+        <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
+          <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">Motion AI Studio</h1>
+            <span id="header-autopilot-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              24/7
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 pointer-events-auto shrink-0">
+        <button onclick="toggleLeftPanel()" class="studio-glass hover:bg-white/10 text-white font-bold rounded-2xl px-3 py-2 text-xs flex items-center gap-1.5 shadow-xl border border-white/15 transition-all">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="openAllOutputsModal()" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-bold rounded-2xl px-3 py-2 text-xs flex items-center gap-1.5 shadow-lg shadow-orange-500/25 transition-all">
+          <i data-lucide="package-check" class="w-3.5 h-3.5"></i>
+          <span>Paket</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Baris 2: Kontrol Kamera (3D/2D, Mode Geser/Putar, Awal, Pantry) -->
+    <div class="flex items-center justify-start sm:justify-center">
+      <div class="studio-glass rounded-2xl p-1 flex items-center gap-1 shadow-xl pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
+        <button id="btn-mode-3d" onclick="switchViewMode('3d')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0">
+          <i data-lucide="box" class="w-3 h-3"></i>
+          <span>3D</span>
+        </button>
+        <button id="btn-mode-2d" onclick="switchViewMode('2d')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all text-slate-300 hover:text-white hover:bg-white/5 shrink-0">
+          <i data-lucide="layout-grid" class="w-3 h-3"></i>
+          <span>2D</span>
+        </button>
+        <div class="h-4 w-[1px] bg-white/10 mx-0.5 shrink-0"></div>
+        <button id="btn-cam-gesture" onclick="toggleCameraDragMode()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">
+          <i data-lucide="move" class="w-3 h-3"></i>
+          <span id="cam-gesture-label">Mode: Geser</span>
+        </button>
+        <button onclick="resetCameraFocus()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-slate-300 hover:text-white hover:bg-white/5 shrink-0">
+          Awal
+        </button>
+        <button onclick="focusCameraOnPantry()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-amber-300 hover:bg-white/5 shrink-0">
+          ☕ Pantry
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DASHBOARD DRAWER (TERSEMBUNYI DI AWAL AGAR KANTOR 3D LANGSUNG TERLIHAT PENUH) -->
+  <aside id="left-production-panel" class="fixed left-2.5 right-2.5 sm:right-auto top-24 bottom-2.5 sm:w-[370px] z-40 flex flex-col gap-2.5 transform -translate-x-[120%] transition-transform duration-300 ease-out pointer-events-none">
+    <div class="studio-glass rounded-2xl p-3.5 shadow-2xl flex flex-col gap-3 max-h-full overflow-y-auto custom-scroll pointer-events-auto border border-white/15">
+      <!-- Header Dashboard -->
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Dashboard Studio Otonom</h2>
+        </div>
+        <button onclick="toggleLeftPanel()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Status Sistem Otonom (Tanpa Setting Manual) -->
+      <div class="rounded-xl bg-slate-900/90 border border-emerald-500/25 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+            <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+            Mode Auto-Pilot 24/7
+          </span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="autopilot-toggle" type="checkbox" checked onchange="toggleAutoPilotState()" class="accent-emerald-500 w-3.5 h-3.5 rounded" />
+            <span id="autopilot-state-label" class="text-[10px] font-bold text-emerald-300">Aktif</span>
+          </label>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Standar terkunci otomatis: <span class="text-slate-200 font-semibold">Edukasi / Explainer (&lt; 60 Detik)</span>. Tim AI mencari topik viral sendiri tanpa perlu input manual.
+        </p>
+        <div class="pt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
+          <span class="text-slate-400">Topik Aktif:</span>
+          <span id="dashboard-current-topic" class="text-orange-300 font-semibold truncate max-w-[195px]">Menyiapkan riset...</span>
+        </div>
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="text-slate-400">Video Selesai (Memori):</span>
+          <span id="completed-topics-count" class="text-emerald-400 font-bold">0 video</span>
+        </div>
+      </div>
+
+      <!-- Tombol Kontrol Cepat Siklus -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-trigger-cycle" onclick="runFullAutonomousCycle()" class="py-2 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-orange-500/20">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          <span>Produksi Baru</span>
+        </button>
+        <button onclick="openAllOutputsModal()" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 font-semibold text-xs border border-white/10 flex items-center justify-center gap-1.5">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span>Lihat Hasil</span>
+        </button>
+      </div>
+
+      <!-- Daftar 6 Divisi + Upload Skill (.ZIP) -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">6 Divisi & Skill (.ZIP)</span>
+          <span id="pipeline-global-status" class="text-[10px] font-semibold text-amber-400">Berjalan Otomatis</span>
+        </div>
+        <div id="room-directory-list" class="space-y-2">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MOBILE BOTTOM ROOM STRIP -->
+  <div class="fixed bottom-2.5 left-2.5 right-2.5 z-20 flex flex-col gap-1.5 pointer-events-none sm:max-w-xl sm:mx-auto">
+    <div class="studio-glass rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[10px] text-slate-300 pointer-events-auto">
+      <div class="flex items-center gap-2 truncate">
+        <span class="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0 animate-pulse"></span>
+        <span id="mobile-status-ticker" class="truncate">Geser layar untuk keliling kantor • Ketuk pekerja untuk mengikuti.</span>
+      </div>
+    </div>
+    <div id="mobile-room-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5">
+      <!-- Diisi dinamis -->
+    </div>
+  </div>
+
+  <!-- RIGHT / BOTTOM INSPECTOR DRAWER: LIVE AKTIVITAS PEKERJA, HASIL KERJA, VO & SKILL .ZIP -->
+  <section id="room-inspector-drawer" class="fixed inset-x-0 sm:inset-x-auto sm:top-24 sm:right-3 bottom-0 sm:bottom-3 h-[70vh] sm:h-auto w-full sm:w-[420px] studio-glass sm:rounded-2xl rounded-t-3xl shadow-2xl z-30 flex flex-col transform translate-y-full sm:translate-y-0 sm:translate-x-[120%] transition-transform duration-300 ease-out border-t sm:border border-white/15">
+    <!-- Handle Bar HP -->
+    <div class="sm:hidden w-10 h-1 rounded-full bg-white/20 mx-auto mt-2.5 mb-1 shrink-0"></div>
+
+    <!-- Header Pekerja -->
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="inspector-badge" class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm text-white shrink-0 shadow-lg">
+          1
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h3 id="inspector-agent-name" class="text-sm font-extrabold text-white truncate">Nara</h3>
+            <span id="inspector-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Aktif
+            </span>
+          </div>
+          <p id="inspector-room-title" class="text-[11px] text-slate-400 truncate">1. Ide Viral — Pencari Ide & Riset Video Viral</p>
+        </div>
+      </div>
+
+      <button onclick="closeRoomInspector()" title="Tutup & Kembali ke Sudut Awal" class="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition-colors shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Live Activity & Progress Tracker -->
+    <div class="px-4 py-2.5 bg-slate-900/75 border-b border-white/10 space-y-1.5 shrink-0">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-400 font-medium">Aktivitas Saat Ini:</span>
+        <span id="inspector-progress-pct" class="font-bold text-orange-400">0%</span>
+      </div>
+      <p id="inspector-live-activity" class="text-xs font-semibold text-white truncate">Berjalan santai di area kantor...</p>
+      <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="inspector-progress-bar" class="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Konten Utama Drawer (Scrollable) -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3.5">
+      <!-- Box Skill .ZIP -->
+      <div class="rounded-xl bg-slate-900/70 border border-white/10 p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Skill Khusus (.ZIP)</div>
+          <div id="inspector-skill-status" class="text-xs font-semibold text-slate-200 truncate mt-0.5">Belum ada file skill .zip</div>
+        </div>
+        <label class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold cursor-pointer shrink-0 flex items-center gap-1.5 border border-white/10">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span>Upload .ZIP</span>
+          <input id="inspector-skill-input" type="file" accept=".zip" class="hidden" onchange="handleInspectorZipUpload(event)" />
+        </label>
+      </div>
+
+      <!-- Pemutar Voice Over Khusus Raka -->
+      <div id="inspector-vo-player" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+            Preview Voice Over (Bahasa Indonesia)
+          </span>
+          <span id="vo-playback-state" class="text-[10px] text-rose-200/80">Siap diputar</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="playVoiceOverAudio()" class="flex-1 py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+            <span>Putar Suara VO</span>
+          </button>
+          <button onclick="stopVoiceOverAudio()" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-semibold text-xs">
+            Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Hasil Kerja Pekerja Ini -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Hasil Kerja Divisi Ini</span>
+          <button onclick="copyCurrentRoomOutput()" class="text-[11px] font-semibold text-orange-400 hover:text-orange-300 flex items-center gap-1">
+            <i data-lucide="copy" class="w-3 h-3"></i>
+            <span>Salin</span>
+          </button>
+        </div>
+        <div id="inspector-output-box" class="rounded-xl bg-slate-950/90 border border-white/10 p-3 text-xs text-slate-200 leading-relaxed whitespace-pre-wrap min-h-[120px]">
+          Menunggu giliran kerja pada siklus berjalan...
+        </div>
+      </div>
+
+      <!-- Chat Langsung 1-on-1 dengan Pekerja -->
+      <div class="space-y-2 pt-1 border-t border-white/10">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Instruksi / Tanya Langsung</span>
+        <div id="inspector-chat-log" class="space-y-2 max-h-36 overflow-y-auto custom-scroll"></div>
+        <form onsubmit="sendDirectWorkerChat(event)" class="flex items-center gap-1.5">
+          <input id="inspector-chat-input" type="text" placeholder="Tanya atau beri arahan ke pekerja ini..." class="flex-1 bg-slate-900/90 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-500" />
+          <button type="submit" class="p-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold shrink-0">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL PAKET PRODUKSI LENGKAP -->
+  <div id="all-outputs-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="studio-glass w-full max-w-2xl max-h-[85vh] rounded-3xl border border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-white">Paket Produksi Video Lengkap</h3>
+          <p id="modal-packet-subtitle" class="text-xs text-slate-400">Format Edukasi / Explainer (&lt; 60 Detik)</p>
+        </div>
+        <button onclick="closeAllOutputsModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="all-outputs-body" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3">
+        <!-- Diisi dinamis -->
+      </div>
+      <div class="px-5 py-3.5 border-t border-white/10 flex items-center justify-end gap-2 bg-slate-950/60">
+        <button onclick="downloadFullPacketTxt()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span>Unduh Paket (.TXT)</span>
+        </button>
+        <button onclick="copyAllOutputs()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin Semua</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- INPUT FILE TERSEMBUNYI UNTUK UPLOAD SKILL DARI DASHBOARD -->
+  <input id="global-zip-input" type="file" accept=".zip" class="hidden" onchange="handleGlobalZipFileSelected(event)" />
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI GEMINI API & HELPER AMAN
+    // =========================================================================
+   let apiKey = localStorage.getItem("gemini_studio_key") || "";
+if (!apiKey) {
+  apiKey = prompt("Masukkan Gemini API Key dari Google AI Studio:") || "";
+  if (apiKey) localStorage.setItem("gemini_studio_key", apiKey.trim());
+}
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    function safeCreateIcons() {
+      if (typeof lucide !== "undefined" && lucide.createIcons) {
+        try {
+          lucide.createIcons();
+        } catch (e) {
+          // Abaikan jika ikon belum siap
+        }
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const colors = {
+        info: "border-sky-500/40 bg-slate-900/95 text-sky-200",
+        success: "border-emerald-500/40 bg-slate-900/95 text-emerald-200",
+        warning: "border-amber-500/40 bg-slate-900/95 text-amber-200",
+        error: "border-rose-500/40 bg-slate-900/95 text-rose-200"
+      };
+      const el = document.createElement("div");
+      el.className = `px-3.5 py-2.5 rounded-2xl border text-xs font-semibold shadow-xl backdrop-blur-md transition-all duration-300 text-center ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-6px)";
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Berhasil disalin ke clipboard!", "success");
+      } catch (err) {
+        showToast("Gagal menyalin teks.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    async function callGeminiWithRetry(promptText, systemInstruction = "") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }]
+      };
+      if (systemInstruction) {
+        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      const delays = [1000, 2000, 4000, 8000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text.trim();
+          throw new Error("Empty response");
+        } catch (err) {
+          if (attempt === delays.length) {
+            return null;
+          }
+          await new Promise(res => setTimeout(res, delays[attempt]));
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 2. DATA 6 DIVISI PEKERJA STUDIO (ESTAFET OTOMATIS)
+    // =========================================================================
+    const studioRooms = [
+      {
+        id: "nara",
+        step: 1,
+        name: "Nara",
+        shortRole: "1. Ide Viral",
+        fullTitle: "1. Ide Viral — Pencari Ide & Riset Video Viral",
+        colorHex: "#38bdf8",
+        badgeBg: "bg-sky-500",
+        deskPos: new THREE.Vector3(-4.5, 0, -8.2),
+        pos: new THREE.Vector3(-4.5, 0, -6.5),
+        targetPos: new THREE.Vector3(-4.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Ngopi Santai",
+        chatPartnerId: null,
+        liveTask: "Menunggu giliran riset topik viral berikutnya...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk konten edukasi/explainer pendek (<60 detik) bergaya WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA."
+      },
+      {
+        id: "bima",
+        step: 2,
+        name: "Bima",
+        shortRole: "2. Naskah",
+        fullTitle: "2. Naskah — Pembuat Naskah / Scriptwriter",
+        colorHex: "#f59e0b",
+        badgeBg: "bg-amber-500",
+        deskPos: new THREE.Vector3(4.5, 0, -8.2),
+        pos: new THREE.Vector3(4.5, 0, -6.5),
+        targetPos: new THREE.Vector3(4.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Ngobrol Ide",
+        chatPartnerId: null,
+        liveTask: "Menunggu hasil riset dari Nara...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Bima, Scriptwriter video edukasi pendek (<60 detik). Tulis naskah voice over Bahasa Indonesia yang kuat hook-nya di 3 detik pertama, padat, dan memicu rasa ingin tahu."
+      },
+      {
+        id: "kirana",
+        step: 3,
+        name: "Kirana",
+        shortRole: "3. Visual Ref",
+        fullTitle: "3. Visual Ref — Pembuat Referensi Video",
+        colorHex: "#a855f7",
+        badgeBg: "bg-purple-500",
+        deskPos: new THREE.Vector3(13.5, 0, -8.2),
+        pos: new THREE.Vector3(13.5, 0, -6.5),
+        targetPos: new THREE.Vector3(13.5, 0, -6.5),
+        state: "roaming",
+        socialAction: "Makan Camilan",
+        chatPartnerId: null,
+        liveTask: "Menunggu naskah jadi dari Bima...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Kirana, Art Director & Pembuat Referensi Video. Ubah naskah menjadi 5 scene storyboard visual lengkap dengan prompt ilustrasi motion graphic detail per adegan."
+      },
+      {
+        id: "raka",
+        step: 4,
+        name: "Raka",
+        shortRole: "4. Voice Over",
+        fullTitle: "4. Voice Over — Pembuat Voice Over & Audio",
+        colorHex: "#f43f5e",
+        badgeBg: "bg-rose-500",
+        deskPos: new THREE.Vector3(-4.5, 0, 8.2),
+        pos: new THREE.Vector3(-4.5, 0, 6.5),
+        targetPos: new THREE.Vector3(-4.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Minum Air",
+        chatPartnerId: null,
+        liveTask: "Menunggu naskah & referensi visual...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Raka, Voice Over Talent & Audio Director. Siapkan skrip bacaan VO yang natural dengan penanda intonasi, jeda napas, dan tempo yang pas untuk durasi di bawah 60 detik."
+      },
+      {
+        id: "arka",
+        step: 5,
+        name: "Arka",
+        shortRole: "5. Render",
+        fullTitle: "5. Render — Bagian Render Motion Graphic",
+        colorHex: "#f97316",
+        badgeBg: "bg-orange-500",
+        deskPos: new THREE.Vector3(4.5, 0, 8.2),
+        pos: new THREE.Vector3(4.5, 0, 6.5),
+        targetPos: new THREE.Vector3(4.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Jalan Santai",
+        chatPartnerId: null,
+        liveTask: "Menunggu aset siap render...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Arka, Lead Motion Graphic Renderer. Susun spesifikasi komposisi animasi, transisi keyframe, efek kamera, musik latar, dan parameter render MP4 1080x1920 60fps."
+      },
+      {
+        id: "sora",
+        step: 6,
+        name: "Sora",
+        shortRole: "6. Cek Video",
+        fullTitle: "6. Cek Video — Pengecekan Video & Quality Control",
+        colorHex: "#14b8a6",
+        badgeBg: "bg-teal-500",
+        deskPos: new THREE.Vector3(13.5, 0, 8.2),
+        pos: new THREE.Vector3(13.5, 0, 6.5),
+        targetPos: new THREE.Vector3(13.5, 0, 6.5),
+        state: "roaming",
+        socialAction: "Diskusi Lounge",
+        chatPartnerId: null,
+        liveTask: "Menunggu hasil render untuk pengecekan akhir...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Sora, Quality Control & Produser Akhir. Periksa kesesuaian hook, durasi (<60 detik), sinkronisasi VO dengan visual, serta berikan skor kelayakan upload."
+      }
+    ];
+
+    // Waypoint Area Pantry, Meja Makan & Sofa Lounge untuk aktivitas sosial pekerja
+    const socialWaypoints = [
+      { pos: new THREE.Vector3(-16.2, 0, -6.5), label: "☕ Sedang membuat kopi di Pantry" },
+      { pos: new THREE.Vector3(-16.2, 0, -2.0), label: "💧 Mengambil air minum di Dispenser" },
+      { pos: new THREE.Vector3(-13.8, 0, 2.2), label: "🍩 Makan camilan di Meja Kafe" },
+      { pos: new THREE.Vector3(-15.5, 0, 7.6), label: "🛋️ Santai di Sofa Lounge" },
+      { pos: new THREE.Vector3(-2.5, 0, 0.3), label: "🚶 Berjalan di koridor studio" },
+      { pos: new THREE.Vector3(8.5, 0, -0.4), label: "🚶 Berkeliling mengecek ruangan" }
+    ];
+
+    // State Global
+    let viewMode = "3d";
+    let isLeftPanelOpen = false;
+    let selectedRoomId = null;
+    let followWorkerId = null;
+    let pendingZipRoomId = null;
+    let isAutoPilotActive = true;
+    let isCycleRunning = false;
+    let currentTopicTitle = "";
+    let completedTopics = [];
+
+    // Muat skill .zip dan riwayat topik dari localStorage
+    function loadSavedStudioState() {
+      try {
+        const savedTopics = localStorage.getItem("motion_studio_completed_topics");
+        if (savedTopics) {
+          completedTopics = JSON.parse(savedTopics) || [];
+        }
+        studioRooms.forEach(room => {
+          const savedSkill = localStorage.getItem(`motion_skill_${room.id}`);
+          if (savedSkill) {
+            const parsed = JSON.parse(savedSkill);
+            room.skillName = parsed.name || "";
+            room.skillContent = parsed.content || "";
+          }
+        });
+      } catch (e) {
+        // Abaikan jika storage diblokir
+      }
+      updateCompletedCounterUI();
+    }
+
+    function updateCompletedCounterUI() {
+      const el = document.getElementById("completed-topics-count");
+      if (el) el.textContent = `${completedTopics.length} video`;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS — GEDUNG STUDIO LUAS + PANTRY + LOUNGE + KARAKTER HIDUP
+    // =========================================================================
+    let scene, camera, renderer, raycaster, mouse;
+    let workerMeshes = {};
+    let monitorScreens = {};
+    let onAirLampMesh = null;
+    let arkaRenderBarFill = null;
+    let clickableTargets = [];
+    let clock = new THREE.Clock();
+
+    // Membuat tekstur badge floating di atas kepala pekerja
+    function createFloatingLabelTexture(name, statusText, accentHex, isWorking) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 140;
+      const ctx = canvas.getContext("2d");
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Latar belakang pill gelap
+      const padX = 16;
+      const padY = 14;
+      const w = canvas.width - padX * 2;
+      const h = canvas.height - padY * 2;
+      const r = 34;
+
+      ctx.beginPath();
+      ctx.moveTo(padX + r, padY);
+      ctx.lineTo(padX + w - r, padY);
+      ctx.quadraticCurveTo(padX + w, padY, padX + w, padY + r);
+      ctx.lineTo(padX + w, padY + h - r);
+      ctx.quadraticCurveTo(padX + w, padY + h, padX + w - r, padY + h);
+      ctx.lineTo(padX + r, padY + h);
+      ctx.quadraticCurveTo(padX, padY + h, padX, padY + h - r);
+      ctx.lineTo(padX, padY + r);
+      ctx.quadraticCurveTo(padX, padY, padX + r, padY);
+      ctx.closePath();
+
+      ctx.fillStyle = isWorking ? "rgba(15, 23, 42, 0.94)" : "rgba(15, 23, 42, 0.84)";
+      ctx.fill();
+
+      ctx.lineWidth = isWorking ? 5 : 3;
+      ctx.strokeStyle = isWorking ? "#fb923c" : accentHex;
+      ctx.stroke();
+
+      // Baris 1: Nama Pekerja
+      ctx.font = "800 32px Inter, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(name, canvas.width / 2, 48);
+
+      // Baris 2: Aktivitas saat ini
+      ctx.font = "600 25px Inter, sans-serif";
+      ctx.fillStyle = isWorking ? "#fdba74" : "#cbd5e1";
+      const cleanStatus = statusText.length > 30 ? statusText.slice(0, 29) + "…" : statusText;
+      ctx.fillText(cleanStatus, canvas.width / 2, 92);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // Menghitung jalur melewati koridor tengah agar tidak menembus sekat kaca ruangan
+    function computeCorridorPath(fromPos, toPos) {
+      const path = [];
+      const inTopRoom = fromPos.z < -4.2 && fromPos.x > -9.2;
+      const inBottomRoom = fromPos.z > 4.2 && fromPos.x > -9.2;
+      const destTopRoom = toPos.z < -4.2 && toPos.x > -9.2;
+      const destBottomRoom = toPos.z > 4.2 && toPos.x > -9.2;
+
+      // 1. Jika sedang di dalam bilik ruangan, keluar lurus dulu ke pintu koridor
+      if (inTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destTopRoom)) {
+        path.push(new THREE.Vector3(fromPos.x, 0, -3.2));
+      } else if (inBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !destBottomRoom)) {
+        path.push(new THREE.Vector3(fromPos.x, 0, 3.2));
+      }
+
+      // 2. Bergerak menyusuri koridor utama jika tujuan berada di bilik ruangan lain
+      if (destTopRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inTopRoom)) {
+        path.push(new THREE.Vector3(toPos.x, 0, -3.2));
+      } else if (destBottomRoom && (Math.abs(fromPos.x - toPos.x) > 1.4 || !inBottomRoom)) {
+        path.push(new THREE.Vector3(toPos.x, 0, 3.2));
+      }
+
+      path.push(toPos.clone());
+      return path;
+    }
+
+    let camOrbit = {
+      theta: 0.28,
+      phi: 0.64,
+      radius: 52,
+      target: new THREE.Vector3(-1.0, 0.2, 0.2),
+      desiredTarget: new THREE.Vector3(-1.0, 0.2, 0.2),
+      desiredRadius: 52,
+      dragMode: "pan",
+      isDragging: false,
+      isRightPan: false,
+      prevX: 0,
+      prevY: 0,
+      dragDist: 0
+    };
+
+    // Tekstur Prosedural Realistis (Lantai Parket Kayu, Ubin Kafe, Layar Monitor)
+    function createWoodFloorTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#1a2234";
+      ctx.fillRect(0, 0, 512, 512);
+
+      const plankH = 32;
+      for (let y = 0; y < 512; y += plankH) {
+        const shade = 24 + ((y / plankH) % 3) * 4;
+        ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+        ctx.fillRect(0, y + 1, 512, plankH - 2);
+        ctx.fillStyle = "rgba(255,255,255,0.03)";
+        ctx.fillRect(0, y + 2, 512, 2);
+        const jointX = ((y * 7) % 380) + 60;
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.fillRect(jointX, y, 2, plankH);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(10, 7);
+      return tex;
+    }
+
+    function createCafeTileTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#2b211c";
+      ctx.fillRect(0, 0, 256, 256);
+      const size = 64;
+      for (let gx = 0; gx < 4; gx++) {
+        for (let gy = 0; gy < 4; gy++) {
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#352821" : "#291f1a";
+          ctx.fillRect(gx * size + 2, gy * size + 2, size - 4, size - 4);
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 9);
+      return tex;
+    }
+
+    function createMonitorUITexture(accentHex, roomId) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0b1120";
+      ctx.fillRect(0, 0, 256, 160);
+
+      // Header bar
+      ctx.fillStyle = accentHex;
+      ctx.fillRect(10, 10, 236, 12);
+
+      // Sidebar & Content blocks
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(10, 28, 56, 122);
+      ctx.fillRect(74, 28, 172, 74);
+
+      // Timeline tracks
+      ctx.fillStyle = accentHex;
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(74, 110, 110, 14);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(90, 130, 140, 14);
+      ctx.globalAlpha = 1;
+
+      if (roomId === "raka") {
+        // Waveform audio
+        ctx.strokeStyle = "#fb7185";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 80; x < 240; x += 6) {
+          const h = 8 + Math.sin(x * 0.25) * 20;
+          ctx.moveTo(x, 65 - h);
+          ctx.lineTo(x, 65 + h);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
+    }
+
+    function createIndoorPlant(x, z, scale = 1) {
+      const plantGroup = new THREE.Group();
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42 * scale, 0.32 * scale, 0.55 * scale, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+      );
+      pot.position.y = 0.28 * scale;
+      pot.castShadow = true;
+      plantGroup.add(pot);
+
+      const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38 * scale, 0.38 * scale, 0.06 * scale, 16),
+        new THREE.MeshStandardMaterial({ color: 0x291d16, roughness: 0.9 })
+      );
+      soil.position.y = 0.54 * scale;
+      plantGroup.add(soil);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 });
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const leaf = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24 * scale, 0.95 * scale, 7),
+          leafMat
+        );
+        leaf.position.set(Math.cos(angle) * 0.22 * scale, 0.95 * scale, Math.sin(angle) * 0.22 * scale);
+        leaf.rotation.z = -Math.cos(angle) * 0.42;
+        leaf.rotation.x = Math.sin(angle) * 0.42;
+        leaf.castShadow = true;
+        plantGroup.add(leaf);
+      }
+      plantGroup.position.set(x, 0, z);
+      scene.add(plantGroup);
+    }
+
+    function init3DScene() {
+      const container = document.getElementById("viewport-container");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090d16);
+      scene.fog = new THREE.FogExp2(0x090d16, 0.0085);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 240);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      // Pencahayaan Realistis 3-Point + Hemisphere Bounce
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e1b18, 0.65);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+      dirLight.position.set(22, 36, 24);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 4;
+      dirLight.shadow.camera.far = 95;
+      dirLight.shadow.bias = -0.0005;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      const warmCafeLight = new THREE.PointLight(0xf59e0b, 0.9, 26);
+      warmCafeLight.position.set(-14.5, 5.2, 0);
+      scene.add(warmCafeLight);
+
+      const studioFillLight = new THREE.PointLight(0x38bdf8, 0.45, 34);
+      studioFillLight.position.set(6, 6.5, 0);
+      scene.add(studioFillLight);
+
+      buildExpandedStudioArchitecture();
+      buildAllWorkers();
+      applyCameraTransform();
+
+      window.addEventListener("resize", onWindowResize);
+      bindViewportControls();
+    }
+
+    function buildExpandedStudioArchitecture() {
+      const woodTex = createWoodFloorTexture();
+      const cafeTex = createCafeTileTexture();
+
+      // Lantai Utama Gedung Sangat Luas (42 x 26)
+      const floorGeo = new THREE.BoxGeometry(42, 0.5, 26);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.55,
+        metalness: 0.08
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.set(-1.0, -0.25, 0);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Dinding Arsitektural Modern dengan List Hitam & Jendela Panorama
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(42.5, 3.8, 0.45), wallMat);
+      backWall.position.set(-1.0, 1.9, -13.0);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(42.6, 0.18, 0.52), trimMat);
+      backTrim.position.set(-1.0, 3.85, -13.0);
+      scene.add(backTrim);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 26.5), wallMat);
+      leftWall.position.set(-22.0, 1.9, 0);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.8, 26.5), wallMat);
+      rightWall.position.set(20.0, 1.9, 0);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      // Karpet Koridor Tengah
+      const corridorRunner = new THREE.Mesh(
+        new THREE.BoxGeometry(27.5, 0.03, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.9 })
+      );
+      corridorRunner.position.set(4.5, 0.015, 0);
+      corridorRunner.receiveShadow = true;
+      scene.add(corridorRunner);
+
+      // --- AREA PANTRY, KAFE & SOFA LOUNGE LUAS (SISI KIRI: X = -21.2 s/d -10.2) ---
+      const pantryFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 0.05, 24.8),
+        new THREE.MeshStandardMaterial({ map: cafeTex, roughness: 0.45 })
+      );
+      pantryFloor.position.set(-15.8, 0.02, 0);
+      pantryFloor.receiveShadow = true;
+      scene.add(pantryFloor);
+
+      // Meja Bar Kopi Marmer + Kabinet Kayu
+      const barCounter = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 1.15, 7.2),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.45 })
+      );
+      barCounter.position.set(-19.5, 0.58, -5.2);
+      barCounter.castShadow = true;
+      barCounter.receiveShadow = true;
+      scene.add(barCounter);
+
+      const barTop = new THREE.Mesh(
+        new THREE.BoxGeometry(1.85, 0.1, 7.35),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.1 })
+      );
+      barTop.position.set(-19.5, 1.18, -5.2);
+      scene.add(barTop);
+
+      // Mesin Espresso Stainless + Grinder
+      const espressoMachine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.72, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 })
+      );
+      espressoMachine.position.set(-19.5, 1.58, -6.5);
+      espressoMachine.castShadow = true;
+      scene.add(espressoMachine);
+
+      // Kulkas Minuman Kaca
+      const fridgeBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.4, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 })
+      );
+      fridgeBody.position.set(-19.5, 1.2, -9.8);
+      fridgeBody.castShadow = true;
+      scene.add(fridgeBody);
+      const fridgeGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.95, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+      );
+      fridgeGlass.position.set(-18.94, 1.25, -9.8);
+      fridgeGlass.rotation.y = Math.PI / 2;
+      scene.add(fridgeGlass);
+
+      // Dispenser Air
+      const dispenserBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 1.25, 0.75),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      dispenserBody.position.set(-19.5, 0.62, -2.0);
+      dispenserBody.castShadow = true;
+      scene.add(dispenserBody);
+      const waterGallon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 0.6, 16),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
+      );
+      waterGallon.position.set(-19.5, 1.55, -2.0);
+      scene.add(waterGallon);
+
+      // Meja Makan Kafe & Kursi Bar
+      const cafeTable = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.45, 1.45, 0.12, 28),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
+      );
+      cafeTable.position.set(-13.8, 0.9, 2.2);
+      cafeTable.castShadow = true;
+      cafeTable.receiveShadow = true;
+      scene.add(cafeTable);
+
+      const tableLeg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.42, 0.9, 14),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6 })
+      );
+      tableLeg.position.set(-13.8, 0.45, 2.2);
+      scene.add(tableLeg);
+
+      const snackPlate = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.28, 0.07, 18),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 })
+      );
+      snackPlate.position.set(-13.8, 0.99, 2.2);
+      scene.add(snackPlate);
+
+      // Sofa Lounge L-Shape + Meja Kopi & Karpet Hangat
+      const loungeRug = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 0.03, 4.6),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
+      );
+      loungeRug.position.set(-15.5, 0.04, 8.2);
+      loungeRug.receiveShadow = true;
+      scene.add(loungeRug);
+
+      const sofaMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.65 });
+      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.58, 1.45), sofaMat);
+      sofaBase.position.set(-15.5, 0.3, 9.6);
+      sofaBase.castShadow = true;
+      scene.add(sofaBase);
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.85, 0.35), sofaMat);
+      sofaBack.position.set(-15.5, 0.95, 10.15);
+      sofaBack.castShadow = true;
+      scene.add(sofaBack);
+
+      const coffeeTable = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.42, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.4 })
+      );
+      coffeeTable.position.set(-15.5, 0.22, 7.6);
+      coffeeTable.castShadow = true;
+      scene.add(coffeeTable);
+
+      // Tanaman Hias Sudut Studio
+      createIndoorPlant(-20.6, 11.4, 1.25);
+      createIndoorPlant(-10.8, -11.5, 1.15);
+      createIndoorPlant(18.6, -11.5, 1.2);
+      createIndoorPlant(18.6, 11.5, 1.2);
+
+      // --- 6 RUANGAN DIVISI PRODUKSI LUAS (3 ATAS, 3 BAWAH) ---
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.16,
+        roughness: 0.08,
+        metalness: 0.1
+      });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3 });
+
+      studioRooms.forEach(room => {
+        const rx = room.deskPos.x;
+        const rz = room.deskPos.z;
+        const isTopRow = rz < 0;
+        const roomCenterZ = isTopRow ? -8.4 : 8.4;
+
+        // Karpet Zona Ruangan
+        const zonePad = new THREE.Mesh(
+          new THREE.BoxGeometry(8.2, 0.04, 8.2),
+          new THREE.MeshStandardMaterial({
+            color: new THREE.Color(room.colorHex).multiplyScalar(0.22),
+            roughness: 0.85
+          })
+        );
+        zonePad.position.set(rx, 0.02, roomCenterZ);
+        zonePad.receiveShadow = true;
+        scene.add(zonePad);
+
+        // Sekat Kaca dengan Bingkai Aluminium Hitam
+        const glassDivider = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.8, 7.8), glassMat);
+        glassDivider.position.set(rx - 4.2, 1.4, roomCenterZ);
+        scene.add(glassDivider);
+
+        const topFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 7.9), frameMat);
+        topFrame.position.set(rx - 4.2, 2.82, roomCenterZ);
+        scene.add(topFrame);
+
+        // Lampu Gantung Studio di Atas Setiap Ruangan
+        const lampBar = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.08, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf8fafc, emissiveIntensity: 0.75 })
+        );
+        lampBar.position.set(rx, 3.65, roomCenterZ);
+        scene.add(lampBar);
+
+        // Meja Kerja Eksekutif Lebar + Aksen Kayu
+        const deskZ = isTopRow ? -9.6 : 9.6;
+        const desk = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 0.14, 1.5),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.15 })
+        );
+        desk.position.set(rx, 0.86, deskZ);
+        desk.castShadow = true;
+        desk.receiveShadow = true;
+        scene.add(desk);
+
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 1.35), frameMat);
+        legL.position.set(rx - 1.55, 0.43, deskZ);
+        scene.add(legL);
+        const legR = legL.clone();
+        legR.position.set(rx + 1.55, 0.43, deskZ);
+        scene.add(legR);
+
+        // Dual Monitor Setup dengan Tekstur UI Menyala
+        const uiTex = createMonitorUITexture(room.colorHex, room.id);
+        const monZ = isTopRow ? -9.85 : 9.85;
+
+        const mainMonFrame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.96, 0.08), frameMat);
+        mainMonFrame.position.set(rx - 0.35, 1.52, monZ);
+        mainMonFrame.castShadow = true;
+        scene.add(mainMonFrame);
+
+        const screenMat = new THREE.MeshStandardMaterial({
+          map: uiTex,
+          emissiveMap: uiTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.45
+        });
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 0.86), screenMat);
+        screen.position.set(rx - 0.35, 1.52, isTopRow ? monZ + 0.05 : monZ - 0.05);
+        if (!isTopRow) screen.rotation.y = Math.PI;
+        scene.add(screen);
+        monitorScreens[room.id] = screen;
+
+        // Monitor Kedua (Vertikal / Referensi)
+        const subMonFrame = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.08), frameMat);
+        subMonFrame.position.set(rx + 0.98, 1.54, monZ + (isTopRow ? 0.12 : -0.12));
+        subMonFrame.rotation.y = isTopRow ? -0.28 : Math.PI + 0.28;
+        scene.add(subMonFrame);
+
+        // Keyboard & Mouse Pad
+        const deskPad = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 0.02, 0.48),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+        );
+        deskPad.position.set(rx - 0.2, 0.94, isTopRow ? deskZ + 0.32 : deskZ - 0.32);
+        scene.add(deskPad);
+
+        // Kursi Kerja Ergonomis (Sandaran Tinggi + Roda)
+        const chairZ = isTopRow ? -8.2 : 8.2;
+        const chairSeat = new THREE.Mesh(
+          new THREE.BoxGeometry(0.84, 0.14, 0.82),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+        );
+        chairSeat.position.set(rx, 0.52, chairZ);
+        chairSeat.castShadow = true;
+        scene.add(chairSeat);
+
+        const chairBack = new THREE.Mesh(
+          new THREE.BoxGeometry(0.78, 1.05, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+        );
+        chairBack.position.set(rx, 1.08, isTopRow ? chairZ - 0.38 : chairZ + 0.38);
+        chairBack.castShadow = true;
+        scene.add(chairBack);
+
+        // Rak Buku / Arsip di Sudut Setiap Ruangan
+        const shelfX = rx + 3.2;
+        const shelfZ = isTopRow ? -11.8 : 11.8;
+        const shelf = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 2.3, 0.48),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+        );
+        shelf.position.set(shelfX, 1.15, shelfZ);
+        shelf.castShadow = true;
+        scene.add(shelf);
+
+        // Properti Spesifik Ruangan
+        if (room.id === "raka") {
+          // Lampu ON AIR Merah + Boom Mic Studio
+          const lampGeo = new THREE.BoxGeometry(1.35, 0.38, 0.2);
+          const lampMat = new THREE.MeshStandardMaterial({
+            color: 0x450a0a,
+            emissive: 0xef4444,
+            emissiveIntensity: 0.15
+          });
+          onAirLampMesh = new THREE.Mesh(lampGeo, lampMat);
+          onAirLampMesh.position.set(rx, 2.95, 12.2);
+          scene.add(onAirLampMesh);
+
+          const micStand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 8), frameMat);
+          micStand.position.set(rx - 1.1, 1.2, deskZ - 0.1);
+          scene.add(micStand);
+        }
+
+        if (room.id === "arka") {
+          // 3D Render Progress Bar + PC Tower RGB di atas meja Arka
+          const pcTower = new THREE.Mesh(
+            new THREE.BoxGeometry(0.48, 0.95, 0.85),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.2 })
+          );
+          pcTower.position.set(rx - 1.35, 1.38, deskZ);
+          pcTower.castShadow = true;
+          scene.add(pcTower);
+
+          const barBg = new THREE.Mesh(
+            new THREE.BoxGeometry(2.0, 0.2, 0.1),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a })
+          );
+          barBg.position.set(rx, 2.35, monZ);
+          scene.add(barBg);
+
+          arkaRenderBarFill = new THREE.Mesh(
+            new THREE.BoxGeometry(1.9, 0.13, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.8 })
+          );
+          arkaRenderBarFill.position.set(rx, 2.35, monZ);
+          arkaRenderBarFill.scale.x = 0.05;
+          scene.add(arkaRenderBarFill);
+        }
+      });
+    }
+
+    function buildAllWorkers() {
+      clickableTargets = [];
+      const hairColors = [0x1e1b18, 0x3b2f2f, 0x4a1d96, 0x0f172a, 0x7c2d12, 0x111827];
+
+      studioRooms.forEach((room, index) => {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(room.colorHex), roughness: 0.45 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: hairColors[index % hairColors.length], roughness: 0.7 });
+
+        // Badan
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.74, 0.34), shirtMat);
+        torso.position.y = 1.04;
+        torso.castShadow = true;
+        group.add(torso);
+
+        // Kepala + Rambut
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
+        head.position.y = 1.68;
+        head.castShadow = true;
+        group.add(head);
+
+        const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.5), hairMat);
+        hairTop.position.set(0, 0.24, -0.02);
+        head.add(hairTop);
+
+        const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.14), hairMat);
+        hairBack.position.set(0, 0.04, -0.22);
+        head.add(hairBack);
+
+        // Mata (menempel ke head agar ikut menoleh)
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.04), eyeMat);
+        eyeL.position.set(-0.11, 0.03, 0.24);
+        const eyeR = eyeL.clone();
+        eyeR.position.set(0.11, 0.03, 0.24);
+        head.add(eyeL, eyeR);
+
+        // Lengan Kiri & Kanan
+        const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.18);
+        const leftArm = new THREE.Mesh(armGeo, shirtMat);
+        leftArm.position.set(-0.41, 1.06, 0);
+        leftArm.castShadow = true;
+        const rightArm = new THREE.Mesh(armGeo, shirtMat);
+        rightArm.position.set(0.41, 1.06, 0);
+        rightArm.castShadow = true;
+        group.add(leftArm, rightArm);
+
+        // Cangkir Kopi Kecil di Tangan Kanan (terlihat saat minum di pantry)
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        cup.position.set(0, -0.32, 0.1);
+        cup.visible = false;
+        rightArm.add(cup);
+
+        // Kaki Kiri & Kanan + Sepatu
+        const legGeo = new THREE.BoxGeometry(0.2, 0.64, 0.22);
+        const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+        leftLeg.position.set(-0.15, 0.35, 0);
+        leftLeg.castShadow = true;
+        const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.11, 0.3), shoeMat);
+        leftShoe.position.set(0, -0.31, 0.04);
+        leftLeg.add(leftShoe);
+
+        const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+        rightLeg.position.set(0.15, 0.35, 0);
+        rightLeg.castShadow = true;
+        const rightShoe = leftShoe.clone();
+        rightLeg.add(rightShoe);
+        group.add(leftLeg, rightLeg);
+
+        // Hitbox Invisible Lebih Besar agar Mudah Diklik di Layar HP
+        const hitbox = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 2.25, 1.15),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitbox.position.y = 1.05;
+        group.add(hitbox);
+
+        // Tandai semua child mesh dengan roomId untuk raycasting
+        group.traverse(child => {
+          child.userData.roomId = room.id;
+          if (child.isMesh) clickableTargets.push(child);
+        });
+
+        // Indikator Floating Sprite di atas kepala pekerja
+        const initialBadgeTex = createFloatingLabelTexture(room.name, "🚶 Santai di Studio", room.colorHex, false);
+        const labelSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: initialBadgeTex, transparent: true, depthTest: false })
+        );
+        labelSprite.position.set(0, 2.52, 0);
+        labelSprite.scale.set(2.8, 0.76, 1);
+        group.add(labelSprite);
+
+        // Posisi awal tersebar natural di area sosial / koridor
+        const startWp = socialWaypoints[index % socialWaypoints.length];
+        room.pos.copy(startWp.pos).add(new THREE.Vector3((index % 2 === 0 ? 0.7 : -0.7), 0, 0));
+        room.targetPos.copy(room.pos);
+        room.waypoints = [];
+        room.isSeatedAtDesk = false;
+        room.socialAction = startWp.label;
+        room.liveTask = startWp.label;
+        group.position.copy(room.pos);
+
+        scene.add(group);
+        workerMeshes[room.id] = {
+          group,
+          torso,
+          head,
+          leftArm,
+          rightArm,
+          leftLeg,
+          rightLeg,
+          cup,
+          labelSprite,
+          lastBadgeKey: "",
+          wanderTimer: 1 + index * 1.4
+        };
+      });
+    }
+
+    function applyCameraTransform() {
+      if (!camera) return;
+      const sinPhi = Math.sin(camOrbit.phi);
+      const cosPhi = Math.cos(camOrbit.phi);
+      const sinTheta = Math.sin(camOrbit.theta);
+      const cosTheta = Math.cos(camOrbit.theta);
+
+      camera.position.x = camOrbit.target.x + camOrbit.radius * sinPhi * sinTheta;
+      camera.position.y = camOrbit.target.y + camOrbit.radius * cosPhi;
+      camera.position.z = camOrbit.target.z + camOrbit.radius * sinPhi * cosTheta;
+      camera.lookAt(camOrbit.target);
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // =========================================================================
+    // 4. SIMULASI PERGERAKAN PEKERJA & KAMERA PENGIKUT
+    // =========================================================================
+    function updateStudioSimulation(dt, elapsed) {
+      // Ikuti langkah karyawan yang sedang diklik
+      if (followWorkerId) {
+        const trackedRoom = studioRooms.find(r => r.id === followWorkerId);
+        if (trackedRoom) {
+          camOrbit.desiredTarget.set(trackedRoom.pos.x, 0.8, trackedRoom.pos.z);
+        }
+      }
+
+      camOrbit.target.lerp(camOrbit.desiredTarget, Math.min(1, dt * 6));
+      camOrbit.radius += (camOrbit.desiredRadius - camOrbit.radius) * Math.min(1, dt * 6);
+      applyCameraTransform();
+
+      // Lampu ON AIR Raka menyala terang saat bekerja
+      if (onAirLampMesh) {
+        const raka = studioRooms.find(r => r.id === "raka");
+        onAirLampMesh.material.emissiveIntensity = raka && raka.state === "working" ? (0.8 + Math.sin(elapsed * 8) * 0.3) : 0.12;
+      }
+
+      // Update Progress Bar 3D Render Arka
+      if (arkaRenderBarFill) {
+        const arka = studioRooms.find(r => r.id === "arka");
+        const pct = arka ? Math.max(0.05, arka.progress / 100) : 0.05;
+        arkaRenderBarFill.scale.x = pct;
+      }
+
+      // Update setiap pekerja
+      studioRooms.forEach((room, idx) => {
+        const rig = workerMeshes[room.id];
+        if (!rig) return;
+
+        const screen = monitorScreens[room.id];
+        if (screen) {
+          screen.material.emissiveIntensity = (room.state === "working" && room.isSeatedAtDesk) ? 0.9 : 0.22;
+        }
+
+        if (room.state === "working") {
+          // Putuskan pasangan ngobrol jika salah satu dipanggil bekerja
+          if (room.chatPartnerId) {
+            const exPartner = studioRooms.find(r => r.id === room.chatPartnerId);
+            if (exPartner && exPartner.chatPartnerId === room.id) {
+              exPartner.chatPartnerId = null;
+              exPartner.socialAction = "🚶 Jalan santai di koridor";
+              exPartner.liveTask = exPartner.socialAction;
+            }
+            room.chatPartnerId = null;
+          }
+
+          // Tentukan titik kursi kerja
+          const isTop = room.deskPos.z < 0;
+          const seatPos = new THREE.Vector3(room.deskPos.x, 0, isTop ? -8.2 : 8.2);
+          if (room.targetPos.distanceTo(seatPos) > 0.15) {
+            room.targetPos.copy(seatPos);
+            room.waypoints = computeCorridorPath(room.pos, seatPos);
+            room.isSeatedAtDesk = false;
+          }
+        } else {
+          room.isSeatedAtDesk = false;
+          // Waktu luang: jalan-jalan ke pantry, makan, minum kopi, atau ngobrol berpasangan
+          rig.wanderTimer -= dt;
+          if (rig.wanderTimer <= 0) {
+            // Lepas pasangan lama sebelum memilih aktivitas baru
+            if (room.chatPartnerId) {
+              const oldPartner = studioRooms.find(r => r.id === room.chatPartnerId);
+              if (oldPartner && oldPartner.chatPartnerId === room.id) {
+                oldPartner.chatPartnerId = null;
+                oldPartner.socialAction = "🚶 Jalan santai di koridor";
+                oldPartner.liveTask = oldPartner.socialAction;
+              }
+              room.chatPartnerId = null;
+            }
+
+            rig.wanderTimer = 6 + Math.random() * 6;
+            const freePeers = studioRooms.filter(
+              r => r.id !== room.id && r.state !== "working" && !r.chatPartnerId
+            );
+
+            if (freePeers.length > 0 && Math.random() < 0.45) {
+              const peer = freePeers[Math.floor(Math.random() * freePeers.length)];
+              const peerRig = workerMeshes[peer.id];
+
+              // Pasangkan kedua pekerja secara timbal balik
+              room.chatPartnerId = peer.id;
+              peer.chatPartnerId = room.id;
+              if (peerRig) peerRig.wanderTimer = rig.wanderTimer;
+
+              const walkTogether = Math.random() < 0.4;
+              if (walkTogether) {
+                // Mode 1: Jalan bareng berdampingan menyusuri koridor
+                const destX = Math.max(-14, Math.min(14, (Math.random() - 0.5) * 26));
+                const destZ = (Math.random() - 0.5) * 2.6;
+                const destA = new THREE.Vector3(destX, 0, destZ - 0.52);
+                const destB = new THREE.Vector3(destX, 0, destZ + 0.52);
+
+                room.targetPos.copy(destA);
+                room.waypoints = computeCorridorPath(room.pos, destA);
+                peer.targetPos.copy(destB);
+                peer.waypoints = computeCorridorPath(peer.pos, destB);
+
+                room.socialAction = `🚶💬 Jalan bareng ${peer.name}`;
+                peer.socialAction = `🚶💬 Jalan bareng ${room.name}`;
+              } else {
+                // Mode 2: Bertemu di titik tengah koridor/lounge dan berdiri hadap-hadapan
+                const meetX = Math.max(-15, Math.min(14, (room.pos.x + peer.pos.x) * 0.5));
+                const meetZ = Math.max(-2.4, Math.min(2.4, (room.pos.z + peer.pos.z) * 0.5));
+                const spotA = new THREE.Vector3(meetX - 0.7, 0, meetZ);
+                const spotB = new THREE.Vector3(meetX + 0.7, 0, meetZ);
+
+                room.targetPos.copy(spotA);
+                room.waypoints = computeCorridorPath(room.pos, spotA);
+                peer.targetPos.copy(spotB);
+                peer.waypoints = computeCorridorPath(peer.pos, spotB);
+
+                room.socialAction = `💬 Ngobrol dengan ${peer.name}`;
+                peer.socialAction = `💬 Ngobrol dengan ${room.name}`;
+              }
+
+              room.liveTask = room.socialAction;
+              peer.liveTask = peer.socialAction;
+            } else {
+              const wp = socialWaypoints[Math.floor(Math.random() * socialWaypoints.length)];
+              const destPos = new THREE.Vector3(
+                wp.pos.x + (Math.random() - 0.5) * 1.2,
+                0,
+                wp.pos.z + (Math.random() - 0.5) * 1.2
+              );
+              room.targetPos.copy(destPos);
+              room.waypoints = computeCorridorPath(room.pos, destPos);
+              room.socialAction = wp.label;
+              room.liveTask = room.socialAction;
+            }
+          }
+        }
+
+        // Ambil waypoint berikutnya agar mengikuti koridor & tidak menembus tembok
+        const activeTarget = (room.waypoints && room.waypoints.length > 0) ? room.waypoints[0] : room.targetPos;
+        const dir = new THREE.Vector3().subVectors(activeTarget, room.pos);
+        dir.y = 0;
+        const dist = dir.length();
+
+        if (dist > 0.12) {
+          // Sedang berjalan menuju titik tujuan
+          room.isSeatedAtDesk = false;
+          const speed = room.state === "working" ? 4.8 : 2.1;
+          dir.normalize();
+          room.pos.addScaledVector(dir, Math.min(dist, speed * dt));
+          rig.group.position.copy(room.pos);
+
+          const targetAngle = Math.atan2(dir.x, dir.z);
+          rig.group.rotation.y = targetAngle;
+
+          // Pose berdiri normal saat berjalan
+          rig.torso.position.y = 1.02;
+          rig.head.position.y = 1.66;
+          rig.leftLeg.position.set(-0.15, 0.34, 0);
+          rig.rightLeg.position.set(0.15, 0.34, 0);
+
+          // Ayunan kaki & tangan saat melangkah
+          const stride = Math.sin(elapsed * (room.state === "working" ? 13 : 8) + idx);
+          rig.leftLeg.rotation.x = stride * 0.55;
+          rig.rightLeg.rotation.x = -stride * 0.55;
+          rig.leftArm.rotation.x = -stride * 0.45;
+          rig.rightArm.rotation.x = stride * 0.45;
+          rig.cup.visible = false;
+          rig.group.position.y = Math.abs(Math.cos(elapsed * 8 + idx)) * 0.05;
+        } else if (room.waypoints && room.waypoints.length > 1) {
+          // Lanjut ke waypoint berikutnya di jalur koridor
+          room.waypoints.shift();
+        } else {
+          // Sudah sampai di tujuan akhir
+          room.waypoints = [];
+          rig.group.position.y = 0;
+
+          if (room.state === "working") {
+            // DUDUK DI KURSI KERJA (turunkan pinggul & tekuk lutut ke depan)
+            room.isSeatedAtDesk = true;
+            const isTop = room.deskPos.z < 0;
+            rig.group.rotation.y = isTop ? Math.PI : 0;
+
+            rig.torso.position.y = 0.84;
+            rig.head.position.y = 1.48;
+            rig.leftLeg.position.set(-0.15, 0.48, 0.22);
+            rig.rightLeg.position.set(0.15, 0.48, 0.22);
+            rig.leftLeg.rotation.x = -Math.PI / 2.2;
+            rig.rightLeg.rotation.x = -Math.PI / 2.2;
+
+            // Tangan mengetik di meja
+            rig.leftArm.position.y = 0.88;
+            rig.rightArm.position.y = 0.88;
+            rig.leftArm.rotation.x = -0.95 + Math.sin(elapsed * 22 + idx) * 0.16;
+            rig.rightArm.rotation.x = -0.95 + Math.cos(elapsed * 22 + idx) * 0.16;
+            rig.cup.visible = false;
+          } else {
+            // Pose berdiri santai di Pantry / Lounge
+            room.isSeatedAtDesk = false;
+            rig.torso.position.y = 1.02;
+            rig.head.position.y = 1.66;
+            rig.leftArm.position.y = 1.05;
+            rig.rightArm.position.y = 1.05;
+            rig.leftLeg.position.set(-0.15, 0.34, 0);
+            rig.rightLeg.position.set(0.15, 0.34, 0);
+            rig.leftLeg.rotation.x = 0;
+            rig.rightLeg.rotation.x = 0;
+
+            const isDrinking = room.socialAction.includes("kopi") || room.socialAction.includes("air") || room.socialAction.includes("Makan");
+            rig.cup.visible = isDrinking;
+            if (isDrinking) {
+              rig.rightArm.rotation.x = -1.25 + Math.sin(elapsed * 2.5 + idx) * 0.25;
+              rig.leftArm.rotation.x = 0;
+            } else if (room.chatPartnerId) {
+              // Hadap langsung ke arah lawan bicara saat berdiri mengobrol
+              const partner = studioRooms.find(r => r.id === room.chatPartnerId);
+              if (partner) {
+                const dx = partner.pos.x - room.pos.x;
+                const dz = partner.pos.z - room.pos.z;
+                if (Math.hypot(dx, dz) > 0.05) {
+                  rig.group.rotation.y = Math.atan2(dx, dz);
+                }
+              }
+              rig.leftArm.rotation.x = -0.35 + Math.sin(elapsed * 6 + idx) * 0.35;
+              rig.rightArm.rotation.x = -0.35 - Math.cos(elapsed * 6 + idx) * 0.35;
+            } else {
+              rig.leftArm.rotation.x = Math.sin(elapsed * 4 + idx) * 0.25;
+              rig.rightArm.rotation.x = -Math.cos(elapsed * 4 + idx) * 0.25;
+            }
+            rig.head.rotation.y = room.chatPartnerId ? Math.sin(elapsed * 3 + idx) * 0.12 : Math.sin(elapsed * 1.8 + idx) * 0.28;
+          }
+        }
+
+        // Perbarui indikator status floating di atas kepala pekerja
+        let badgeStatus = room.socialAction;
+        const isActivelyWorking = room.state === "working" && room.isSeatedAtDesk;
+        if (room.state === "working" && !room.isSeatedAtDesk) {
+          badgeStatus = "🚶 Menuju meja kerja...";
+        } else if (isActivelyWorking) {
+          const shortRoleTask = {
+            nara: `💻 Riset Viral (${Math.round(room.progress)}%)`,
+            bima: `✍️ Nulis Naskah (${Math.round(room.progress)}%)`,
+            kirana: `🎨 Buat Visual (${Math.round(room.progress)}%)`,
+            raka: `🎙️ Rekam VO (${Math.round(room.progress)}%)`,
+            arka: `🎬 Render Video (${Math.round(room.progress)}%)`,
+            sora: `🔍 Cek QC Video (${Math.round(room.progress)}%)`
+          };
+          badgeStatus = shortRoleTask[room.id] || `💻 Bekerja (${Math.round(room.progress)}%)`;
+        }
+
+        const badgeKey = `${badgeStatus}|${isActivelyWorking}`;
+        if (rig.lastBadgeKey !== badgeKey && rig.labelSprite) {
+          rig.lastBadgeKey = badgeKey;
+          if (rig.labelSprite.material.map) rig.labelSprite.material.map.dispose();
+          rig.labelSprite.material.map = createFloatingLabelTexture(room.name, badgeStatus, room.colorHex, isActivelyWorking);
+          rig.labelSprite.material.needsUpdate = true;
+        }
+      });
+
+      // Sinkronkan posisi pekerja di mode 2D Denah & update live inspector
+      if (viewMode === "2d") {
+        render2DWorkersLayer();
+      }
+      if (selectedRoomId) {
+        updateInspectorLiveSection(selectedRoomId);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+      updateStudioSimulation(dt, elapsed);
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // =========================================================================
+    // 5. KONTROL KAMERA (GESER BEBAS, PUTAR, ZOOM, FOLLOW PEKERJA)
+    // =========================================================================
+    function focusCameraOnRoom(room) {
+      if (!room) return;
+      followWorkerId = room.id;
+      camOrbit.desiredTarget.set(room.pos.x, 0.8, room.pos.z);
+      camOrbit.desiredRadius = 17.5;
+    }
+
+    function focusCameraOnPantry() {
+      followWorkerId = null;
+      camOrbit.desiredTarget.set(-15.5, 0.6, 0.5);
+      camOrbit.desiredRadius = 19.5;
+      if (viewMode === "2d") switchViewMode("3d");
+    }
+
+    function resetCameraFocus() {
+      followWorkerId = null;
+      camOrbit.desiredTarget.set(-1.0, 0.2, 0.2);
+      camOrbit.desiredRadius = 52;
+      camOrbit.theta = 0.28;
+      camOrbit.phi = 0.64;
+    }
+
+    function toggleCameraDragMode() {
+      camOrbit.dragMode = camOrbit.dragMode === "pan" ? "rotate" : "pan";
+      const label = document.getElementById("cam-gesture-label");
+      const btn = document.getElementById("btn-cam-gesture");
+      if (label && btn) {
+        if (camOrbit.dragMode === "pan") {
+          label.textContent = "Mode: Geser";
+          btn.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0";
+        } else {
+          label.textContent = "Mode: Putar";
+          btn.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0";
+        }
+      }
+    }
+
+    function panCameraByScreenDelta(dx, dy) {
+      // Melepas kunci kamera jika user menggeser layar secara manual, panel pekerja tetap terbuka
+      if (followWorkerId) {
+        followWorkerId = null;
+      }
+      const panSpeed = camOrbit.radius * 0.00145;
+      const forwardX = -Math.sin(camOrbit.theta);
+      const forwardZ = -Math.cos(camOrbit.theta);
+      const rightX = Math.cos(camOrbit.theta);
+      const rightZ = -Math.sin(camOrbit.theta);
+
+      camOrbit.desiredTarget.x = Math.max(-22.0, Math.min(19.5, camOrbit.desiredTarget.x - dx * panSpeed * rightX + dy * panSpeed * forwardX));
+      camOrbit.desiredTarget.z = Math.max(-13.5, Math.min(13.5, camOrbit.desiredTarget.z - dx * panSpeed * rightZ + dy * panSpeed * forwardZ));
+    }
+
+    function detectStudioClick(clientX, clientY) {
+      if (!raycaster || !camera || viewMode !== "3d") return;
+      mouse.x = (clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      const hits = raycaster.intersectObjects(clickableTargets, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.roomId) {
+          obj = obj.parent;
+        }
+        if (obj && obj.userData.roomId) {
+          selectRoomById(obj.userData.roomId);
+        }
+      }
+    }
+
+    function isInteractiveOverlayTarget(target) {
+      if (!target || !target.closest) return false;
+      return Boolean(
+        target.closest("header") ||
+        target.closest("aside") ||
+        target.closest("section") ||
+        target.closest("button") ||
+        target.closest("#all-outputs-modal")
+      );
+    }
+
+    function bindViewportControls() {
+      const container = document.getElementById("viewport-container");
+      container.addEventListener("contextmenu", e => e.preventDefault());
+
+      container.addEventListener("mousedown", e => {
+        if (isInteractiveOverlayTarget(e.target)) return;
+        camOrbit.isDragging = true;
+        camOrbit.isRightPan = (e.button === 2 || e.button === 1 || e.shiftKey);
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+        camOrbit.dragDist = 0;
+      });
+
+      window.addEventListener("mousemove", e => {
+        if (!camOrbit.isDragging) return;
+        const dx = e.clientX - camOrbit.prevX;
+        const dy = e.clientY - camOrbit.prevY;
+        camOrbit.dragDist += Math.hypot(dx, dy);
+
+        if (viewMode === "3d") {
+          if (camOrbit.isRightPan || camOrbit.dragMode === "pan") {
+            panCameraByScreenDelta(dx, dy);
+          } else {
+            camOrbit.theta -= dx * 0.0065;
+            camOrbit.phi = Math.max(0.32, Math.min(Math.PI / 2.15, camOrbit.phi - dy * 0.0065));
+          }
+        }
+        camOrbit.prevX = e.clientX;
+        camOrbit.prevY = e.clientY;
+      });
+
+      window.addEventListener("mouseup", e => {
+        if (camOrbit.isDragging && camOrbit.dragDist < 6) {
+          detectStudioClick(e.clientX, e.clientY);
+        }
+        camOrbit.isDragging = false;
+        camOrbit.isRightPan = false;
+      });
+
+      container.addEventListener("wheel", e => {
+        if (viewMode === "3d") {
+          camOrbit.desiredRadius = Math.max(11, Math.min(62, camOrbit.desiredRadius + e.deltaY * 0.018));
+        }
+      }, { passive: true });
+
+      let pinchStart = 0;
+      let prevMidX = 0;
+      let prevMidY = 0;
+
+      container.addEventListener("touchstart", e => {
+        if (isInteractiveOverlayTarget(e.target)) return;
+        if (e.touches.length === 1) {
+          camOrbit.isDragging = true;
+          camOrbit.prevX = e.touches[0].clientX;
+          camOrbit.prevY = e.touches[0].clientY;
+          camOrbit.dragDist = 0;
+        } else if (e.touches.length === 2) {
+          pinchStart = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          prevMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          prevMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchmove", e => {
+        if (e.touches.length === 1 && camOrbit.isDragging && viewMode === "3d") {
+          const dx = e.touches[0].clientX - camOrbit.prevX;
+          const dy = e.touches[0].clientY - camOrbit.prevY;
+          camOrbit.dragDist += Math.hypot(dx, dy);
+          if (camOrbit.dragMode === "pan") {
+            panCameraByScreenDelta(dx, dy);
+          } else {
+            camOrbit.theta -= dx * 0.0075;
+            camOrbit.phi = Math.max(0.32, Math.min(Math.PI / 2.15, camOrbit.phi - dy * 0.0075));
+          }
+          camOrbit.prevX = e.touches[0].clientX;
+          camOrbit.prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2 && viewMode === "3d") {
+          const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          camOrbit.desiredRadius = Math.max(11, Math.min(62, camOrbit.desiredRadius + (pinchStart - dist) * 0.05));
+          panCameraByScreenDelta(midX - prevMidX, midY - prevMidY);
+          pinchStart = dist;
+          prevMidX = midX;
+          prevMidY = midY;
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchend", e => {
+        if (camOrbit.isDragging && camOrbit.dragDist < 8 && e.changedTouches.length > 0) {
+          detectStudioClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+        camOrbit.isDragging = false;
+      });
+    }
+
+    // =========================================================================
+    // 6. UI DRAWERS, 2D DENAH, SKILL .ZIP & INSPECTOR PEKERJA
+    // =========================================================================
+    function switchViewMode(mode) {
+      viewMode = mode;
+      const view2D = document.getElementById("view-2d-container");
+      const btn3D = document.getElementById("btn-mode-3d");
+      const btn2D = document.getElementById("btn-mode-2d");
+
+      if (mode === "2d") {
+        view2D.classList.remove("hidden");
+        btn2D.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0";
+        btn3D.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all text-slate-300 hover:text-white hover:bg-white/5 shrink-0";
+        render2DWorkersLayer();
+      } else {
+        view2D.classList.add("hidden");
+        btn3D.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all bg-orange-500 text-white shadow-md shadow-orange-500/30 shrink-0";
+        btn2D.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all text-slate-300 hover:text-white hover:bg-white/5 shrink-0";
+      }
+    }
+
+    function render2DWorkersLayer() {
+      const layer = document.getElementById("denah-workers-layer");
+      if (!layer) return;
+      layer.innerHTML = studioRooms.map(room => {
+        // Map x (-21.5..19.5) -> (4%..94%), z (-12.5..12.5) -> (8%..90%)
+        const leftPct = Math.max(4, Math.min(94, ((room.pos.x + 21.5) / 41) * 90 + 4));
+        const topPct = Math.max(8, Math.min(90, ((room.pos.z + 12.5) / 25) * 82 + 8));
+        const isSelected = selectedRoomId === room.id;
+        return `
+          <button onclick="selectRoomById('${room.id}')" style="left:${leftPct}%; top:${topPct}%;" class="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-0.5 transition-all duration-150">
+            <span class="w-7 h-7 rounded-full ${room.badgeBg} text-white font-extrabold text-[11px] flex items-center justify-center shadow-lg ${isSelected ? 'ring-2 ring-white scale-110' : ''}">
+              ${room.name[0]}
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-950/90 text-[9px] font-bold text-white border border-white/10 whitespace-nowrap">
+              ${room.name}
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleLeftPanel() {
+      isLeftPanelOpen = !isLeftPanelOpen;
+      const panel = document.getElementById("left-production-panel");
+      if (isLeftPanelOpen) {
+        panel.classList.remove("-translate-x-[120%]");
+      } else {
+        panel.classList.add("-translate-x-[120%]");
+      }
+    }
+
+    function renderRoomDirectory() {
+      const listEl = document.getElementById("room-directory-list");
+      const pillsEl = document.getElementById("mobile-room-pills");
+      if (!listEl || !pillsEl) return;
+
+      listEl.innerHTML = studioRooms.map(room => {
+        const isWorking = room.state === "working";
+        return `
+          <div class="rounded-xl bg-slate-900/80 border ${isWorking ? 'border-orange-500/40' : 'border-white/10'} p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg ${room.badgeBg} text-white font-extrabold text-xs flex items-center justify-center shrink-0">${room.step}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${room.name} — ${room.shortRole}</div>
+                  <div class="text-[10px] text-slate-400 truncate">${room.liveTask}</div>
+                </div>
+              </div>
+              <button onclick="selectRoomById('${room.id}'); toggleLeftPanel();" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] font-bold text-white shrink-0">
+                Lihat
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
+              <span class="text-[10px] ${room.skillName ? 'text-emerald-400 font-semibold' : 'text-slate-500'} truncate">
+                ${room.skillName ? '📦 ' + room.skillName : 'Belum ada skill .zip'}
+              </span>
+              <button onclick="triggerGlobalZipUpload('${room.id}')" class="px-2 py-1 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-[10px] font-semibold shrink-0">
+                + Skill .ZIP
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      pillsEl.innerHTML = studioRooms.map(room => {
+        const isSelected = selectedRoomId === room.id;
+        const isWorking = room.state === "working";
+        return `
+          <button onclick="selectRoomById('${room.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition-all ${isSelected ? 'bg-orange-500 text-slate-950 shadow-lg' : 'studio-glass text-slate-200 border border-white/10'}">
+            <span class="w-2 h-2 rounded-full ${isWorking ? 'bg-emerald-400 animate-ping' : room.badgeBg}"></span>
+            <span>${room.name}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectRoomById(roomId) {
+      const room = studioRooms.find(r => r.id === roomId);
+      if (!room) return;
+      selectedRoomId = room.id;
+      focusCameraOnRoom(room);
+      renderRoomDirectory();
+
+      document.getElementById("inspector-badge").className = `w-9 h-9 rounded-xl ${room.badgeBg} flex items-center justify-center font-extrabold text-sm text-white shrink-0 shadow-lg`;
+      document.getElementById("inspector-badge").textContent = room.step;
+      document.getElementById("inspector-agent-name").textContent = room.name;
+      document.getElementById("inspector-room-title").textContent = room.fullTitle;
+      document.getElementById("inspector-skill-status").textContent = room.skillName ? `Aktif: ${room.skillName}` : "Belum ada file skill .zip";
+      document.getElementById("inspector-output-box").textContent = room.output || "Menunggu giliran kerja pada siklus berjalan...";
+
+      const voPlayer = document.getElementById("inspector-vo-player");
+      if (room.id === "raka") {
+        voPlayer.classList.remove("hidden");
+      } else {
+        voPlayer.classList.add("hidden");
+      }
+
+      updateInspectorLiveSection(room.id);
+      renderInspectorChatLog(room);
+
+      const drawer = document.getElementById("room-inspector-drawer");
+      drawer.classList.remove("translate-y-full", "sm:translate-x-[120%]");
+      safeCreateIcons();
+    }
+
+    function updateInspectorLiveSection(roomId) {
+      const room = studioRooms.find(r => r.id === roomId);
+      if (!room) return;
+      const pctEl = document.getElementById("inspector-progress-pct");
+      const actEl = document.getElementById("inspector-live-activity");
+      const barEl = document.getElementById("inspector-progress-bar");
+      const pillEl = document.getElementById("inspector-status-pill");
+
+      if (pctEl) pctEl.textContent = `${Math.round(room.progress)}%`;
+      if (actEl) actEl.textContent = room.liveTask;
+      if (barEl) barEl.style.width = `${Math.min(100, Math.max(0, room.progress))}%`;
+      if (pillEl) {
+        if (room.state === "working") {
+          pillEl.textContent = "Sedang Kerja";
+          pillEl.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40";
+        } else {
+          pillEl.textContent = "Santai";
+          pillEl.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        }
+      }
+      const outBox = document.getElementById("inspector-output-box");
+      if (outBox && room.output && outBox.textContent !== room.output) {
+        outBox.textContent = room.output;
+      }
+    }
+
+    function closeRoomInspector() {
+      selectedRoomId = null;
+      followWorkerId = null;
+      stopVoiceOverAudio();
+      renderRoomDirectory();
+      const drawer = document.getElementById("room-inspector-drawer");
+      drawer.classList.add("translate-y-full", "sm:translate-x-[120%]");
+      resetCameraFocus();
+    }
+
+    // Upload File .ZIP Skill
+    function triggerGlobalZipUpload(roomId) {
+      pendingZipRoomId = roomId;
+      const inp = document.getElementById("global-zip-input");
+      if (inp) inp.click();
+    }
+
+    async function handleGlobalZipFileSelected(e) {
+      const file = e.target.files?.[0];
+      if (!file || !pendingZipRoomId) return;
+      await extractAndSaveSkillZip(pendingZipRoomId, file);
+      e.target.value = "";
+    }
+
+    async function handleInspectorZipUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file || !selectedRoomId) return;
+      await extractAndSaveSkillZip(selectedRoomId, file);
+      e.target.value = "";
+    }
+
+    async function extractAndSaveSkillZip(roomId, file) {
+      const room = studioRooms.find(r => r.id === roomId);
+      if (!room) return;
+      if (typeof JSZip === "undefined") {
+        showToast("Library JSZip belum siap, coba beberapa detik lagi.", "warning");
+        return;
+      }
+      try {
+        const zip = await JSZip.loadAsync(file);
+        let extractedText = "";
+        let fileCount = 0;
+
+        for (const [relativePath, zipEntry] of Object.entries(zip.files)) {
+          if (!zipEntry.dir && /\.(md|txt|sh|py|json)$/i.test(relativePath)) {
+            const content = await zipEntry.async("string");
+            extractedText += `\n--- FILE: ${relativePath} ---\n${content.slice(0, 3500)}\n`;
+            fileCount++;
+          }
+        }
+
+        room.skillName = `${file.name} (${fileCount} file)`;
+        room.skillContent = extractedText.slice(0, 12000);
+
+        try {
+          localStorage.setItem(`motion_skill_${room.id}`, JSON.stringify({
+            name: room.skillName,
+            content: room.skillContent
+          }));
+        } catch (err) {
+          // Abaikan quota localStorage jika penuh
+        }
+
+        renderRoomDirectory();
+        if (selectedRoomId === room.id) {
+          document.getElementById("inspector-skill-status").textContent = `Aktif: ${room.skillName}`;
+        }
+        showToast(`Skill ${file.name} terpasang ke ${room.name}!`, "success");
+      } catch (err) {
+        showToast("Gagal membaca file .ZIP tersebut.", "error");
+      }
+    }
+
+    // Pemutar Voice Over (Web Speech API Bahasa Indonesia)
+    function playVoiceOverAudio() {
+      const raka = studioRooms.find(r => r.id === "raka");
+      const textToSpeak = (raka && raka.output) ? raka.output : "Halo, ini adalah pratinjau suara Voice Over dari studio edukasi Motion AI Studio.";
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(textToSpeak.slice(0, 600));
+        utter.lang = "id-ID";
+        utter.rate = 1.05;
+        const stateEl = document.getElementById("vo-playback-state");
+        utter.onstart = () => { if (stateEl) stateEl.textContent = "Sedang berbicara..."; };
+        utter.onend = () => { if (stateEl) stateEl.textContent = "Selesai diputar"; };
+        window.speechSynthesis.speak(utter);
+      } else {
+        showToast("Browser tidak mendukung Speech Synthesis.", "warning");
+      }
+    }
+
+    function stopVoiceOverAudio() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      const stateEl = document.getElementById("vo-playback-state");
+      if (stateEl) stateEl.textContent = "Dihentikan";
+    }
+
+    function copyCurrentRoomOutput() {
+      const room = studioRooms.find(r => r.id === selectedRoomId);
+      if (!room || !room.output) {
+        showToast("Belum ada hasil kerja di divisi ini.", "warning");
+        return;
+      }
+      copyTextFallback(room.output);
+    }
+
+    // Chat Langsung 1-on-1 dengan Pekerja
+    function renderInspectorChatLog(room) {
+      const logEl = document.getElementById("inspector-chat-log");
+      if (!logEl) return;
+      if (!room.chatHistory.length) {
+        logEl.innerHTML = `<div class="text-[11px] text-slate-500 italic">Belum ada percakapan langsung dengan ${room.name}.</div>`;
+        return;
+      }
+      logEl.innerHTML = room.chatHistory.map(msg => `
+        <div class="rounded-xl px-3 py-2 text-xs ${msg.sender === 'user' ? 'bg-orange-500/20 text-orange-100 ml-6' : 'bg-slate-800/90 text-slate-200 mr-6'}">
+          <div class="text-[9px] font-bold opacity-70 mb-0.5">${msg.sender === 'user' ? 'Kamu' : room.name}</div>
+          <div>${msg.text}</div>
+        </div>
+      `).join("");
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function sendDirectWorkerChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("inspector-chat-input");
+      const text = input.value.trim();
+      if (!text || !selectedRoomId) return;
+
+      const room = studioRooms.find(r => r.id === selectedRoomId);
+      if (!room) return;
+
+      input.value = "";
+      room.chatHistory.push({ sender: "user", text });
+      renderInspectorChatLog(room);
+
+      const sys = `${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
+      const reply = await callGeminiWithRetry(
+        `Konteks hasil kerjamu saat ini:\n${room.output || 'Belum ada'}\n\nPertanyaan/arahan bos: ${text}`,
+        sys
+      );
+
+      room.chatHistory.push({
+        sender: "agent",
+        text: reply || `Siap, arahan dicatat dan akan langsung diterapkan pada siklus produksi!`
+      });
+      if (selectedRoomId === room.id) renderInspectorChatLog(room);
+    }
+
+    // =========================================================================
+    // 7. PIPELINE OTONOM 24/7 (EDUKASI / EXPLAINER < 60 DETIK)
+    // =========================================================================
+    function toggleAutoPilotState() {
+      const cb = document.getElementById("autopilot-toggle");
+      const label = document.getElementById("autopilot-state-label");
+      const pill = document.getElementById("header-autopilot-pill");
+      isAutoPilotActive = cb ? cb.checked : true;
+
+      if (label) label.textContent = isAutoPilotActive ? "Aktif" : "Jeda";
+      if (pill) {
+        pill.innerHTML = isAutoPilotActive
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 24/7`
+          : `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Jeda`;
+      }
+
+      if (isAutoPilotActive && !isCycleRunning) {
+        runFullAutonomousCycle();
+      }
+    }
+
+    function setTicker(msg) {
+      const ticker = document.getElementById("mobile-status-ticker");
+      if (ticker) ticker.textContent = msg;
+    }
+
+    async function simulateStepProgress(room, taskDesc, asyncWorkFn) {
+      room.state = "working";
+      room.isSeatedAtDesk = false;
+      room.liveTask = "🚶 Berjalan menuju kursi kerja...";
+      room.progress = 0;
+      renderRoomDirectory();
+      setTicker(`${room.name} berjalan menuju meja kerjanya...`);
+
+      // Tunggu sampai pekerja benar-benar sampai dan DUDUK di kursi sebelum mulai bekerja
+      await new Promise(resolve => {
+        const waitSeated = setInterval(() => {
+          if (room.isSeatedAtDesk) {
+            clearInterval(waitSeated);
+            resolve();
+          }
+        }, 120);
+      });
+
+      room.liveTask = taskDesc;
+      room.progress = 10;
+      renderRoomDirectory();
+      setTicker(`${room.name} (${room.shortRole}): ${taskDesc}`);
+
+      const interval = setInterval(() => {
+        if (room.progress < 88) {
+          room.progress += Math.random() * 9;
+        }
+      }, 450);
+
+      const result = await asyncWorkFn();
+      clearInterval(interval);
+
+      room.progress = 100;
+      room.output = result;
+      room.state = "roaming";
+      room.isSeatedAtDesk = false;
+      room.liveTask = `Selesai: ${taskDesc}`;
+      renderRoomDirectory();
+      return result;
+    }
+
+    async function runFullAutonomousCycle() {
+      if (isCycleRunning) return;
+      isCycleRunning = true;
+
+      const btnTrigger = document.getElementById("btn-trigger-cycle");
+      if (btnTrigger) btnTrigger.disabled = true;
+
+      try {
+        // Reset progres awal
+        studioRooms.forEach(r => {
+          r.progress = 0;
+          r.state = "roaming";
+        });
+
+        const forbiddenList = completedTopics.slice(-25).join(", ") || "Belum ada";
+
+        // TAHAP 1: NARA (Riset Topik Edukasi Viral < 60 Detik)
+        const nara = studioRooms[0];
+        const ideaOutput = await simulateStepProgress(
+          nara,
+          "Meriset ide topik edukasi viral (< 60 detik)...",
+          async () => {
+            const prompt = `Tentukan 1 topik video edukasi/explainer viral baru (gaya WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA) untuk durasi di bawah 60 detik.
+Jangan pilih topik dari riwayat berikut: [${forbiddenList}].
+Berikan:
+1. Judul Hook Utama
+2. Alasan Potensi Viral
+3. 3 Poin Fakta Kunci Singkat`;
+            const res = await callGeminiWithRetry(prompt, `${nara.systemPrompt}\n${nara.skillContent}`);
+            return res || "Judul: Kenapa Waktu Terasa Lebih Cepat Saat Kita Dewasa?\nFakta: Persepsi otak terhadap memori baru menurun seiring rutinitas.";
+          }
+        );
+
+        currentTopicTitle = ideaOutput.split("\n")[0].replace(/^#+\s*|Judul:\s*/i, "").trim().slice(0, 70);
+        const dashTopic = document.getElementById("dashboard-current-topic");
+        const denahTopic = document.getElementById("denah-active-topic");
+        if (dashTopic) dashTopic.textContent = currentTopicTitle;
+        if (denahTopic) denahTopic.textContent = currentTopicTitle;
+
+        // TAHAP 2: BIMA (Pembuat Naskah < 60 Detik)
+        const bima = studioRooms[1];
+        const scriptOutput = await simulateStepProgress(
+          bima,
+          "Menulis naskah VO padat (< 60 detik)...",
+          async () => {
+            const prompt = `Berdasarkan hasil riset Nara berikut:\n${ideaOutput}\n\nTulis naskah voice over Bahasa Indonesia berdurasi 40-55 detik (sekitar 95-120 kata), langsung hook di kalimat pertama, tanpa basa-basi.`;
+            const res = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}`);
+            return res || "Pernah sadar nggak kenapa waktu terasa makin cepat saat kita dewasa? Otak kita merekam memori baru jauh lebih padat saat kecil...";
+          }
+        );
+
+        // TAHAP 3: KIRANA (Pembuat Referensi Video)
+        const kirana = studioRooms[2];
+        const visualOutput = await simulateStepProgress(
+          kirana,
+          "Menyusun 5 scene referensi visual motion graphic...",
+          async () => {
+            const prompt = `Dari naskah berikut:\n${scriptOutput}\n\nPecah menjadi 5 adegan visual motion graphic vertikal (9:16). Untuk setiap adegan sertakan: [Adegan 1-5], Deskripsi Gerakan, dan Prompt Visual Bahasa Inggris.`;
+            const res = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}`);
+            return res || "Adegan 1: Jam berputar cepat di atas siluet kepala manusia (Clean vector flat motion graphic, 9:16).";
+          }
+        );
+
+        // TAHAP 4: RAKA (Voice Over)
+        const raka = studioRooms[3];
+        const voOutput = await simulateStepProgress(
+          raka,
+          "Menyiapkan skrip & intonasi Voice Over...",
+          async () => {
+            const prompt = `Rapikan naskah berikut menjadi panduan rekaman Voice Over siap baca (tambahkan penanda [JEDA], [TEKANAN], dan estimasi detik agar total < 60 detik):\n${scriptOutput}`;
+            const res = await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}`);
+            return res || scriptOutput;
+          }
+        );
+
+        // TAHAP 5: ARKA (Bagian Render + Skill ZIP jika terpasang)
+        const arka = studioRooms[4];
+        const renderOutput = await simulateStepProgress(
+          arka,
+          "Merakit timeline motion graphic & parameter render MP4...",
+          async () => {
+            const prompt = `Susun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
+            const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}`);
+            return res || "Render Spec: 1080x1920 30fps H.264 + AAC 192kbps, durasi 48 detik, subtitle dinamis aktif.";
+          }
+        );
+
+        // TAHAP 6: SORA (Pengecekan Video / QC)
+        const sora = studioRooms[5];
+        await simulateStepProgress(
+          sora,
+          "Memeriksa kualitas akhir, durasi & kelayakan upload...",
+          async () => {
+            const prompt = `Lakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts.`;
+            const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}`);
+            return res || "STATUS: LOLOS QC (95/100). Durasi aman di bawah 60 detik, hook kuat, siap upload!";
+          }
+        );
+
+        // Simpan ke memori topik selesai
+        if (currentTopicTitle && !completedTopics.includes(currentTopicTitle)) {
+          completedTopics.push(currentTopicTitle);
+          try {
+            localStorage.setItem("motion_studio_completed_topics", JSON.stringify(completedTopics));
+          } catch (e) {}
+          updateCompletedCounterUI();
+        }
+
+        setTicker(`Selesai: "${currentTopicTitle}" • Siap lanjut siklus berikutnya...`);
+        showToast(`Produksi selesai: ${currentTopicTitle}`, "success");
+      } finally {
+        isCycleRunning = false;
+        if (btnTrigger) btnTrigger.disabled = false;
+
+        // Jika Mode Auto-Pilot 24/7 aktif, otomatis mulai topik baru setelah jeda aman 8 detik
+        if (isAutoPilotActive) {
+          setTimeout(() => {
+            if (isAutoPilotActive && !isCycleRunning) {
+              runFullAutonomousCycle();
+            }
+          }, 8000);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. MODAL PAKET HASIL LENGKAP
+    // =========================================================================
+    function buildFullPacketText() {
+      const header = `=== PAKET PRODUKSI MOTION AI STUDIO ===\nTopik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}\nWaktu: ${new Date().toLocaleString("id-ID")}\n=======================================\n\n`;
+      return header + studioRooms.map(r => `[${r.fullTitle}]\n${r.output || "(Belum tersedia)"}`).join("\n\n---------------------------------------\n\n");
+    }
+
+    function openAllOutputsModal() {
+      const modal = document.getElementById("all-outputs-modal");
+      const body = document.getElementById("all-outputs-body");
+      const sub = document.getElementById("modal-packet-subtitle");
+      if (sub) sub.textContent = `Topik: ${currentTopicTitle || "Edukasi / Explainer (< 60 Detik)"}`;
+
+      if (body) {
+        body.innerHTML = studioRooms.map(r => `
+          <div class="rounded-2xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">${r.fullTitle}</span>
+              <span class="text-[10px] font-bold text-orange-400">${Math.round(r.progress)}%</span>
+            </div>
+            <pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans leading-relaxed">${r.output || "Menunggu giliran kerja..."}</pre>
+          </div>
+        `).join("");
+      }
+
+      modal.classList.remove("hidden");
+      safeCreateIcons();
+    }
+
+    function closeAllOutputsModal() {
+      document.getElementById("all-outputs-modal").classList.add("hidden");
+    }
+
+    function copyAllOutputs() {
+      copyTextFallback(buildFullPacketText());
+    }
+
+    function downloadFullPacketTxt() {
+      const text = buildFullPacketText();
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = (currentTopicTitle || "paket_studio_ai").replace(/[^a-z0-9]/gi, "_").toLowerCase().slice(0, 40);
+      a.href = url;
+      a.download = `${safeName}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("File paket .TXT berhasil diunduh!", "success");
+    }
+
+    // =========================================================================
+    // 9. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
+    // =========================================================================
+    window.addEventListener("load", () => {
+      loadSavedStudioState();
+      init3DScene();
+      renderRoomDirectory();
+      safeCreateIcons();
+      animate();
+
+      // Langsung mulai siklus produksi otonom setelah kantor 3D tampil
+      setTimeout(() => {
+        if (isAutoPilotActive && !isCycleRunning) {
+          runFullAutonomousCycle();
+        }
+      }, 1200);
+    });
+  </script>
+</body>
+</html>
