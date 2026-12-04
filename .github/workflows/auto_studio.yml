@@ -73,6 +73,8 @@ jobs:
           BOT_RAKA: ${{ secrets.BOT_RAKA }}
           BOT_ARKA: ${{ secrets.BOT_ARKA }}
           BOT_SORA: ${{ secrets.BOT_SORA }}
+          BOT_DIRA: ${{ secrets.BOT_DIRA }}
+          BOT_TARI: ${{ secrets.BOT_TARI }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
