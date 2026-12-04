@@ -158,8 +158,8 @@ def sinkron_channel_youtube():
 
         data_channel = {
             "channel_id": ch["id"],
-            "nama": snippet.get("title", "FaktaDunia"),
-            "handle": snippet.get("customUrl", "@FaktaDunia"),
+            "nama": snippet.get("title", "Jadi Gini"),
+            "handle": snippet.get("customUrl", "@JadiGini"),
             "deskripsi": snippet.get("description", ""),
             "kata_kunci": branding.get("keywords", ""),
             "foto": snippet.get("thumbnails", {}).get("default", {}).get("url", ""),
@@ -180,7 +180,7 @@ def sinkron_channel_youtube():
 
 def bangun_konteks_channel(data_channel):
     if not data_channel:
-        return "Kanal YouTube: FaktaDunia (Edukasi Shorts: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA)."
+        return "Kanal YouTube: Jadi Gini (Edukasi Shorts: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA)."
 
     daftar_vid = "\n".join(
         f"  - {v['judul']} ({v['tanggal']})"
@@ -188,7 +188,7 @@ def bangun_konteks_channel(data_channel):
     ) or "  - Belum ada video terdata."
 
     return f"""=== PROFIL RESMI CHANNEL YANG HARUS DIIKUTI SEMUA DIVISI ===
-- Nama Channel : {data_channel.get('nama', 'FaktaDunia')} ({data_channel.get('handle', '')})
+- Nama Channel : {data_channel.get('nama', 'Jadi Gini')} ({data_channel.get('handle', '')})
 - Tentang Channel : {data_channel.get('deskripsi', 'Kanal edukasi fakta unik dan sains populer')}
 - Kata Kunci Utama : {data_channel.get('kata_kunci', 'fakta unik, edukasi, shorts')}
 - Statistik Saat Ini : {data_channel.get('subscriber', 0):,} Subscriber | {data_channel.get('total_views', 0):,} Views | {data_channel.get('total_video', 0)} Video
@@ -246,7 +246,7 @@ Keluarkan HANYA JSON valid tanpa markdown dengan format:
 }"""
 
     res = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3-flash-preview",
         contents=[uploaded, prompt],
     )
     raw = res.text.strip()
@@ -445,7 +445,7 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
 }
 """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3-flash-preview",
         contents=prompt,
     )
     raw = response.text.strip()
@@ -456,7 +456,7 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
     return json.loads(raw.strip())
 
 
-def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="FaktaDunia"):
+def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="Jadi Gini"):
     width, height = 1080, 1920
     bg_color = segmen.get("warna_bg", "#0F172A")
     accent_color = segmen.get("warna_aksen", "#38BDF8")
@@ -507,7 +507,7 @@ def buat_slide_gambar(segmen, idx, total, img_path, nama_channel="FaktaDunia"):
     img.save(img_path)
 
 
-def render_video_lengkap(draft, voice_dna=None, nama_channel="FaktaDunia"):
+def render_video_lengkap(draft, voice_dna=None, nama_channel="Jadi Gini"):
     clips = []
     temp_files = []
     segmen_list = draft.get("segmen", [])
@@ -544,7 +544,7 @@ def render_video_lengkap(draft, voice_dna=None, nama_channel="FaktaDunia"):
             os.remove(f)
 
 
-def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="FaktaDunia"):
+def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="Jadi Gini"):
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
@@ -576,7 +576,7 @@ def upload_ke_youtube(video_path, judul, deskripsi, nama_channel="FaktaDunia"):
 
 def mode_produksi(catatan_revisi=None):
     data_channel = sinkron_channel_youtube()
-    nama_ch = (data_channel or {}).get("nama", "FaktaDunia")
+    nama_ch = (data_channel or {}).get("nama", "Jadi Gini")
     voice_dna = analisis_gaya_bicara_bos()
 
     draft_lama = None
@@ -679,7 +679,7 @@ def cek_balasan_telegram():
 
     if keputusan == "SETUJU" and draft.get("status") == "menunggu_persetujuan":
         data_channel = sinkron_channel_youtube()
-        nama_ch = (data_channel or {}).get("nama", "FaktaDunia")
+        nama_ch = (data_channel or {}).get("nama", "Jadi Gini")
         voice_dna = analisis_gaya_bicara_bos()
         kirim_pesan("sora", f"🚀 *Sora (Upload):* Perintah `SETUJU` diterima! Mengunggah video ke *{nama_ch}*...")
         if not os.path.exists(OUTPUT_VIDEO):
