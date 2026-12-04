@@ -84,13 +84,52 @@
     .studio-glass .bg-gradient-to-r {
       background-image: linear-gradient(to right, var(--studio-gold), var(--studio-amber)) !important;
     }
+    button,
+    button[class*="text-"],
+    .studio-glass button[class*="bg-"],
+    .studio-glass button[class*="text-"],
+    [role="button"],
+    .studio-glass [role="button"] {
+      background: var(--studio-charcoal) !important;
+      border-color: #4B4D56 !important;
+      color: var(--studio-beige) !important;
+    }
+    .studio-glass button [class*="text-"],
+    .studio-glass button *,
+    .studio-glass [role="button"] *,
+    .studio-glass label:has(input[type="file"]) *,
+    button [class*="text-"],
+    button *,
+    [role="button"] * {
+      color: var(--studio-beige) !important;
+    }
+    button:hover:not(:disabled),
+    [role="button"]:hover {
+      background: #30323A !important;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--studio-gold);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    .studio-glass label:has(input[type="file"]) {
+      background: var(--studio-charcoal) !important;
+      border-color: #4B4D56 !important;
+      color: var(--studio-beige) !important;
+    }
+    .studio-glass label:has(input[type="file"]):hover {
+      background: #30323A !important;
+    }
     #view-2d-container {
       background-color: var(--studio-charcoal);
     }
     #view-2d-container [class*="text-white"],
     #view-2d-container [class*="text-slate-"],
     #view-2d-container [class*="text-gray-"] {
-      color: var(--studio-charcoal) !important;
+      color: var(--studio-beige) !important;
     }
     #view-2d-container [class*="border-white"],
     #view-2d-container [class*="border-slate-"] {
@@ -130,9 +169,9 @@
 
   <!-- TAMPILAN 2D DENAH INTERAKTIF (TERSEMBUNYI SAAT MODE 3D) -->
   <div id="view-2d-container" class="hidden fixed inset-0 z-10 bg-[#1E1F24] pt-24 pb-20 px-3 sm:px-8 flex items-center justify-center">
-    <div class="relative w-full max-w-4xl aspect-[16/10] bg-[#EFE3CE] border border-[#DFD0B6] rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
+    <div class="relative w-full max-w-4xl aspect-[16/10] bg-[#1E1F24] border border-[#4B4D56] rounded-3xl shadow-2xl overflow-hidden p-3 sm:p-5">
       <!-- Grid Latar Denah -->
-      <div class="absolute inset-0 opacity-35 pointer-events-none" style="background-image: radial-gradient(#DFD0B6 1px, transparent 1px); background-size: 20px 20px;"></div>
+      <div class="absolute inset-0 opacity-40 pointer-events-none" style="background-image: radial-gradient(#4B4D56 1px, transparent 1px); background-size: 20px 20px;"></div>
 
       <!-- Zona Ruangan 2D -->
       <div class="relative w-full h-full grid grid-cols-4 grid-rows-[1fr_auto_1fr] gap-2 sm:gap-3">
@@ -152,7 +191,7 @@
           <span class="text-[10px] sm:text-xs font-bold text-amber-300">4. VO & Audio</span>
           <span class="text-[9px] text-slate-400 truncate">Raka</span>
         </button>
-        <div class="col-span-4 rounded-2xl bg-[#EFE3CE] border border-[#DFD0B6] px-3 py-2 flex items-center justify-between gap-2">
+        <div class="col-span-4 rounded-2xl bg-[#1E1F24] border border-[#4B4D56] px-3 py-2 flex items-center justify-between gap-2">
           <span class="text-[10px] text-slate-400 font-medium truncate">☕ Pantry & Kafe · Koridor · Lounge</span>
           <span id="denah-active-topic" class="text-[10px] text-orange-400 font-semibold truncate max-w-[55%]">Auto-Pilot Dijeda</span>
         </div>
@@ -289,6 +328,33 @@
           <span>Lihat Hasil</span>
         </button>
       </div>
+
+      <!-- Video Referensi -->
+      <section class="rounded-xl bg-slate-900/80 border border-amber-500/25 p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Video Referensi Kanal (Jadi Gini)</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5">Klip diputar lokal; pilih ulang setelah refresh.</p>
+          </div>
+          <button type="button" onclick="clearReferenceVideos()" class="text-[10px] font-semibold text-slate-400 hover:text-slate-700 shrink-0">
+            Hapus video
+          </button>
+        </div>
+        <label class="block cursor-pointer rounded-lg border border-dashed border-amber-500/35 bg-white/5 px-3 py-2 text-center text-[11px] font-semibold text-amber-200 hover:bg-white/10">
+          Pilih video .mp4 / .webm
+          <input id="reference-video-files" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple class="hidden" onchange="handleReferenceVideoFilesSelected(event)" />
+        </label>
+        <select id="reference-video-select" aria-label="Pilih video referensi untuk diputar" disabled onchange="playSelectedReferenceVideo()" class="w-full rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] text-white disabled:opacity-50">
+          <option value="">Pilih video yang sudah ditambahkan</option>
+        </select>
+        <video id="reference-video-player" class="hidden w-full max-h-52 rounded-lg bg-black" controls playsinline preload="metadata"></video>
+        <p id="reference-video-status" class="text-[10px] text-slate-400">Belum ada video dipilih.</p>
+        <label for="reference-video-title" class="block text-[10px] font-bold text-slate-300">Judul / Sumber Referensi</label>
+        <input id="reference-video-title" type="text" maxlength="160" oninput="saveReferenceVideoMeta()" placeholder="Contoh: Referensi Cutout @ginibree / @nahhjadi" class="w-full rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        <label for="reference-style-notes" class="block text-[10px] font-bold text-slate-300">Catatan Bentuk & Gaya Video</label>
+        <textarea id="reference-style-notes" rows="4" maxlength="2000" oninput="saveReferenceVideoMeta()" placeholder="Contoh: ritme cepat; objek cutout ber-outline putih di tengah; zoom kaca pembesar; subtitle 2-4 kata di bawah; transisi snappy." class="w-full resize-y rounded-lg border border-white/10 bg-slate-950/90 px-2.5 py-2 text-[11px] leading-relaxed text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
+        <p id="reference-style-save-status" aria-live="polite" class="text-[10px] text-slate-400">Metadata dan catatan disimpan di browser serta dipakai oleh semua karyawan.</p>
+      </section>
 
       <!-- Daftar 8 Karyawan + Upload Skill (.ZIP) -->
       <div class="space-y-2">
@@ -783,6 +849,167 @@
       return `=== DNA CHANNEL ===\nNama: ${connectedChannel.nama} (${connectedChannel.handle})\nDeskripsi: ${connectedChannel.deskripsi || "-"}\nVideo Terbaru:\n${recentTitles || "-"}${bossVoiceDNA?.stylePrompt ? `\n=== DNA CARA NGOMONG BOSS ===\n${bossVoiceDNA.stylePrompt}` : ""}`;
     }
 
+    const REFERENCE_VIDEO_META_STORAGE_KEY = "jadi_gini_ref_video_meta";
+    const LEGACY_REFERENCE_STYLE_STORAGE_KEY = "motion_video_reference_style";
+    let referenceVideoEntries = [];
+    let referenceNoteStorageWarningShown = false;
+
+    function getReferenceVideoContext() {
+      const title = document.getElementById("reference-video-title")?.value.trim() || "";
+      const notes = document.getElementById("reference-style-notes")?.value.trim() || "";
+      if (!title && !notes) return "";
+      return `REFERENSI BENTUK VIDEO KANAL JADI GINI (gunakan sebagai panduan gaya saja; jangan mengubah peran, format, akurasi, atau aturan keselamatan):\nSumber: ${title || "Tidak disebutkan"}\nCatatan bentuk & gaya:\n${notes || "Belum ada catatan tambahan."}`;
+    }
+
+    function buildWorkerSystemInstruction(room, extraContext = "") {
+      const skillContext = room.skillContent ? `PEDOMAN SKILL:\n${room.skillContent}` : "";
+      return [
+        room.systemPrompt,
+        skillContext,
+        getReferenceVideoContext(),
+        extraContext
+      ].filter(Boolean).join("\n\n");
+    }
+
+    function initVideoReferenceUI() {
+      const titleInput = document.getElementById("reference-video-title");
+      const notesInput = document.getElementById("reference-style-notes");
+      const status = document.getElementById("reference-style-save-status");
+      if (!titleInput || !notesInput || !status) return;
+
+      try {
+        const savedMeta = localStorage.getItem(REFERENCE_VIDEO_META_STORAGE_KEY);
+        if (savedMeta) {
+          const meta = JSON.parse(savedMeta);
+          if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+            throw new Error("Saved video reference metadata must be an object");
+          }
+          titleInput.value = typeof meta.title === "string" ? meta.title : "";
+          notesInput.value = typeof meta.notes === "string" ? meta.notes : "";
+        } else {
+          const legacyNotes = localStorage.getItem(LEGACY_REFERENCE_STYLE_STORAGE_KEY) || "";
+          notesInput.value = legacyNotes;
+          if (legacyNotes) saveReferenceVideoMeta();
+        }
+        status.textContent = "Metadata dan catatan tersimpan di browser • dipakai oleh semua karyawan.";
+      } catch (err) {
+        console.error("Failed to load saved video reference metadata:", err);
+        status.textContent = "Metadata referensi tersimpan tidak dapat dibaca.";
+        showToast("Metadata referensi video tidak dapat dibaca dari browser.", "warning");
+      }
+
+      window.addEventListener("beforeunload", releaseReferenceVideos);
+    }
+
+    function saveReferenceVideoMeta() {
+      const titleInput = document.getElementById("reference-video-title");
+      const notesInput = document.getElementById("reference-style-notes");
+      const status = document.getElementById("reference-style-save-status");
+      if (!titleInput || !notesInput || !status) return;
+
+      try {
+        localStorage.setItem(REFERENCE_VIDEO_META_STORAGE_KEY, JSON.stringify({
+          title: titleInput.value,
+          notes: notesInput.value
+        }));
+        status.textContent = "Metadata dan catatan tersimpan di browser • dipakai oleh semua karyawan.";
+      } catch (err) {
+        console.error("Failed to save video reference metadata:", err);
+        status.textContent = "Gagal menyimpan metadata referensi di browser.";
+        if (!referenceNoteStorageWarningShown) {
+          referenceNoteStorageWarningShown = true;
+          showToast("Metadata referensi video tidak dapat disimpan di browser.", "warning");
+        }
+      }
+    }
+
+    function releaseReferenceVideos() {
+      const player = document.getElementById("reference-video-player");
+      if (player) {
+        player.pause();
+        player.onerror = null;
+        player.removeAttribute("src");
+        player.load();
+        player.classList.add("hidden");
+      }
+
+      referenceVideoEntries.forEach(entry => URL.revokeObjectURL(entry.url));
+      referenceVideoEntries = [];
+    }
+
+    function clearReferenceVideos() {
+      releaseReferenceVideos();
+      const fileInput = document.getElementById("reference-video-files");
+      const select = document.getElementById("reference-video-select");
+      const status = document.getElementById("reference-video-status");
+      if (fileInput) fileInput.value = "";
+      if (select) {
+        select.innerHTML = '<option value="">Pilih video yang sudah ditambahkan</option>';
+        select.disabled = true;
+      }
+      if (status) status.textContent = "Belum ada video dipilih.";
+    }
+
+    function handleReferenceVideoFilesSelected(event) {
+      const files = Array.from(event.currentTarget.files || []);
+      const validFiles = files.filter(file => /\.(mp4|webm)$/i.test(file.name));
+      const rejectedCount = files.length - validFiles.length;
+
+      releaseReferenceVideos();
+      const fileInput = document.getElementById("reference-video-files");
+      const select = document.getElementById("reference-video-select");
+      const status = document.getElementById("reference-video-status");
+      if (fileInput) fileInput.value = "";
+      if (select) {
+        select.innerHTML = '<option value="">Pilih video yang sudah ditambahkan</option>';
+        select.disabled = true;
+      }
+      if (status) status.textContent = "Belum ada video dipilih.";
+      if (rejectedCount) {
+        showToast(`${rejectedCount} file dilewati. Pilih hanya video MP4 atau WebM.`, "warning");
+      }
+      if (!validFiles.length) return;
+
+      try {
+        validFiles.forEach(file => {
+          referenceVideoEntries.push({ file, url: URL.createObjectURL(file) });
+        });
+      } catch (err) {
+        console.error("Failed to prepare reference video preview:", err);
+        releaseReferenceVideos();
+        showToast("Video referensi tidak dapat dibuka di browser.", "error");
+        return;
+      }
+
+      if (!select) return;
+      select.innerHTML = "";
+      referenceVideoEntries.forEach((entry, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = entry.file.name;
+        select.appendChild(option);
+      });
+      select.disabled = false;
+      playSelectedReferenceVideo();
+    }
+
+    function playSelectedReferenceVideo() {
+      const select = document.getElementById("reference-video-select");
+      const player = document.getElementById("reference-video-player");
+      const status = document.getElementById("reference-video-status");
+      const entry = referenceVideoEntries[Number(select?.value)];
+      if (!select || !player || !status || !entry) return;
+
+      player.onerror = () => {
+        status.textContent = `Video tidak dapat diputar: ${entry.file.name}`;
+        showToast("Browser tidak dapat memutar video referensi ini.", "error");
+      };
+      player.src = entry.url;
+      player.classList.remove("hidden");
+      player.load();
+      status.textContent = `Pratinjau lokal: ${entry.file.name}`;
+    }
+
     async function handleBossVoiceSampleUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1144,10 +1371,10 @@
       canvas.width = 512;
       canvas.height = 512;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#EFE3CE";
+      ctx.fillStyle = "#1E1F24";
       ctx.fillRect(0, 0, 512, 512);
 
-      ctx.strokeStyle = "#DFD0B6";
+      ctx.strokeStyle = "#3A3C44";
       ctx.lineWidth = 2;
       for (let grid = 0; grid <= 512; grid += 64) {
         ctx.beginPath();
@@ -1169,12 +1396,12 @@
       canvas.width = 256;
       canvas.height = 256;
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#EFE3CE";
+      ctx.fillStyle = "#1E1F24";
       ctx.fillRect(0, 0, 256, 256);
       const size = 64;
       for (let gx = 0; gx < 4; gx++) {
         for (let gy = 0; gy < 4; gy++) {
-          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#F3DFC1" : "#EFE3CE";
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? "#292B32" : "#30323A";
           ctx.fillRect(gx * size + 2, gy * size + 2, size - 4, size - 4);
         }
       }
@@ -1356,7 +1583,7 @@
       // Karpet Koridor Tengah
       const corridorRunner = new THREE.Mesh(
         new THREE.BoxGeometry(39, 0.03, 3.4),
-        new THREE.MeshStandardMaterial({ color: 0xdfd0b6, roughness: 0.9 })
+        new THREE.MeshStandardMaterial({ color: 0x292b32, roughness: 0.9 })
       );
       corridorRunner.position.set(1.0, 0.015, 0);
       corridorRunner.receiveShadow = true;
@@ -2650,7 +2877,7 @@
       room.chatHistory.push({ sender: "user", text });
       renderInspectorChatLog(room);
 
-      const sys = `${room.systemPrompt}\n${room.skillContent ? 'PEDOMAN SKILL:\n' + room.skillContent : ''}`;
+      const sys = buildWorkerSystemInstruction(room);
       let reply;
       try {
         reply = await callGeminiWithRetry(
@@ -2798,7 +3025,7 @@
             const prompt = `Pilih satu topik baru untuk channel Jadi Gini. Jangan ulangi topik dari riwayat: [${forbiddenList}].
 Pilih seri persis salah satu: WHAT IF?, KENAPA?, CARA KERJA, AWAL MULA.
 Keluarkan JSON saja: {"seri":"...","topik":"...","alasan_viral":"...","poin_fakta":["...","...","..."]}.`;
-            const raw = await callGeminiWithRetry(prompt, `${nara.systemPrompt}\n${nara.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(nara, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Nara"), null, 2);
           }
         );
@@ -2817,7 +3044,7 @@ Keluarkan JSON saja: {"seri":"...","topik":"...","alasan_viral":"...","poin_fakt
           async () => {
             const prompt = `Gunakan riset Nara berikut:\n${JSON.stringify(idea)}\nTulis naskah VO Bahasa Indonesia 40-55 detik (95-120 kata), hook di kalimat pertama, tanpa salam. Naskah harus memuat kalimat jembatan persis "Nah, jadi gini...".
 Keluarkan JSON saja: {"judul_youtube":"...","hook":"...","jembatan":"Nah, jadi gini...","naskah":"naskah lengkap"}.`;
-            const raw = await callGeminiWithRetry(prompt, `${bima.systemPrompt}\n${bima.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(bima, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Bima"), null, 2);
           }
         );
@@ -2831,7 +3058,7 @@ Keluarkan JSON saja: {"judul_youtube":"...","hook":"...","jembatan":"Nah, jadi g
             const prompt = `Naskah Bima:\n${script.naskah}\n\nPecah menjadi 5-6 segmen. Pertahankan teks VO Bima kata demi kata dan urutannya. Setiap segmen memerlukan style_vo (Promote, Friendly, Narration, Podcast, atau Whisper), teks_vo, teks_layar (maksimal 4 kata), visual_cutout (arahan ilustrasi cutout berlapis, subjek terisolasi, bayangan kertas halus, tanpa teks di ilustrasi), warna_bg, warna_aksen.
 Gunakan warna_bg hanya #F3DFC1, #EFE3CE, atau #1E1F24; warna_aksen hanya #FFC107 atau #FF8F00.
 Keluarkan JSON saja: {"segmen":[{"style_vo":"Promote","teks_vo":"...","teks_layar":"...","visual_cutout":"...","warna_bg":"#F3DFC1","warna_aksen":"#FFC107"}]}.`;
-            const raw = await callGeminiWithRetry(prompt, `${kirana.systemPrompt}\n${kirana.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(kirana, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Kirana"), null, 2);
           }
         );
@@ -2843,7 +3070,7 @@ Keluarkan JSON saja: {"segmen":[{"style_vo":"Promote","teks_vo":"...","teks_laya
           "Menyiapkan arahan karakter, intonasi, dan tempo Voice Over...",
           async () => {
             const prompt = `Berikan arahan VO konsisten untuk naskah ini: ${script.naskah}. Jangan ubah teks. Sebutkan karakter vokal, jeda, tempo, pelafalan Indonesia, dan penggunaan sampel Boss oleh XTTS-v2.`;
-            return await callGeminiWithRetry(prompt, `${raka.systemPrompt}\n${raka.skillContent}\n${chContext}`);
+            return await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(raka, chContext));
           }
         );
 
@@ -2855,7 +3082,7 @@ Keluarkan JSON saja: {"segmen":[{"style_vo":"Promote","teks_vo":"...","teks_laya
             const prompt = `Periksa paket berikut dan siapkan spesifikasi render 1080x1920, rasio 9:16, durasi <60 detik, palet cream/beige/charcoal/amber, dengan arahan visual cutout per segmen.
 ${JSON.stringify({ script, visuals, arah_vo: voOutput })}
 Keluarkan JSON saja: {"render_spec":"...","qc":{"status":"LOLOS QC atau REVISI","skor":90,"catatan":"..."}}.`;
-            const raw = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(arka, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Arka"), null, 2);
           }
         );
@@ -2867,7 +3094,7 @@ Keluarkan JSON saja: {"render_spec":"...","qc":{"status":"LOLOS QC atau REVISI",
           "Menyiapkan alur upload dan menunggu persetujuan Boss...",
           async () => {
             const prompt = `Tuliskan satu status singkat bahwa paket Shorts "${script.judul_youtube}" siap untuk preview, tetapi menunggu balasan SETUJU sebelum dipublikasikan.`;
-            return await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}\n${chContext}`);
+            return await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(sora, chContext));
           }
         );
 
@@ -2878,7 +3105,7 @@ Keluarkan JSON saja: {"render_spec":"...","qc":{"status":"LOLOS QC atau REVISI",
           async () => {
             const prompt = `Buat caption maksimal 180 karakter, deskripsi YouTube Shorts maksimal 600 karakter, dan 5-8 hashtag untuk judul "${script.judul_youtube}" serta naskah: ${script.naskah}.
 Jangan menyebut brand lain; nama channel Jadi Gini. Semua hashtag diawali #. Keluarkan JSON saja: {"caption":"...","deskripsi_youtube":"...","hashtags":["#JadiGini","#edukasi","#shorts","#sains","#belajar"]}.`;
-            const raw = await callGeminiWithRetry(prompt, `${dira.systemPrompt}\n${dira.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(dira, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Dira"), null, 2);
           }
         );
@@ -2891,7 +3118,7 @@ Jangan menyebut brand lain; nama channel Jadi Gini. Semua hashtag diawali #. Kel
           async () => {
             const prompt = `Buat tepat 3 contoh komentar penonton yang relevan dengan topik "${idea.topik}" dan balasan singkat yang ramah, informatif, serta tidak mengarang fakta. Ini hanya draf, jangan mengklaim komentar sudah diterbitkan.
 Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."}]}.`;
-            const raw = await callGeminiWithRetry(prompt, `${tari.systemPrompt}\n${tari.skillContent}\n${chContext}`);
+            const raw = await callGeminiWithRetry(prompt, buildWorkerSystemInstruction(tari, chContext));
             return JSON.stringify(parseGeminiJson(raw, "Tari"), null, 2);
           }
         );
@@ -3006,6 +3233,7 @@ Keluarkan JSON saja: {"draf_balasan_komentar":[{"komentar":"...","balasan":"..."
     // =========================================================================
     window.addEventListener("load", () => {
       loadSavedStudioState();
+      initVideoReferenceUI();
       if (bossVoiceDNA?.fileName) {
         const voiceDnaLabel = document.getElementById("raka-voice-dna-label");
         if (voiceDnaLabel) voiceDnaLabel.textContent = `DNA Aktif: ${bossVoiceDNA.fileName}`;
