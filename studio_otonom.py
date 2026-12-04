@@ -3,6 +3,7 @@ import re
 import sys
 import json
 import time
+import wave
 import asyncio
 import textwrap
 import subprocess
@@ -24,8 +25,8 @@ TELEGRAM_GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
 BOTS = {
     "nara": os.environ.get("BOT_NARA", ""),     # Produser & Koordinator
     "bima": os.environ.get("BOT_BIMA", ""),     # Riset & Penulis Naskah
-    "kirana": os.environ.get("BOT_KIRANA", ""), # Voice Over & Audio
-    "raka": os.environ.get("BOT_RAKA", ""),     # Desainer & Motion Graphic
+    "kirana": os.environ.get("BOT_KIRANA", ""), # Desainer & Referensi Visual
+    "raka": os.environ.get("BOT_RAKA", ""),     # Voice Over & Intonasi Audio
     "arka": os.environ.get("BOT_ARKA", ""),     # Quality Control & Revisi
     "sora": os.environ.get("BOT_SORA", ""),     # Manajer Upload YouTube
 }
@@ -139,7 +140,6 @@ def sinkron_channel_youtube():
         branding = ch.get("brandingSettings", {}).get("channel", {})
         uploads_id = ch.get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
 
-        # Ambil 15 video terbaru agar karyawan paham gaya konten channel
         video_terbaru = []
         if uploads_id:
             pl_res = youtube.playlistItems().list(
@@ -198,7 +198,7 @@ def bangun_konteks_channel(data_channel):
 
 
 # ==========================================
-# 2. RAKA VOICE & SPEAKING-STYLE CLONING
+# 2. RAKA VOICE & SPEAKING-STYLE CLONING + INTONASI
 # ==========================================
 def cari_file_sampel_suara():
     for nama in VOICE_SAMPLE_CANDIDATES:
@@ -208,7 +208,6 @@ def cari_file_sampel_suara():
 
 
 def analisis_gaya_bicara_bos():
-    """Mendengarkan file suara_bos.mp3/wav pakai Gemini Audio agar Bima & Raka meniru cara ngomong Boss."""
     sample_path = cari_file_sampel_suara()
     dna_lama = {}
     if os.path.exists(VOICE_DNA_FILE):
@@ -278,10 +277,28 @@ def normalisasi_teks_vo(teks: str) -> str:
     return hasil.strip()
 
 
-async def generate_tts_cloned(teks, output_mp3, voice_dna=None):
-    teks_bersih = normalisasi_teks_vo(teks)
+def simpan_pcm_ke_wav(pcm_bytes, wav_path, rate=24000):
+    with wave.open(wav_path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(pcm_bytes)
 
-    # Opsi 1: Jika user memasang ElevenLabs Voice Clone ID
+
+async def generate_tts_cloned(teks, output_mp3, voice_dna=None, style_segmen="Friendly"):
+    teks_bersih = normalisasi_teks_vo(teks)
+    gaya_bos = (voice_dna or {}).get("gaya_penulisan_vo", "Santai, ekspresif, seperti ngobrol dengan teman")
+
+    preset_style = {
+        "Whisper": "Whisper quietly, mysterious and suspenseful tone",
+        "Friendly": "Warm, friendly, natural Indonesian conversational delivery with micro-pauses",
+        "Narration": "Commanding, rich vocal modulation, dramatic pauses",
+        "Promote": "High energy, enthusiastic, fast-paced hook with punchy emphasis",
+        "Podcast": "Calm, measured, storytelling podcast delivery",
+    }
+    instruksi_style = preset_style.get(style_segmen, style_segmen)
+
+    # 1. Opsi ElevenLabs Voice Clone jika API Key dipasang
     if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
         try:
             url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
@@ -300,27 +317,64 @@ async def generate_tts_cloned(teks, output_mp3, voice_dna=None):
                     f.write(resp.content)
                 return
         except Exception as e:
-            print(f"[INFO ElevenLabs fallback ke Edge-TTS]: {e}")
+            print(f"[INFO ElevenLabs fallback]: {e}")
 
-    # Opsi 2: Edge-TTS yang sudah dikalibrasi dengan Voice DNA & EQ FFmpeg
+    # 2. Gemini Native TTS (bisa atur style & intonasi sesuai alur segmen!)
+    if GEMINI_API_KEY:
+        try:
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            prompt_tts = (
+                f"Bacakan teks Bahasa Indonesia berikut dengan gaya [{instruksi_style}] "
+                f"dan karakter bicara [{gaya_bos}]. Jangan baca instruksinya, langsung bacakan teksnya saja:\n\n{teks_bersih}"
+            )
+            res = client.models.generate_content(
+                model="gemini-2.5-flash-preview-tts",
+                contents=prompt_tts,
+                config={
+                    "response_modalities": ["AUDIO"],
+                    "speech_config": {
+                        "voice_config": {
+                            "prebuilt_voice_config": {"voice_name": "Puck"}
+                        }
+                    },
+                },
+            )
+            part = res.candidates[0].content.parts[0]
+            if getattr(part, "inline_data", None) and part.inline_data.data:
+                raw_wav = output_mp3.replace(".mp3", "_gemini.wav")
+                simpan_pcm_ke_wav(part.inline_data.data, raw_wav)
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", raw_wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", output_mp3],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True
+                )
+                if os.path.exists(raw_wav):
+                    os.remove(raw_wav)
+                return
+        except Exception as e:
+            print(f"[INFO Gemini TTS fallback ke Edge-TTS]: {e}")
+
+    # 3. Cadangan otomatis: Edge-TTS terkalibrasi + EQ FFmpeg
     rate = (voice_dna or {}).get("rate_persen", "+6%")
     pitch = (voice_dna or {}).get("pitch_hz", "+0Hz")
-    raw_mp3 = output_mp3.replace(".mp3", "_raw.mp3")
+    if style_segmen == "Promote":
+        rate, pitch = "+10%", "+2Hz"
+    elif style_segmen == "Whisper":
+        rate, pitch = "-2%", "-2Hz"
+    elif style_segmen == "Narration":
+        rate, pitch = "+2%", "-1Hz"
 
-    communicate = edge_tts.Communicate(
-        teks_bersih,
-        voice="id-ID-ArdiNeural",
-        rate=rate,
-        pitch=pitch,
-    )
+    raw_mp3 = output_mp3.replace(".mp3", "_raw.mp3")
+    communicate = edge_tts.Communicate(teks_bersih, voice="id-ID-ArdiNeural", rate=rate, pitch=pitch)
     await communicate.save(raw_mp3)
 
-    cmd = [
-        "ffmpeg", "-y", "-i", raw_mp3,
-        "-af", "highpass=f=85,equalizer=f=4800:width_type=h:width=1500:g=-3,loudnorm=I=-14:TP=-1.5:LRA=11",
-        output_mp3
-    ]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", raw_mp3,
+            "-af", "highpass=f=85,equalizer=f=4800:width_type=h:width=1500:g=-3,loudnorm=I=-14:TP=-1.5:LRA=11",
+            output_mp3,
+        ],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
+    )
     if os.path.exists(raw_mp3):
         os.remove(raw_mp3)
 
@@ -366,6 +420,13 @@ Buat 1 ide topik baru yang segar, unik, selaras dengan isi & gaya channel di ata
 """
 
     prompt += """
+Untuk setiap segmen, pilih `style_vo` yang paling pas dengan intonasi adegannya dari daftar ini:
+- "Promote" (untuk Hook 3 detik pertama yang enerjik)
+- "Friendly" (untuk penjelasan utama yang hangat & santai)
+- "Narration" (untuk fakta penting yang tegas & dramatis)
+- "Podcast" (untuk alur cerita tenang)
+- "Whisper" (untuk rahasia / plot twist mengejutkan)
+
 Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis seperti ini:
 {
   "seri": "KENAPA?",
@@ -374,6 +435,7 @@ Keluarkan HANYA format JSON valid tanpa markdown ```json dengan struktur persis 
   "deskripsi_youtube": "Deskripsi singkat sesuai gaya channel + hashtag edukasi",
   "segmen": [
     {
+      "style_vo": "Promote",
       "teks_vo": "Kalimat narasi lisan sesuai gaya ngomong Boss (natural, tanpa simbol aneh).",
       "teks_layar": "POIN UTAMA DI LAYAR (MAKS 6 KATA)",
       "warna_bg": "#111827",
@@ -456,7 +518,8 @@ def render_video_lengkap(draft, voice_dna=None, nama_channel="FaktaDunia"):
         img_path = f"temp_slide_{i}.png"
         temp_files.extend([mp3_path, img_path])
 
-        asyncio.run(generate_tts_cloned(seg["teks_vo"], mp3_path, voice_dna=voice_dna))
+        style_seg = seg.get("style_vo", "Friendly")
+        asyncio.run(generate_tts_cloned(seg["teks_vo"], mp3_path, voice_dna=voice_dna, style_segmen=style_seg))
         buat_slide_gambar(seg, i, total, img_path, nama_channel=nama_channel)
 
         audio_clip = AudioFileClip(mp3_path)
@@ -536,7 +599,7 @@ def mode_produksi(catatan_revisi=None):
 
     time.sleep(2)
     kirim_pesan("kirana", "🎨 *Kirana (Visual):* Siap, aku susun referensi adegan & tata letak visualnya.")
-    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku rekam narasi dengan intonasi & ritme gaya bicara Boss!")
+    kirim_pesan("raka", "🎙️ *Raka (VO):* Oke, aku rekam narasi dengan variasi intonasi dinamis & gaya bicara Boss!")
 
     render_video_lengkap(draft, voice_dna=voice_dna, nama_channel=nama_ch)
 
