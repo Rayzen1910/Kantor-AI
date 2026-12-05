@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:48:31+07:00",
+  "updated_at": "2026-12-05T09:48:47+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "REFERENSI VISUAL"
+    "tahap": "VOICE OVER"
   },
   "agen": {
     "Nara": {
@@ -18,9 +18,9 @@
       "output_terakhir": "Jari keriput pas berenang: Bukan karena masuk air! Banyak yang ngira kulit kita nyerep air kayak spons sampai kembung, tapi itu mitos. Ternyata, ini adalah perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalau saraf seseorang rusak, jarinya nggak bakal bisa keriput biarpun berendam seharian. Nah, jadi gini... Kerutan ini sebenarnya mirip banget sama alur pada ban mobil off-road. Fungsinya biar tangan kita punya cengkeraman atau grip maksimal saat memegang benda basah di dalam air. Ini "
     },
     "Kirana": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menyusun storyboard dan referensi visual",
-      "output_terakhir": ""
+      "output_terakhir": "{\n  \"scene\": [\n    {\n      \"nomor\": 1,\n      \"durasi_detik\": 9,\n      \"visual\": \"Animasi zoom-in jari yang mulai mengerut di dalam air, disusul munculnya ikon spons yang diberi tanda silang besar (X).\",\n      \"teks_layar\": \"BUKAN KARENA AIR!\",\n      \"warna_latar\": \"#1E1F24\",\n      \"warna_aksen\": \"#FFC107\",\n      \"transisi\": \"Cut\"\n    },\n    {\n      \"nomor\": 2,\n      \"durasi_detik\": 11,\n      \"visual\": \"Motion graphic aliran listrik dari ikon otak menyusuri jalur saraf hingga ke ujung jari yang l"
     },
     "Raka": {
       "status": "IDLE",
@@ -92,6 +92,11 @@
       "waktu": "2026-12-05T09:48:31+07:00",
       "agen": "Kirana",
       "pesan": "Kirana: Menyusun storyboard dan referensi visual"
+    },
+    {
+      "waktu": "2026-12-05T09:48:47+07:00",
+      "agen": "Kirana",
+      "pesan": "Kirana menyelesaikan 5 scene storyboard."
     }
   ]
 }
