@@ -740,9 +740,18 @@
     }
 
     async function fetchJson(fileName) {
-      const response = await fetch(`${REPOSITORY_RAW}${fileName}?v=${Date.now()}`, {
+      if (fileName === FILES.skills && githubToken) {
+        const remote = await githubContentsRequest(fileName);
+        if (!remote || !remote.content) return null;
+        const decoded = decodeUtf8Base64(remote.content);
+        return JSON.parse(decoded);
+      }
+      const response = await fetch(`${REPOSITORY_RAW}${fileName}?t=${Date.now()}`, {
         cache: "no-store",
-        headers: { Accept: "application/json" }
+        headers: {
+          Accept: "application/json",
+          "Cache-Control": "no-cache"
+        }
       });
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`${fileName}: HTTP ${response.status}`);
@@ -780,8 +789,11 @@
 
     async function githubContentsRequest(filePath, options = {}) {
       if (!githubToken) throw new Error("Masukkan GitHub PAT untuk mengelola skill.");
-      const response = await fetch(githubContentsUrl(filePath), {
-        method: options.method || "GET",
+      const method = options.method || "GET";
+      const url = method === "GET" ? `${githubContentsUrl(filePath)}?ref=main&t=${Date.now()}` : githubContentsUrl(filePath);
+      const response = await fetch(url, {
+        method,
+        cache: "no-store",
         headers: {
           Authorization: `Bearer ${githubToken}`,
           Accept: "application/vnd.github+json",
@@ -790,13 +802,22 @@
         },
         ...(options.body ? { body: JSON.stringify(options.body) } : {})
       });
-      if (response.status === 404 && (options.method || "GET") === "GET") return null;
+      if (response.status === 404 && method === "GET") return null;
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
         const detail = payload.message ? `: ${payload.message}` : "";
         throw new Error(`GitHub Contents API HTTP ${response.status}${detail}`);
       }
       return payload;
+    }
+
+    function decodeUtf8Base64(base64Text) {
+      const binary = atob(String(base64Text || "").replace(/\s+/g, ""));
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return new TextDecoder("utf-8").decode(bytes);
     }
 
     function utf8Base64(value) {
@@ -1081,6 +1102,24 @@
       }
     }
 
+    function mergeFetchedSkills(currentSkills, fetchedSkills, nowMs = Date.now()) {
+      if (nowMs - lastSkillWriteAt < 360000 && currentSkills && typeof currentSkills === "object") {
+        const merged = { ...currentSkills };
+        if (fetchedSkills && typeof fetchedSkills === "object") {
+          for (const [agentKey, remoteEntry] of Object.entries(fetchedSkills)) {
+            const localEntry = merged[agentKey];
+            const remoteTime = Date.parse(remoteEntry && remoteEntry.updated_at || "") || 0;
+            const localTime = Date.parse(localEntry && localEntry.updated_at || "") || 0;
+            if (!localEntry || remoteTime > localTime) {
+              merged[agentKey] = remoteEntry;
+            }
+          }
+        }
+        return merged;
+      }
+      return fetchedSkills;
+    }
+
     async function syncData() {
       const results = await Promise.all(Object.entries(FILES).map(async ([key, file]) => {
         try {
@@ -1091,7 +1130,12 @@
       }));
       const errors = [];
       for (const [key, value, error] of results) {
-        if (key === "skills" && Date.now() - lastSkillWriteAt < 90000 && state.skills) {
+        if (key === "skills") {
+          if (error) {
+            errors.push(error.message);
+            continue;
+          }
+          state.skills = mergeFetchedSkills(state.skills, value);
           continue;
         }
         state[key] = value;

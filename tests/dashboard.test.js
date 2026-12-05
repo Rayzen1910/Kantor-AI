@@ -126,4 +126,33 @@ test("skill UI displays feedback in detail tab and modal and supports .zip/.md",
   assert.match(dashboard, /function requireGithubToken\(\)/);
   assert.match(dashboard, /lastSkillWriteAt/);
   assert.match(dashboard, /endsWith\("\/skill\.md"\)/);
+  assert.match(dashboard, /ref=main&t=/);
+  assert.match(dashboard, /"Cache-Control": "no-cache"/);
+});
+
+test("stale polling response does not overwrite recently saved skill state", () => {
+  const fnMatch = dashboard.match(/function mergeFetchedSkills\([\s\S]*?\n    \}/);
+  assert.ok(fnMatch, "mergeFetchedSkills helper exists");
+  const context = { lastSkillWriteAt: 100000 };
+  vm.runInNewContext(fnMatch[0], context);
+
+  const localSkills = {
+    nara: { nama_skill: "Riset Pro", updated_at: "2026-12-05T12:00:00.000Z" }
+  };
+  const staleRemote = {
+    nara: { nama_skill: "Default", updated_at: "2026-12-05T11:00:00.000Z" },
+    bima: { nama_skill: "Script Pro", updated_at: "2026-12-05T11:30:00.000Z" }
+  };
+
+  // Within 6-minute CDN cache window: stale nara must NOT overwrite localSkills.nara
+  const merged = context.mergeFetchedSkills(localSkills, staleRemote, 100000 + 30000);
+  assert.equal(merged.nara.nama_skill, "Riset Pro");
+  assert.equal(merged.bima.nama_skill, "Script Pro");
+
+  // Newer remote timestamp DOES update nara
+  const newerRemote = {
+    nara: { nama_skill: "Riset V2", updated_at: "2026-12-05T12:05:00.000Z" }
+  };
+  const updated = context.mergeFetchedSkills(localSkills, newerRemote, 100000 + 30000);
+  assert.equal(updated.nara.nama_skill, "Riset V2");
 });
