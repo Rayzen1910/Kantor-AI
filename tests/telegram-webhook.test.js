@@ -468,6 +468,24 @@ test("4-bot group relay (/gas), direct reply to Bima, gas_render callback, and u
     assert.equal(dispatchedEvents[0].event_type, "buat_video");
     assert.equal(dispatchedEvents[0].client_payload.topik, "Kenapa jari keriput pas berenang");
     assert.equal(telegramMessages[5].botToken, "tok-raka");
+
+    // 5. Fallback to BOT_NARA/BOT_BIMA/BOT_KIRANA/BOT_RAKA env var aliases
+    delete process.env.TELEGRAM_BOT_TOKEN_NARA;
+    delete process.env.TELEGRAM_BOT_TOKEN_BIMA;
+    delete process.env.TELEGRAM_BOT_TOKEN_KIRANA;
+    delete process.env.TELEGRAM_BOT_TOKEN_RAKA;
+    process.env.BOT_NARA = "secret-nara";
+    process.env.BOT_BIMA = "secret-bima";
+    process.env.BOT_KIRANA = "secret-kirana";
+    process.env.BOT_RAKA = "secret-raka";
+    await sendPayload({
+      update_id: 83,
+      message: { ...baseMessage, text: "/gas Cek token alias" }
+    });
+    assert.deepEqual(
+      telegramMessages.slice(-4).map((m) => m.botToken),
+      ["secret-nara", "secret-bima", "secret-kirana", "secret-raka"]
+    );
   } finally {
     process.env = originalEnv;
     delete global.fetch;

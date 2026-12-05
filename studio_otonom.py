@@ -11,13 +11,17 @@ import requests
 
 # ================= KONFIGURASI =================
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_BOT_TOKEN = (
+    os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    or os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip()
+    or os.getenv("BOT_NARA", "").strip()
+)
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 AGENT_BOT_TOKENS = {
-    "nara": os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip() or TELEGRAM_BOT_TOKEN,
-    "bima": os.getenv("TELEGRAM_BOT_TOKEN_BIMA", "").strip() or TELEGRAM_BOT_TOKEN,
-    "kirana": os.getenv("TELEGRAM_BOT_TOKEN_KIRANA", "").strip() or TELEGRAM_BOT_TOKEN,
-    "raka": os.getenv("TELEGRAM_BOT_TOKEN_RAKA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "nara": os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip() or os.getenv("BOT_NARA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "bima": os.getenv("TELEGRAM_BOT_TOKEN_BIMA", "").strip() or os.getenv("BOT_BIMA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "kirana": os.getenv("TELEGRAM_BOT_TOKEN_KIRANA", "").strip() or os.getenv("BOT_KIRANA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "raka": os.getenv("TELEGRAM_BOT_TOKEN_RAKA", "").strip() or os.getenv("BOT_RAKA", "").strip() or TELEGRAM_BOT_TOKEN,
 }
 
 TEXT_MODEL = "gemini-3-flash-preview"

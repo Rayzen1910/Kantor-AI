@@ -31,7 +31,7 @@ jobs:
       - name: Analyze Telegram Reference Video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_NARA || secrets.BOT_NARA }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
           REFERENCE_FILE_ID: ${{ github.event.client_payload.file_id }}
           REFERENCE_MEDIA_TYPE: ${{ github.event.client_payload.media_type }}

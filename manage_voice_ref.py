@@ -229,7 +229,14 @@ def analyze_voice_sample(audio_path, api_key):
 
 
 def save_voice_reference(file_id, api_key="", bot_token="", chat_id=""):
-    bot_token = bot_token or required_env("TELEGRAM_BOT_TOKEN")
+    bot_token = (
+        bot_token
+        or os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+        or os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip()
+        or os.getenv("BOT_NARA", "").strip()
+    )
+    if not bot_token:
+        raise RuntimeError("Environment variable TELEGRAM_BOT_TOKEN / BOT_NARA wajib diatur.")
     chat_id = chat_id or required_env("TELEGRAM_CHAT_ID")
     api_key = api_key or os.getenv("GEMINI_API_KEY", "").strip()
 

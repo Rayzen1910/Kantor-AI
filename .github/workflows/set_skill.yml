@@ -56,7 +56,7 @@ jobs:
       - name: Validate and Install Skill
         id: skill
         env:
-          BOT_NARA: ${{ secrets.BOT_NARA }}
+          BOT_NARA: ${{ secrets.TELEGRAM_BOT_TOKEN_NARA || secrets.BOT_NARA }}
           SKILL_AGENT: ${{ github.event.client_payload.agent_name || inputs.agent_name }}
           SKILL_FILE_ID: ${{ github.event.client_payload.file_id || inputs.file_id }}
           SKILL_FILE_NAME: ${{ github.event.client_payload.file_name || inputs.file_name || 'custom-skill.zip' }}
@@ -79,7 +79,7 @@ jobs:
 
       - name: Confirm Installation in Telegram
         env:
-          BOT_NARA: ${{ secrets.BOT_NARA }}
+          BOT_NARA: ${{ secrets.TELEGRAM_BOT_TOKEN_NARA || secrets.BOT_NARA }}
           TELEGRAM_CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_GROUP_ID }}
           SKILL_AGENT: ${{ github.event.client_payload.agent_name || inputs.agent_name }}
           SKILL_FILES_JSON: ${{ steps.skill.outputs.files_json }}

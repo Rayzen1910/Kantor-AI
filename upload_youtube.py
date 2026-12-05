@@ -541,14 +541,19 @@ def send_telegram_message(token, chat_id, text):
 
 
 def main():
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    bot_token = (
+        os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+        or os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip()
+        or os.getenv("BOT_NARA", "").strip()
+    )
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     file_path = None
     downloaded_file = False
     pending = {"status": "IDLE"}
     approval_mode = os.getenv("UPLOAD_APPROVAL", "").strip().lower() == "true"
     try:
-        bot_token = required_env("TELEGRAM_BOT_TOKEN")
+        if not bot_token:
+            raise RuntimeError("Environment variable TELEGRAM_BOT_TOKEN / BOT_NARA wajib diatur.")
         chat_id = required_env("TELEGRAM_CHAT_ID")
         local_file = os.getenv("UPLOAD_LOCAL_FILE", "").strip()
         file_id = os.getenv("UPLOAD_FILE_ID", "").strip()

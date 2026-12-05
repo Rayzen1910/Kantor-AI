@@ -187,7 +187,13 @@ def download_telegram_reference_image(file_id, bot_token, target_dir=VISUAL_REF_
 
 def analyze_reference(file_id, media_type="video"):
     api_key = required_env("GEMINI_API_KEY")
-    bot_token = required_env("TELEGRAM_BOT_TOKEN")
+    bot_token = (
+        os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+        or os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip()
+        or os.getenv("BOT_NARA", "").strip()
+    )
+    if not bot_token:
+        raise RuntimeError("Environment variable TELEGRAM_BOT_TOKEN / BOT_NARA wajib diatur.")
     chat_id = required_env("TELEGRAM_CHAT_ID")
     client = genai.Client(api_key=api_key)
     uploaded = None

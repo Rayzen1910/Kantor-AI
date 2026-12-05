@@ -75,12 +75,12 @@ async function sendTelegramChatAction(token, chatId, action) {
 }
 
 function resolveAgentTokens(env) {
-  const nara = env.TELEGRAM_BOT_TOKEN_NARA || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN || "";
+  const nara = env.TELEGRAM_BOT_TOKEN_NARA || env.BOT_NARA || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN || "";
   return {
     nara,
-    bima: env.TELEGRAM_BOT_TOKEN_BIMA || nara,
-    kirana: env.TELEGRAM_BOT_TOKEN_KIRANA || nara,
-    raka: env.TELEGRAM_BOT_TOKEN_RAKA || nara
+    bima: env.TELEGRAM_BOT_TOKEN_BIMA || env.BOT_BIMA || nara,
+    kirana: env.TELEGRAM_BOT_TOKEN_KIRANA || env.BOT_KIRANA || nara,
+    raka: env.TELEGRAM_BOT_TOKEN_RAKA || env.BOT_RAKA || nara
   };
 }
 
@@ -510,7 +510,11 @@ module.exports = async function handler(req, res) {
   }
 
   const rawEnv = process.env;
-  const primaryToken = rawEnv.TELEGRAM_BOT_TOKEN_NARA || rawEnv.TELEGRAM_BOT_TOKEN || rawEnv.BOT_TOKEN || "";
+  const primaryToken = rawEnv.TELEGRAM_BOT_TOKEN_NARA
+    || rawEnv.BOT_NARA
+    || rawEnv.TELEGRAM_BOT_TOKEN
+    || rawEnv.BOT_TOKEN
+    || "";
   const env = { ...rawEnv, BOT_TOKEN: primaryToken };
   const envWithPrimary = env;
   const required = [

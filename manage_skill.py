@@ -264,7 +264,11 @@ def main():
     parser = argparse.ArgumentParser(description="Memasang custom skill ZIP untuk agen.")
     parser.add_argument("--notify-only", action="store_true")
     arguments = parser.parse_args()
-    token = os.getenv("BOT_NARA", "").strip()
+    token = (
+        os.getenv("BOT_NARA", "").strip()
+        or os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip()
+        or os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    )
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if arguments.notify_only:
         agent = validate_agent_name(os.getenv("SKILL_AGENT", ""))
