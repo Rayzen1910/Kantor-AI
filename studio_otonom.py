@@ -1,13 +1,12 @@
-import asyncio
 import base64
 from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
 import sys
+import subprocess
 import time
 from uuid import uuid4
-import edge_tts
 import requests
 
 # ================= KONFIGURASI =================
@@ -16,12 +15,28 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 TEXT_MODEL = "gemini-3-flash-preview"
+FALLBACK_TEXT_MODEL = "gemini-2.5-flash"
 MAX_DAILY_VIDEOS = 2
 
 WIB = timezone(timedelta(hours=7))
+PRODUCTION_DIVISIONS = (
+    "Nara",
+    "Bima",
+    "Kirana",
+    "Raka",
+    "Arka",
+    "Dira",
+    "Tari",
+    "Sora",
+)
+YOUTUBE_PEAK_HOURS_WIB = (5, 9, 12, 17, 21)
 QUOTA_FILE = "kuota_harian.json"
 HISTORY_FILE = "riwayat_topik.json"
+PENDING_UPLOAD_FILE = "pending_upload.json"
 OUTPUT_DIR = "output"
+STYLE_FILE = "style_referensi.json"
+VIDEO_OUTPUT_FILE = os.path.join(OUTPUT_DIR, "video_final.mp4")
+MAX_VIDEO_FILE_BYTES = 15_000_000
 PALETTE = "Warm Cream #F3DFC1, Dark Charcoal #1E1F24, dan Amber #FFC107"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 GITHUB_REPOSITORY = os.getenv("GITHUB_REPOSITORY", "").strip()
@@ -64,6 +79,66 @@ def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False
             files={field_name: file},
             timeout=90,
         )
+
+
+def send_telegram_video(file_path: str, caption: str = "") -> None:
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"Video Telegram tidak ditemukan: {file_path}")
+    if os.path.getsize(file_path) >= MAX_VIDEO_FILE_BYTES:
+        raise ValueError("Ukuran video harus di bawah 15 MB sebelum dikirim.")
+    with open(file_path, "rb") as file:
+        telegram_call(
+            "sendVideo",
+            data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption[:1000]},
+            files={"video": file},
+            timeout=180,
+        )
+
+
+def render_production_video(topic, series, script, scenes) -> str:
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    manifest_path = os.path.join(OUTPUT_DIR, "render_manifest.json")
+    voice_path = os.path.join(OUTPUT_DIR, "raka_vo.mp3")
+    manifest = {
+        "topik": topic,
+        "seri": series,
+        "skrip_vo": script,
+        "scene": scenes,
+    }
+    save_json(manifest_path, manifest)
+    subprocess.run(
+        [
+            sys.executable,
+            "render_video.py",
+            "--manifest",
+            manifest_path,
+            "--style",
+            STYLE_FILE,
+            "--output",
+            VIDEO_OUTPUT_FILE,
+            "--voice-output",
+            voice_path,
+        ],
+        check=True,
+        timeout=1200,
+    )
+    if not os.path.isfile(VIDEO_OUTPUT_FILE) or os.path.getsize(VIDEO_OUTPUT_FILE) == 0:
+        raise RuntimeError("Renderer tidak menghasilkan output/video_final.mp4.")
+    if os.path.getsize(VIDEO_OUTPUT_FILE) >= MAX_VIDEO_FILE_BYTES:
+        raise RuntimeError("Ukuran output/video_final.mp4 harus di bawah 15 MB.")
+    return voice_path
+
+
+def schedule_local_video_upload(file_path: str, request_id: str) -> None:
+    environment = os.environ.copy()
+    environment["UPLOAD_LOCAL_FILE"] = os.path.abspath(file_path)
+    environment["UPLOAD_REQUEST_ID"] = f"studio-{request_id}"
+    subprocess.run(
+        [sys.executable, "upload_youtube.py"],
+        check=True,
+        timeout=3600,
+        env=environment,
+    )
 
 
 def load_json(path: str, default):
@@ -334,27 +409,118 @@ def persist_topic_history(history: list, entry: dict) -> None:
     raise RuntimeError("Gagal menyimpan riwayat topik setelah beberapa konflik GitHub Contents API.")
 
 
+def persist_pending_upload(metadata: dict) -> None:
+    if not GITHUB_TOKEN or not GITHUB_REPOSITORY:
+        save_json(PENDING_UPLOAD_FILE, metadata)
+        return
+
+    url = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/contents/{PENDING_UPLOAD_FILE}"
+    headers = {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    for attempt in range(6):
+        response = requests.get(
+            url,
+            headers=headers,
+            params={"ref": GITHUB_BRANCH},
+            timeout=30,
+        )
+        if response.status_code == 404:
+            file_sha = None
+        else:
+            response.raise_for_status()
+            file_sha = response.json()["sha"]
+
+        content = json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: update pending YouTube upload",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": GITHUB_BRANCH,
+        }
+        if file_sha:
+            payload["sha"] = file_sha
+        save_response = requests.put(url, headers=headers, json=payload, timeout=30)
+        if save_response.status_code in (409, 422) and attempt < 5:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        save_response.raise_for_status()
+        save_json(PENDING_UPLOAD_FILE, metadata)
+        return
+
+    raise RuntimeError("Gagal menyimpan metadata upload setelah beberapa konflik GitHub.")
+
+
 def call_gemini_text(prompt: str, system_instruction: str = "") -> str:
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY belum diatur di GitHub Secrets.")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{TEXT_MODEL}:generateContent?key={GEMINI_API_KEY}"
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
     if system_instruction:
         payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-    for attempt in range(4):
-        try:
-            res = requests.post(url, json=payload, timeout=60)
-            res.raise_for_status()
-            data = res.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return text.strip()
-        except Exception as e:
-            if attempt == 3:
-                raise RuntimeError(f"Gemini API gagal: {e}")
-            time.sleep(2 ** attempt)
-    return ""
+    def request_model(model_name: str):
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent"
+        )
+        last_error = None
+        for attempt in range(4):
+            try:
+                response = requests.post(
+                    url,
+                    headers={"x-goog-api-key": GEMINI_API_KEY},
+                    json=payload,
+                    timeout=60,
+                )
+                error_text = response.text.lower()
+                quota_limited = response.status_code == 429 or (
+                    response.status_code == 403
+                    and ("quota" in error_text or "resource_exhausted" in error_text)
+                )
+                if quota_limited:
+                    last_error = RuntimeError(
+                        f"HTTP {response.status_code}: Gemini quota/rate limit."
+                    )
+                    if attempt < 3:
+                        time.sleep(20 * (attempt + 1))
+                        continue
+                    return None, True
+
+                response.raise_for_status()
+                data = response.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                if not text:
+                    raise RuntimeError("Gemini mengembalikan teks kosong.")
+                time.sleep(5)
+                return text, False
+            except Exception as error:
+                last_error = error
+                if attempt < 3:
+                    time.sleep(2 ** attempt)
+
+        raise RuntimeError(
+            f"Gemini API model {model_name} gagal setelah 4 percobaan: {last_error}"
+        ) from last_error
+
+    text, quota_limited = request_model(TEXT_MODEL)
+    if text is not None:
+        return text
+    if quota_limited:
+        print(
+            f"{TEXT_MODEL} tetap terkena limit setelah retry; "
+            f"beralih ke {FALLBACK_TEXT_MODEL}."
+        )
+        fallback_text, fallback_quota_limited = request_model(FALLBACK_TEXT_MODEL)
+        if fallback_text is not None:
+            return fallback_text
+        if fallback_quota_limited:
+            raise RuntimeError(
+                f"Gemini quota/rate limit pada {TEXT_MODEL} dan "
+                f"{FALLBACK_TEXT_MODEL} setelah seluruh percobaan."
+            )
+    raise RuntimeError(f"Gemini API gagal pada model {TEXT_MODEL}.")
 
 
 def call_gemini_json(role: str, prompt: str) -> dict:
@@ -366,32 +532,6 @@ def call_gemini_json(role: str, prompt: str) -> dict:
     if not isinstance(result, dict):
         raise RuntimeError(f"Output {role} harus berupa objek JSON.")
     return result
-
-
-def generate_raka_vo_mp3(script_text: str, out_mp3_path: str) -> bool:
-    """Membuat audio VO Bahasa Indonesia menggunakan Edge TTS."""
-    clean_text = re.sub(r"\[[^\]]*\]", "", script_text).strip()
-    if not clean_text:
-        raise RuntimeError("Naskah VO Raka kosong.")
-
-    async def render_audio():
-        speaker = edge_tts.Communicate(
-            clean_text,
-            voice="id-ID-ArdiNeural",
-            rate="+4%",
-        )
-        await speaker.save(out_mp3_path)
-
-    asyncio.run(render_audio())
-    if not os.path.exists(out_mp3_path) or os.path.getsize(out_mp3_path) == 0:
-        raise RuntimeError("Edge TTS tidak menghasilkan file audio VO.")
-
-    from mutagen.mp3 import MP3
-
-    duration = MP3(out_mp3_path).info.length
-    if duration >= 60:
-        raise RuntimeError(f"Durasi VO {duration:.1f} detik; harus kurang dari 60 detik.")
-    return True
 
 
 def main():
@@ -419,7 +559,9 @@ def main():
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         history = load_topic_history()
         send_telegram_text(
-            f"⚙️ Tim 8 divisi 'Jadi Gini' mulai bekerja (Kuota hari ini: {used_count}/{MAX_DAILY_VIDEOS})..."
+            f"⚙️ Tim {len(PRODUCTION_DIVISIONS)} divisi "
+            f"({' → '.join(PRODUCTION_DIVISIONS)}) mulai bekerja "
+            f"(Kuota hari ini: {used_count}/{MAX_DAILY_VIDEOS})..."
         )
 
         # 1. NARA — Riset Topik Viral + pemeriksaan tema berulang
@@ -466,6 +608,15 @@ def main():
             )
 
         topic_title = info_tema["judul"]
+        if requested_topic:
+            is_duplicate, reason = cek_apakah_tema_duplikat(info_tema, history)
+            if is_duplicate:
+                warning = (
+                    f"⚠️ Topik manual '{topic_title}' mirip dengan riwayat ({reason}); "
+                    "produksi tetap dilanjutkan."
+                )
+                print(warning)
+                send_telegram_text(warning)
 
         # 2. BIMA — Naskah VO (< 60 detik)
         bima_data = call_gemini_json(
@@ -527,7 +678,7 @@ def main():
             raise RuntimeError("Raka menghasilkan skrip VO kosong.")
         raka_out = json.dumps(raka_data, ensure_ascii=False, indent=2)
         vo_mp3_path = os.path.join(OUTPUT_DIR, "raka_vo.mp3")
-        vo_created = generate_raka_vo_mp3(raka_script, vo_mp3_path)
+        vo_created = False
 
         # 5. ARKA — Spesifikasi Timeline & QC
         arka_data = call_gemini_json(
@@ -594,12 +745,15 @@ def main():
             raise RuntimeError("Tari wajib menghasilkan tepat 3 balasan.")
         tari_out = json.dumps(tari_data, ensure_ascii=False, indent=2)
 
-        # 8. SORA — Ringkasan Upload & Paket Claude
+        # 8. SORA — Ringkasan Upload Otomatis
         sora_data = call_gemini_json(
             "Sora — Ringkasan Upload",
             f"Buat ringkasan paket siap upload channel Jadi Gini dari metadata berikut: "
             f"{dira_out}; topik {topic_title}; seri {info_tema['seri']}. Keluarkan JSON "
-            '{"ringkasan_upload":"...","judul":"...","catatan":"..."}.',
+            '{"ringkasan_upload":"...","judul":"...","catatan":"..."}. '
+            f"Slot jadwal WIB yang tersedia: "
+            f"{', '.join(f'{hour:02d}:00' for hour in YOUTUBE_PEAK_HOURS_WIB)}; "
+            "penentuan jam terbaik dilakukan scheduler dari data views channel.",
         )
         if not all(
             isinstance(sora_data.get(field), str) and sora_data[field].strip()
@@ -608,21 +762,14 @@ def main():
             raise RuntimeError("Sora wajib melengkapi ringkasan, judul, dan catatan upload.")
         sora_out = json.dumps(sora_data, ensure_ascii=False, indent=2)
 
-        # Master Prompt Siap Pakai untuk Claude
-        claude_prompt = (
-            "Kamu adalah Motion Graphic & Video Assembly Director untuk channel YouTube Shorts 'Jadi Gini'.\n"
-            "Gunakan paket skill & referensi dari `motion-graphic-by-dmvtkn.zip` (SKILL.md, "
-            "references/gaya-visual.md, references/render.md, serta scripts/musik_latar.py, cek.sh, "
-            "ekspor.sh, durasi.sh) bersama file audio VO `raka_vo.mp3` yang dilampirkan.\n\n"
-            "IDENTITAS VISUAL VIDEO:\n"
-            "- Warm Cream (#F3DFC1) + grid tipis (#DFD0B6), Dark Charcoal (#1E1F24) untuk plot twist, "
-            "aksen Amber (#FFC107 / #FF8F00), cutout ber-outline putih dinamis, teks layar 2-4 kata.\n\n"
-            f"TOPIK: {topic_title}\n\n"
-            f"=== NASKAH (BIMA) ===\n{bima_out}\n\n"
-            f"=== REFERENSI VISUAL (KIRANA) ===\n{kirana_out}\n\n"
-            f"=== PANDUAN VO (RAKA) ===\n{raka_out}\n\n"
-            f"=== SPEC TIMELINE & QC (ARKA) ===\n{arka_out}\n"
+        print("Renderer otomatis memproses VO dan storyboard ke MP4 vertikal...")
+        vo_mp3_path = render_production_video(
+            topic_title,
+            info_tema["seri"],
+            raka_script,
+            scenes,
         )
+        vo_created = True
 
         packet_path = os.path.join(OUTPUT_DIR, "paket_jadi_gini.txt")
         full_packet = (
@@ -636,13 +783,14 @@ def main():
             f"[3. KIRANA — REFERENSI VISUAL]\n{kirana_out}\n\n"
             f"[4. RAKA — VOICE OVER]\n{raka_out}\n\n"
             f"[5. ARKA — SPEC & QC]\n{arka_out}\n\n"
-            f"[6. SORA — UPLOAD]\n{sora_out}\n\n"
-            f"[7. DIRA — METADATA]\n{dira_out}\n\n"
-            f"[8. TARI — KOMENTAR]\n{tari_out}\n\n"
+            f"[6. DIRA — METADATA]\n{dira_out}\n\n"
+            f"[7. TARI — KOMENTAR]\n{tari_out}\n\n"
+            f"[8. SORA — UPLOAD]\n{sora_out}\n\n"
             f"===========================================\n"
-            f"=== MASTER PROMPT CLAUDE (SIAP TEMPEL) ===\n"
-            f"===========================================\n\n"
-            f"{claude_prompt}"
+            f"=== HASIL RENDER OTOMATIS ===\n"
+            f"MP4: {VIDEO_OUTPUT_FILE} (1080x1920, maksimal 15 MB)\n"
+            f"Voice over Raka: {vo_mp3_path}\n"
+            f"Render MP4 dan assembly sudah selesai otomatis.\n"
         )
         with open(packet_path, "w", encoding="utf-8") as f:
             f.write(full_packet)
@@ -658,18 +806,63 @@ def main():
                 "request_id": request_id,
             },
         )
+        video_title = sora_data["judul"].strip()
+        if "#shorts" not in video_title.lower():
+            video_title = f"{video_title[:92].rstrip()} #Shorts"
+        else:
+            video_title = video_title[:100]
+        upload_metadata = {
+            "judul": video_title,
+            "deskripsi": description.strip(),
+            "seri": info_tema["seri"],
+            "dibuat_pada": datetime.now(WIB).isoformat(timespec="seconds"),
+        }
+        persist_pending_upload(upload_metadata)
         production_complete = True
 
-        # Kirim ke Telegram
-        send_telegram_file(packet_path, caption=f"Paket Claude — {topic_title}", as_audio=False)
+        delivery_errors = []
+        try:
+            send_telegram_video(VIDEO_OUTPUT_FILE, caption=f"{video_title}\n{caption}")
+        except Exception as error:
+            delivery_errors.append(f"Telegram MP4: {error}")
+            print(f"Gagal mengirim MP4 ke Telegram: {error}")
+        try:
+            send_telegram_file(packet_path, caption=f"Paket produksi — {topic_title}", as_audio=False)
+        except Exception as error:
+            delivery_errors.append(f"Paket produksi: {error}")
+            print(f"Gagal mengirim paket produksi: {error}")
         if vo_created:
-            send_telegram_file(vo_mp3_path, caption=f"VO Raka — {topic_title}", as_audio=True)
+            try:
+                send_telegram_file(vo_mp3_path, caption=f"VO Raka — {topic_title}", as_audio=True)
+            except Exception as error:
+                delivery_errors.append(f"VO Raka: {error}")
+                print(f"Gagal mengirim audio VO: {error}")
+
+        schedule_error = None
+        try:
+            schedule_local_video_upload(VIDEO_OUTPUT_FILE, request_id)
+        except Exception as error:
+            schedule_error = error
+            print(f"Penjadwalan otomatis YouTube gagal: {error}")
+
+        delivery_status = (
+            "MP4, paket produksi, dan audio VO telah dikirim ke Telegram."
+            if not delivery_errors
+            else "Ada kendala pengiriman Telegram: " + "; ".join(delivery_errors)
+        )
+        youtube_status = (
+            "Sora berhasil menjadwalkan upload YouTube otomatis."
+            if schedule_error is None
+            else f"Penjadwalan YouTube gagal: {schedule_error}"
+        )
         send_telegram_text(
             f"✅ Selesai! ({used_count}/{MAX_DAILY_VIDEOS} hari ini)\n"
             f"🎬 Topik: {topic_title}\n\n"
             f"{caption}\n{' '.join(hashtags)}\n\n"
-            "📦 File paket produksi dan audio VO telah dikirim ke chat ini."
+            f"📦 {delivery_status}\n{youtube_status}"
         )
+        if schedule_error:
+            raise RuntimeError(f"Video sudah dirender, tetapi upload YouTube gagal: {schedule_error}")
 
     except Exception as e:
         refund_error = None
@@ -681,8 +874,8 @@ def main():
 
         if production_complete:
             failure_message = (
-                f"⚠️ Produksi '{topic_title}' selesai dan tercatat, tetapi pengiriman Telegram gagal. "
-                f"Kuota tetap digunakan. Error: {e}"
+                f"⚠️ Produksi '{topic_title}' dan render MP4 selesai serta tercatat, "
+                f"tetapi ada kendala setelah produksi. Kuota tetap digunakan. Error: {e}"
             )
         elif refund_error:
             failure_message = (

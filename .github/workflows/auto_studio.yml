@@ -24,7 +24,7 @@ permissions:
 jobs:
   run-studio:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -40,6 +40,8 @@ jobs:
 
       - name: Install Python Dependencies
         run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
@@ -54,6 +56,9 @@ jobs:
           REQUEST_ACTION: ${{ github.event.client_payload.action || inputs.action || github.event.action }}
           DISPATCH_TOPIC: ${{ github.event.client_payload.topik || inputs.topik || '' }}
           TELEGRAM_UPDATE_ID: ${{ github.event.client_payload.update_id || '' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: |
           case "$REQUEST_ACTION" in
             buat_video)
@@ -64,3 +69,18 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Commit Production State
+        if: always()
+        run: |
+          git config --local user.email "bot@studio-ai.local"
+          git config --local user.name "Motion AI Bot"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git add kuota_harian.json riwayat_topik.json jadwal_upload.json
+          if [ -f pending_upload.json ]; then git add pending_upload.json; fi
+          if git diff --cached --quiet; then
+            echo "Production state is already committed."
+          else
+            git commit -m "chore: update autonomous production state"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

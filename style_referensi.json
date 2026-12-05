@@ -1,0 +1,25 @@
+{
+  "nama": "Cutout Motion Explainer",
+  "palet": {
+    "kertas": "#F3DFC1",
+    "gelap": "#1E1F24",
+    "kuning": "#FFC107",
+    "merah": "#F04452",
+    "grid": "#D9C9AC",
+    "putih": "#FFFFFF"
+  },
+  "latar": "Kertas bertekstur dengan grid tipis; bergantian antara bidang terang dan gelap agar kontras tetap kuat.",
+  "cutout": "Ilustrasi vektorial sederhana seperti stiker, outline putih tebal, bayangan lembut, dan bentuk yang mudah dikenali.",
+  "tipografi": "Sans-serif tebal dan ringkas; sorot satu kata kunci dengan kuning atau merah.",
+  "animasi": "Pop-in singkat, zoom kamera halus, dan pergeseran grid yang pelan.",
+  "transisi": "Potongan cepat dengan aksen gerak singkat, umumnya setiap 2-4 detik.",
+  "pacing": "Satu gagasan visual per frasa VO; subtitle mengikuti laju narasi dan tetap mudah dibaca.",
+  "badge_seri": [
+    "WHAT IF?",
+    "KENAPA?",
+    "CARA KERJA",
+    "AWAL MULA"
+  ],
+  "sumber": "default",
+  "dianalisis_pada": null
+}

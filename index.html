@@ -90,7 +90,7 @@
       <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 20px 20px;"></div>
 
       <!-- Zona Ruangan 2D -->
-      <div class="relative w-full h-full grid grid-cols-4 grid-rows-3 gap-2 sm:gap-3">
+      <div class="relative w-full h-full grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3">
         <!-- Pantry & Kafe (Kiri Atas & Tengah) -->
         <div class="col-span-1 row-span-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 p-2 flex flex-col justify-between">
           <span class="text-[10px] sm:text-xs font-bold text-amber-300">☕ Pantry & Kafe</span>
@@ -135,13 +135,25 @@
 
         <!-- 5. Arka -->
         <button onclick="selectRoomById('arka')" class="rounded-2xl bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-orange-300">5. Render</span>
+          <span class="text-[10px] sm:text-xs font-bold text-orange-300">5. Timeline & QC</span>
           <span class="text-[9px] text-slate-400 truncate">Arka</span>
         </button>
 
-        <!-- 6. Sora -->
+        <!-- 6. Dira -->
+        <button onclick="selectRoomById('dira')" class="rounded-2xl bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-fuchsia-300">6. Metadata</span>
+          <span class="text-[9px] text-slate-400 truncate">Dira</span>
+        </button>
+
+        <!-- 7. Tari -->
+        <button onclick="selectRoomById('tari')" class="rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 p-2 text-left flex flex-col justify-between transition-all">
+          <span class="text-[10px] sm:text-xs font-bold text-emerald-300">7. Komunitas</span>
+          <span class="text-[9px] text-slate-400 truncate">Tari</span>
+        </button>
+
+        <!-- 8. Sora -->
         <button onclick="selectRoomById('sora')" class="rounded-2xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 p-2 text-left flex flex-col justify-between transition-all">
-          <span class="text-[10px] sm:text-xs font-bold text-teal-300">6. Cek Video</span>
+          <span class="text-[10px] sm:text-xs font-bold text-teal-300">8. Ringkasan Upload</span>
           <span class="text-[9px] text-slate-400 truncate">Sora</span>
         </button>
       </div>
@@ -230,7 +242,7 @@
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
             <i data-lucide="bot" class="w-3.5 h-3.5"></i>
-            Mode Auto-Pilot 24/7
+            Simulasi Lokal Gemini
           </span>
           <label class="inline-flex items-center gap-1.5 cursor-pointer">
             <input id="autopilot-toggle" type="checkbox" onchange="toggleAutoPilotState()" class="accent-emerald-500 w-3.5 h-3.5 rounded" />
@@ -238,7 +250,7 @@
           </label>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Standar terkunci otomatis: <span class="text-slate-200 font-semibold">Edukasi / Explainer (&lt; 60 Detik)</span>. Tim AI mencari topik viral sendiri tanpa perlu input manual.
+          Simulasi di halaman ini memakai API key Gemini di browser. Produksi sebenarnya berjalan lewat Telegram <span class="text-slate-200 font-semibold">/buat_video</span>; status GitHub ditampilkan di panel ini.
         </p>
         <div class="pt-1 border-t border-white/5 flex items-center justify-between text-[10px]">
           <span class="text-slate-400">Topik Aktif:</span>
@@ -250,11 +262,67 @@
         </div>
       </div>
 
+      <!-- Status Produksi dari JSON publik GitHub -->
+      <section id="github-production-status" class="rounded-xl bg-slate-900/90 border border-sky-500/25 p-3 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-sky-300">Status Produksi GitHub</p>
+            <p id="github-sync-status" role="status" aria-live="polite" class="text-[9px] text-slate-400 mt-0.5">Menunggu sinkronisasi...</p>
+          </div>
+          <button id="github-refresh-button" type="button" onclick="refreshGithubData()" class="shrink-0 rounded-lg bg-sky-500/15 border border-sky-500/30 px-2.5 py-1.5 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50">
+            Sync Telegram
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-white/5 px-2.5 py-2 flex items-center justify-between">
+          <span class="text-[10px] text-slate-300">Kuota hari ini (WIB)</span>
+          <span id="github-quota-count" class="text-sm font-extrabold text-emerald-300">—/2</span>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Produksi dan render otomatis terbaru</p>
+          <p id="github-pending-title" class="text-[11px] font-semibold text-white">Memuat metadata...</p>
+          <p id="github-pending-meta" class="text-[9px] text-slate-400"></p>
+          <p id="github-pending-description" class="text-[9px] leading-relaxed text-slate-300 line-clamp-3"></p>
+        </div>
+
+        <div class="space-y-2 rounded-lg bg-white/5 p-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-amber-300">DNA Referensi Video Aktif</p>
+          <p id="github-style-name" class="text-[11px] font-semibold text-white">Memuat gaya visual...</p>
+          <div id="github-style-palette" class="flex flex-wrap gap-1"></div>
+          <p id="github-style-cutout" class="text-[9px] leading-relaxed text-slate-300"></p>
+          <p id="github-style-animation" class="text-[9px] leading-relaxed text-slate-300"></p>
+          <p id="github-style-pacing" class="text-[9px] leading-relaxed text-slate-300"></p>
+          <p class="text-[9px] text-slate-400">Kirim video referensi ke bot Telegram dengan caption <span class="font-bold text-slate-200">/set_referensi</span> untuk memperbarui DNA visual.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Jadwal tayang Sora</p>
+          <ul id="github-schedule-list" class="space-y-1 text-[10px] text-slate-300"></ul>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Riwayat topik (15 terbaru)</p>
+          <ul id="github-history-list" class="space-y-1 text-[10px] text-slate-300"></ul>
+        </div>
+
+        <div class="space-y-1">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Slot ramai WIB</p>
+          <div id="youtube-peak-hours" class="flex flex-wrap gap-1"></div>
+        </div>
+      </section>
+
+      <a href="https://t.me/share/url?url=&text=%2Fbuat_video" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-bold text-xs border border-emerald-500/25 flex items-center justify-center gap-1.5">
+        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+        <span>Buka Telegram: /buat_video</span>
+      </a>
+      <p class="text-[9px] text-slate-500 text-center">Pilih chat bot dan kirim perintah; token tidak disimpan di browser.</p>
+
       <!-- Tombol Kontrol Cepat Siklus -->
       <div class="grid grid-cols-2 gap-2">
         <button id="btn-trigger-cycle" onclick="runFullAutonomousCycle()" class="py-2 px-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-orange-500/20">
           <i data-lucide="play" class="w-3.5 h-3.5"></i>
-          <span>Produksi Baru</span>
+          <span>Simulasi Lokal</span>
         </button>
         <button onclick="openAllOutputsModal()" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 font-semibold text-xs border border-white/10 flex items-center justify-center gap-1.5">
           <i data-lucide="folder-open" class="w-3.5 h-3.5 text-orange-400"></i>
@@ -262,10 +330,10 @@
         </button>
       </div>
 
-      <!-- Daftar 6 Divisi + Upload Skill (.ZIP) -->
+      <!-- Daftar 8 Divisi + Upload Skill (.ZIP) -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">6 Divisi & Skill (.ZIP)</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">8 Divisi & Skill (.ZIP)</span>
           <span id="pipeline-global-status" class="text-[10px] font-semibold text-amber-400">Berjalan Otomatis</span>
         </div>
         <div id="room-directory-list" class="space-y-2">
@@ -457,6 +525,9 @@
     // =========================================================================
     let apiKey = (localStorage.getItem("gemini_studio_key") || "").trim();
     const GEMINI_MODEL = "gemini-3-flash-preview";
+    const GITHUB_DATA_BASE_URL = "https://raw.githubusercontent.com/Rayzen1910/Kantor-AI/main/";
+    const YOUTUBE_PEAK_HOURS_WIB = [5, 9, 12, 17, 21];
+    let isGithubRefreshRunning = false;
     let connectedChannel = {
       nama: "FaktaDunia",
       handle: "@FaktaDunia",
@@ -496,6 +567,248 @@
         el.style.transform = "translateY(-6px)";
         setTimeout(() => el.remove(), 300);
       }, 3200);
+    }
+
+    function getTodayWibDate() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+
+    function formatWibDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "Waktu tidak valid";
+      return `${new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date)} WIB`;
+    }
+
+    async function fetchPublicGithubJson(fileName, optional = false) {
+      const url = `${GITHUB_DATA_BASE_URL}${fileName}?refresh=${Date.now()}`;
+      let response;
+      try {
+        response = await fetch(url, { cache: "no-store" });
+      } catch (error) {
+        throw new Error(`Tidak dapat menghubungi GitHub untuk ${fileName}: ${error.message}`);
+      }
+      if (optional && response.status === 404) return null;
+      if (!response.ok) {
+        throw new Error(`GitHub gagal membaca ${fileName} (HTTP ${response.status}).`);
+      }
+      try {
+        return await response.json();
+      } catch (error) {
+        throw new Error(`Isi ${fileName} bukan JSON valid: ${error.message}`);
+      }
+    }
+
+    function appendEmptyListMessage(list, message) {
+      const item = document.createElement("li");
+      item.className = "text-slate-500 italic";
+      item.textContent = message;
+      list.replaceChildren(item);
+    }
+
+    function renderGithubQuota(quota) {
+      if (!quota || typeof quota !== "object" || typeof quota.date !== "string"
+        || !Number.isInteger(quota.count) || quota.count < 0) {
+        throw new Error("Format kuota_harian.json tidak valid.");
+      }
+      const count = quota.date === getTodayWibDate() ? quota.count : 0;
+      document.getElementById("github-quota-count").textContent = `${count}/2`;
+    }
+
+    function renderPendingUpload(pending) {
+      const title = document.getElementById("github-pending-title");
+      const meta = document.getElementById("github-pending-meta");
+      const description = document.getElementById("github-pending-description");
+      if (!pending) {
+        title.textContent = "Belum ada metadata produksi.";
+        meta.textContent = "File pending_upload.json akan dibuat setelah produksi pertama.";
+        description.textContent = "";
+        return;
+      }
+      if (typeof pending !== "object" || typeof pending.judul !== "string"
+        || typeof pending.deskripsi !== "string" || typeof pending.seri !== "string") {
+        throw new Error("Format pending_upload.json tidak valid.");
+      }
+      title.textContent = pending.judul;
+      meta.textContent = `${pending.seri} · ${pending.dibuat_pada ? formatWibDate(pending.dibuat_pada) : "Waktu tidak tersedia"}`;
+      description.textContent = pending.deskripsi;
+    }
+
+    function renderGithubStyle(style) {
+      const isPublished = Boolean(style);
+      if (!style) {
+        style = {
+          nama: "Cutout Motion Explainer (default lokal)",
+          palet: {
+            kertas: "#F3DFC1",
+            gelap: "#1E1F24",
+            kuning: "#FFC107",
+            merah: "#F04452"
+          },
+          cutout: "Ilustrasi vektorial seperti stiker, outline putih, dan bayangan lembut.",
+          animasi: "Pop-in singkat dan zoom kamera halus.",
+          transisi: "Potongan cepat setiap 2-4 detik.",
+          pacing: "Satu gagasan visual per frasa VO."
+        };
+      }
+      if (typeof style !== "object" || Array.isArray(style)) {
+        throw new Error("Format style_referensi.json tidak valid.");
+      }
+      const palette = style.palet || style.palette || style.colors || {};
+      if (typeof palette !== "object" || Array.isArray(palette)) {
+        throw new Error("Palet style_referensi.json tidak valid.");
+      }
+      document.getElementById("github-style-name").textContent = style.nama || "DNA visual aktif";
+      document.getElementById("github-style-cutout").textContent =
+        `Cutout & tipografi: ${style.cutout || style.cutout_illustration || "Belum diatur"} · ${style.tipografi || "Sans-serif tebal"}`;
+      document.getElementById("github-style-animation").textContent =
+        `Animasi & transisi: ${style.animasi || style.camera_animation || "Belum diatur"} · ${style.transisi || style.transitions || "Belum diatur"}`;
+      document.getElementById("github-style-pacing").textContent =
+        `Pacing: ${style.pacing || style.pacing_notes || "Belum diatur"}`;
+
+      const swatches = document.getElementById("github-style-palette");
+      swatches.replaceChildren();
+      Object.entries(palette).slice(0, 6).forEach(([name, value]) => {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1 rounded-md bg-black/20 px-1.5 py-1 text-[9px] text-slate-200";
+        const color = document.createElement("span");
+        color.className = "h-3 w-3 rounded-full border border-white/40";
+        if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+          color.style.backgroundColor = value;
+        }
+        const label = document.createElement("span");
+        label.textContent = `${name}: ${typeof value === "string" ? value : "n/a"}`;
+        chip.append(color, label);
+        swatches.appendChild(chip);
+      });
+      return isPublished;
+    }
+
+    function renderGithubSchedule(schedule) {
+      const list = document.getElementById("github-schedule-list");
+      if (!schedule) {
+        appendEmptyListMessage(list, "File jadwal_upload.json belum tersedia.");
+        return false;
+      }
+      if (typeof schedule !== "object" || !Array.isArray(schedule.uploads)) {
+        throw new Error("Format jadwal_upload.json tidak valid.");
+      }
+      if (schedule.uploads.some(upload => !upload || typeof upload !== "object" || Array.isArray(upload))) {
+        throw new Error("Ada entri jadwal upload dengan format tidak valid.");
+      }
+      list.replaceChildren();
+      const uploads = schedule.uploads
+        .filter(upload => upload && ["scheduled", "uploaded", "reserved", "needs_review"].includes(upload.status))
+        .sort((left, right) => new Date(left.publish_at) - new Date(right.publish_at));
+      if (!uploads.length) {
+        appendEmptyListMessage(list, "Belum ada video terjadwal.");
+        return true;
+      }
+      uploads.forEach(upload => {
+        const item = document.createElement("li");
+        item.className = "rounded-lg bg-white/5 px-2 py-1.5";
+        const title = document.createElement("p");
+        title.className = "font-semibold text-slate-200";
+        title.textContent = upload.judul || upload.custom_title || "Upload diproses";
+        const detail = document.createElement("p");
+        detail.className = "text-slate-400";
+        detail.textContent = `${upload.publish_at ? formatWibDate(upload.publish_at) : "Waktu belum ditentukan"} · ${upload.status}`;
+        item.append(title, detail);
+        if (upload.video_id) {
+          const link = document.createElement("a");
+          link.className = "text-sky-300 underline underline-offset-2";
+          link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(upload.video_id)}`;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Buka video";
+          item.appendChild(link);
+        }
+        list.appendChild(item);
+      });
+      return true;
+    }
+
+    function renderGithubHistory(history) {
+      if (!Array.isArray(history)) {
+        throw new Error("Format riwayat_topik.json harus berupa array.");
+      }
+      const list = document.getElementById("github-history-list");
+      list.replaceChildren();
+      const latest = history.slice(-15).reverse();
+      if (!latest.length) {
+        appendEmptyListMessage(list, "Belum ada riwayat topik.");
+        return;
+      }
+      latest.forEach(entry => {
+        if (typeof entry !== "string" && (!entry || typeof entry !== "object")) {
+          throw new Error("Ada entri riwayat topik dengan format tidak valid.");
+        }
+        const item = document.createElement("li");
+        item.className = "rounded-lg bg-white/5 px-2 py-1.5";
+        const title = typeof entry === "string"
+          ? entry
+          : (entry.judul || entry.topik || "Topik tanpa judul");
+        const series = typeof entry === "object" && entry.seri ? ` · ${entry.seri}` : "";
+        const date = typeof entry === "object" && entry.tanggal ? ` · ${entry.tanggal}` : "";
+        item.textContent = `${title}${series}${date}`;
+        list.appendChild(item);
+      });
+    }
+
+    function renderPeakHours() {
+      const container = document.getElementById("youtube-peak-hours");
+      container.replaceChildren();
+      YOUTUBE_PEAK_HOURS_WIB.forEach(hour => {
+        const slot = document.createElement("span");
+        slot.className = "rounded-md bg-sky-500/10 border border-sky-500/20 px-1.5 py-1 text-[9px] font-bold text-sky-200";
+        slot.textContent = `${String(hour).padStart(2, "0")}:00`;
+        container.appendChild(slot);
+      });
+    }
+
+    async function refreshGithubData(silent = false) {
+      if (isGithubRefreshRunning) return;
+      isGithubRefreshRunning = true;
+      const status = document.getElementById("github-sync-status");
+      const button = document.getElementById("github-refresh-button");
+      status.textContent = "Sedang membaca data publik GitHub...";
+      status.className = "text-[9px] text-sky-300 mt-0.5";
+      button.disabled = true;
+      try {
+        const [quota, history, pending, schedule, style] = await Promise.all([
+          fetchPublicGithubJson("kuota_harian.json"),
+          fetchPublicGithubJson("riwayat_topik.json"),
+          fetchPublicGithubJson("pending_upload.json", true),
+          fetchPublicGithubJson("jadwal_upload.json", true),
+          fetchPublicGithubJson("style_referensi.json", true)
+        ]);
+        renderGithubQuota(quota);
+        renderPendingUpload(pending);
+        const hasStyle = renderGithubStyle(style);
+        const hasScheduleFile = renderGithubSchedule(schedule);
+        renderGithubHistory(history);
+        renderPeakHours();
+        status.textContent = `Tersinkron ${formatWibDate(new Date().toISOString())}${hasScheduleFile ? "" : " · jadwal belum tersedia"}${hasStyle ? "" : " · DNA default lokal"} · otomatis tiap 15 detik`;
+        status.className = "text-[9px] text-emerald-300 mt-0.5";
+      } catch (error) {
+        console.error("Sinkronisasi data GitHub gagal:", error);
+        status.textContent = `Sinkronisasi gagal: ${error.message}`;
+        status.className = "text-[9px] text-rose-300 mt-0.5";
+        if (!silent) showToast(error.message, "error");
+      } finally {
+        button.disabled = false;
+        isGithubRefreshRunning = false;
+      }
     }
 
     function gantiApiKeyDariUI() {
@@ -682,7 +995,7 @@
     }
 
     // =========================================================================
-    // 2. DATA 6 DIVISI PEKERJA STUDIO (ESTAFET OTOMATIS)
+    // 2. DATA 8 DIVISI PEKERJA STUDIO (ESTAFET OTOMATIS)
     // =========================================================================
     const studioRooms = [
       {
@@ -777,8 +1090,8 @@
         id: "arka",
         step: 5,
         name: "Arka",
-        shortRole: "5. Render",
-        fullTitle: "5. Render — Bagian Render Motion Graphic",
+        shortRole: "5. Timeline & QC",
+        fullTitle: "5. Timeline & QC — Spesifikasi Timeline dan Pemeriksaan Mutu",
         colorHex: "#f97316",
         badgeBg: "bg-orange-500",
         deskPos: new THREE.Vector3(4.5, 0, 8.2),
@@ -793,14 +1106,58 @@
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Arka, Lead Motion Graphic Renderer. Susun spesifikasi komposisi animasi, transisi keyframe, efek kamera, musik latar, dan parameter render MP4 1080x1920 60fps."
+        systemPrompt: "Kamu adalah Arka, spesialis Timeline & QC. Susun timeline 5 scene, durasi total, sinkronisasi VO, keterbacaan visual, dan checklist akurasi untuk video vertikal di bawah 60 detik."
+      },
+      {
+        id: "dira",
+        step: 6,
+        name: "Dira",
+        shortRole: "6. Metadata",
+        fullTitle: "6. Metadata — Judul, Deskripsi & Hashtag Publikasi",
+        colorHex: "#d946ef",
+        badgeBg: "bg-fuchsia-500",
+        deskPos: new THREE.Vector3(18, 0, -8.2),
+        pos: new THREE.Vector3(18, 0, -6.5),
+        targetPos: new THREE.Vector3(18, 0, -6.5),
+        state: "roaming",
+        socialAction: "Menyusun Caption",
+        chatPartnerId: null,
+        liveTask: "Menunggu hasil QC Arka...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Dira, spesialis metadata publikasi. Buat judul YouTube Shorts, deskripsi akurat, dan lima hashtag relevan berdasarkan naskah dan hasil QC."
+      },
+      {
+        id: "tari",
+        step: 7,
+        name: "Tari",
+        shortRole: "7. Komunitas",
+        fullTitle: "7. Komunitas — Komentar Pin & Balasan",
+        colorHex: "#10b981",
+        badgeBg: "bg-emerald-500",
+        deskPos: new THREE.Vector3(18, 0, 8.2),
+        pos: new THREE.Vector3(18, 0, 6.5),
+        targetPos: new THREE.Vector3(18, 0, 6.5),
+        state: "roaming",
+        socialAction: "Diskusi Komunitas",
+        chatPartnerId: null,
+        liveTask: "Menunggu metadata Dira...",
+        progress: 0,
+        output: "",
+        skillName: "",
+        skillContent: "",
+        chatHistory: [],
+        systemPrompt: "Kamu adalah Tari, pengelola komunitas. Buat komentar pin yang mengundang diskusi dan tiga balasan yang ramah, relevan, serta sopan."
       },
       {
         id: "sora",
-        step: 6,
+        step: 8,
         name: "Sora",
-        shortRole: "6. Cek Video",
-        fullTitle: "6. Cek Video — Pengecekan Video & Quality Control",
+        shortRole: "8. Ringkasan Upload",
+        fullTitle: "8. Ringkasan Upload — Paket Siap Dijadwalkan",
         colorHex: "#14b8a6",
         badgeBg: "bg-teal-500",
         deskPos: new THREE.Vector3(13.5, 0, 8.2),
@@ -809,13 +1166,13 @@
         state: "roaming",
         socialAction: "Diskusi Lounge",
         chatPartnerId: null,
-        liveTask: "Menunggu hasil render untuk pengecekan akhir...",
+        liveTask: "Menunggu komentar Tari...",
         progress: 0,
         output: "",
         skillName: "",
         skillContent: "",
         chatHistory: [],
-        systemPrompt: "Kamu adalah Sora, Quality Control & Produser Akhir. Periksa kesesuaian hook, durasi (<60 detik), sinkronisasi VO dengan visual, serta berikan skor kelayakan upload."
+        systemPrompt: "Kamu adalah Sora, produser akhir. Rangkum paket siap upload, tetapkan judul akhir, dan catatan penjadwalan YouTube setelah menerima metadata dan komentar."
       }
     ];
 
@@ -2684,27 +3041,52 @@ Berikan:
           }
         );
 
-        // TAHAP 5: ARKA (Bagian Render + Skill ZIP jika terpasang)
+        // TAHAP 5: ARKA (Timeline & QC)
         const arka = studioRooms[4];
-        const renderOutput = await simulateStepProgress(
+        const timelineOutput = await simulateStepProgress(
           arka,
-          "Merakit timeline motion graphic & parameter render MP4...",
+          "Menyusun timeline dan checklist QC...",
           async () => {
-            const prompt = `Susun spesifikasi render final 1080x1920 (9:16, < 60 detik) yang menggabungkan:\n- Visual: ${visualOutput.slice(0, 600)}\n- Audio VO: ${voOutput.slice(0, 500)}\nSertakan rincian keyframe, transisi, dan perintah FFmpeg siap eksekusi.`;
+            const prompt = `Susun timeline untuk lima scene berikut:\n${visualOutput.slice(0, 1200)}\n\nNaskah VO: ${voOutput.slice(0, 800)}\n\nTentukan durasi total di bawah 60 detik, sinkronisasi VO, keterbacaan layar, akurasi fakta, dan checklist QC dalam format ringkas.`;
             const res = await callGeminiWithRetry(prompt, `${arka.systemPrompt}\n${arka.skillContent}${chContext}`);
-            return res || "Render Spec: 1080x1920 30fps H.264 + AAC 192kbps, durasi 48 detik, subtitle dinamis aktif.";
+            return res || "Timeline 5 scene, total 48 detik. QC: VO sinkron, teks terbaca, fakta perlu ditinjau sebelum assembly.";
           }
         );
 
-        // TAHAP 6: SORA (Pengecekan Video / QC)
-        const sora = studioRooms[5];
+        // TAHAP 6: DIRA (Metadata Publikasi)
+        const dira = studioRooms[5];
+        const metadataOutput = await simulateStepProgress(
+          dira,
+          "Membuat judul, deskripsi & hashtag publikasi...",
+          async () => {
+            const prompt = `Buat metadata YouTube Shorts dari topik "${currentTopicTitle}", naskah "${scriptOutput.slice(0, 900)}", dan QC "${timelineOutput.slice(0, 500)}". Keluarkan judul, deskripsi akurat, dan tepat lima hashtag.`;
+            const res = await callGeminiWithRetry(prompt, `${dira.systemPrompt}\n${dira.skillContent}${chContext}`);
+            return res || `Judul: ${currentTopicTitle} #Shorts\nDeskripsi: Video edukasi singkat tentang ${currentTopicTitle}.\nHashtag: #Shorts #Edukasi #JadiGini #Fakta #Sains`;
+          }
+        );
+
+        // TAHAP 7: TARI (Komunitas)
+        const tari = studioRooms[6];
+        const communityOutput = await simulateStepProgress(
+          tari,
+          "Menyiapkan komentar pin dan balasan komunitas...",
+          async () => {
+            const prompt = `Buat komentar pin yang mengundang diskusi dan tepat tiga balasan ramah untuk topik "${currentTopicTitle}". Keluarkan dalam bahasa Indonesia.`;
+            const res = await callGeminiWithRetry(prompt, `${tari.systemPrompt}\n${tari.skillContent}${chContext}`);
+            return res || `Komentar pin: Menurut kamu, fakta mana yang paling mengejutkan?\nTiga balasan: Terima kasih sudah berbagi! · Menarik, ya? · Ada fakta lain yang kamu tahu?`;
+          }
+        );
+
+        // TAHAP 8: SORA (Ringkasan Upload)
+        const sora = studioRooms[7];
         await simulateStepProgress(
           sora,
-          "Memeriksa kualitas akhir, durasi & kelayakan upload...",
+          "Merangkum paket render otomatis dan jadwal upload...",
           async () => {
-            const prompt = `Lakukan Quality Control (QC) menyeluruh terhadap paket video edukasi (<60 detik) ini:\nJudul: ${currentTopicTitle}\nNaskah: ${scriptOutput}\nVisual: ${visualOutput.slice(0, 400)}\nRender: ${renderOutput.slice(0, 400)}\nBerikan status LOLOS QC, skor (1-100), dan rekomendasi judul/hashtag Shorts.`;
+            const slots = YOUTUBE_PEAK_HOURS_WIB.map(hour => `${String(hour).padStart(2, "0")}:00`).join(", ");
+            const prompt = `Rangkum paket render otomatis untuk "${currentTopicTitle}". Metadata Dira: ${metadataOutput.slice(0, 500)}. Komunitas Tari: ${communityOutput.slice(0, 300)}. Sertakan judul final, catatan upload, dan kandidat slot WIB: ${slots}. Scheduler YouTube memilih slot terbaik berdasarkan data channel.`;
             const res = await callGeminiWithRetry(prompt, `${sora.systemPrompt}\n${sora.skillContent}${chContext}`);
-            return res || "STATUS: LOLOS QC (95/100). Durasi aman di bawah 60 detik, hook kuat, siap upload!";
+            return res || `Paket ${currentTopicTitle} siap untuk render otomatis dan scheduler. Kandidat slot WIB: ${slots}.`;
           }
         );
 
@@ -2792,6 +3174,11 @@ Berikan:
     // =========================================================================
     window.addEventListener("load", () => {
       loadSavedStudioState();
+      renderPeakHours();
+      refreshGithubData(true);
+      setInterval(() => {
+        if (!document.hidden) refreshGithubData(true);
+      }, 15000);
       if (bossVoiceDNA?.fileName) {
         const voiceDnaLabel = document.getElementById("raka-voice-dna-label");
         if (voiceDnaLabel) voiceDnaLabel.textContent = `DNA Aktif: ${bossVoiceDNA.fileName}`;

@@ -1,0 +1,51 @@
+name: Analyze Video Reference
+
+on:
+  repository_dispatch:
+    types:
+      - analyze_ref
+
+permissions:
+  contents: write
+
+jobs:
+  analyze-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Analysis Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-genai requests
+
+      - name: Analyze Telegram Reference Video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          REFERENCE_FILE_ID: ${{ github.event.client_payload.file_id }}
+        run: python analyze_reference.py
+
+      - name: Commit Updated Visual DNA
+        if: always()
+        run: |
+          git config --local user.email "bot@studio-ai.local"
+          git config --local user.name "Motion AI Bot"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git add style_referensi.json
+          if git diff --cached --quiet; then
+            echo "Visual DNA is already committed."
+          else
+            git commit -m "chore: update video reference DNA"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

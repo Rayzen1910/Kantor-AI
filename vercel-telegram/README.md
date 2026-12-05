@@ -35,10 +35,17 @@ previews are still sent to the configured Telegram group.
 
 - `/buat_video` or `/buat_video <topik>` starts a production request.
 - `/kuota` reports today's quota in WIB.
+- `/status` reports the latest production and next scheduled upload.
+- Send a video with caption `/set_referensi` to analyze and update the
+  original visual direction used by the renderer.
 
-GitHub Actions runs the production pipeline without opening `index.html`.
-Successful runs create and send `output/paket_jadi_gini.txt` and the Edge TTS
-Indonesian voice-over `output/raka_vo.mp3` to the configured Telegram group.
+GitHub Actions runs the production pipeline without opening `index.html` or
+assembling the video manually. It generates per-phrase Indonesian Edge TTS,
+renders a 1080x1920 MP4 with Pillow and FFmpeg, sends the MP4 and production
+package to the configured Telegram group, then schedules the same local MP4
+through YouTube Data API. The renderer enforces a strict 15,000,000-byte limit.
+Reference videos update `style_referensi.json` through the Gemini File API;
+the built-in initial visual guide uses general cutout-motion-graphic traits.
 
 The quota is two production attempts per WIB calendar day. A reservation is
 made before production and released if generation or packaging fails. If the
@@ -47,7 +54,25 @@ used to prevent a duplicate production. Topic history is kept
 without a rolling limit in `riwayat_topik.json`; the existing entries from
 `riwayat_topik.txt` are migrated as seed topics. New automatically selected
 topics are checked semantically against the full history, with up to three
-topic-generation attempts. Manually supplied topics skip the duplicate gate.
+topic-generation attempts. Manually supplied topics are also checked and
+produce a warning if similar, but production continues.
 
 GitHub Actions secrets for Gemini and Telegram output must also be configured
 in the `Kantor-AI` repository.
+
+To schedule an assembled video, send an `.mp4` video to the bot from the
+allowed Telegram account. An optional caption becomes the YouTube title.
+The hosted Telegram Bot API limits bot downloads to 20 MB; larger files must
+be compressed before sending or handled through a separately configured local
+Bot API server.
+Configure the repository secrets `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, and
+`YT_REFRESH_TOKEN` for a YouTube OAuth client with upload and read access.
+The upload workflow compares average views for older channel videos by their
+WIB publication hour, selects an available 05:00, 09:00, 12:00, 17:00, or
+21:00 slot, and keeps at most one scheduled video per WIB date in
+`jadwal_upload.json`.
+
+The repository-root `index.html` reads public production JSON and
+`style_referensi.json` without a GitHub token, refreshes every 15 seconds, and
+provides a Sync Telegram button. Its Gemini-powered studio cycle is a local
+simulation; the production link opens Telegram with `/buat_video` ready to send.
