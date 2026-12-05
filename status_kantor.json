@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T10:46:06+07:00",
+  "updated_at": "2026-12-05T12:03:07+07:00",
   "status_sistem": "IDLE",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -177,6 +177,11 @@
       "waktu": "2026-12-05T10:46:06+07:00",
       "agen": "Telegram",
       "pesan": "Pengguna memeriksa kuota produksi dan upload."
+    },
+    {
+      "waktu": "2026-12-05T12:03:07+07:00",
+      "agen": "Telegram",
+      "pesan": "Video manual diterima untuk antrean upload YouTube."
     }
   ]
 }
