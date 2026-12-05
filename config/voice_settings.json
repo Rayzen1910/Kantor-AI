@@ -1,8 +1,8 @@
 {
-  "active": false,
-  "nama_sampel": "Default",
-  "file_name": "",
-  "sample_path": "",
+  "active": true,
+  "nama_sampel": "Generated Audio December 04, 2026 - 4_55AM.wav",
+  "file_name": "Generated Audio December 04, 2026 - 4_55AM.wav",
+  "sample_path": "assets/voice_sample.wav",
   "gaya_bicara": "Hangat, jelas, dan mengalir seperti pencerita edukasi.",
   "kecepatan": "sedang",
   "intonasi": "Naik pada hook, stabil informatif di isi, tegas di penutup.",
@@ -11,5 +11,5 @@
   "rate_edge_tts": "+2%",
   "pitch_edge_tts": "+0Hz",
   "catatan_gaya": "Baca sebagai satu paragraf utuh yang natural dan konsisten.",
-  "updated_at": null
+  "updated_at": "2026-12-05T07:20:23.656Z"
 }
