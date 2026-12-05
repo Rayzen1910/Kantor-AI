@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T12:03:54+07:00",
+  "updated_at": "2026-12-05T12:03:56+07:00",
   "status_sistem": "IDLE",
   "batch_aktif": {
     "judul": "KENAPA? Jari Keriput Pas Berenang: Bukan Karena Masuk Air! #Shorts",
@@ -55,7 +55,7 @@
     "vo": 1,
     "render": 1,
     "waiting_approval": 1,
-    "error": 1
+    "error": 2
   },
   "logs": [
     {
@@ -202,6 +202,11 @@
       "waktu": "2026-12-05T12:03:54+07:00",
       "agen": "Sistem",
       "pesan": "Analisis video referensi dimulai."
+    },
+    {
+      "waktu": "2026-12-05T12:03:56+07:00",
+      "agen": "Sora",
+      "pesan": "Penjadwalan YouTube gagal: ('invalid_scope: Bad Request', {'error': 'invalid_scope', 'error_description': 'Bad Request'})"
     }
   ]
 }
