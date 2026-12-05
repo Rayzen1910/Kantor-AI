@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:49:03+07:00",
+  "updated_at": "2026-12-05T09:49:18+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "TIMELINE & QC"
+    "tahap": "METADATA"
   },
   "agen": {
     "Nara": {
@@ -28,9 +28,9 @@
       "output_terakhir": "Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS. [jeda] Ternyata... ini perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalo saraf seseorang rusak, jarinya nggak bakal keriput biarpun berendam SEHARIAN. [jeda] Nah... JADI GINI. Kerutan ini fungsinya mirip alur ban mobil off-road. [jeda] Biar tangan kita punya 'grip' maksimal pas megang benda basah. [tekan] Ini fitur evolusi biar nenek moyang kita dulu gampang nangkep ikan atau"
     },
     "Arka": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menyusun timeline dan checklist QC",
-      "output_terakhir": ""
+      "output_terakhir": "{\n  \"timeline\": [\n    {\n      \"scene\": 1,\n      \"timestamp\": \"00:00 - 00:09\",\n      \"durasi\": 9,\n      \"visual\": \"Animasi zoom-in jari mengerut dengan overlay ikon spons bertanda silang merah.\",\n      \"audio_vo\": \"Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS.\",\n      \"instruksi_editor\": \"Gunakan transisi Cut tajam di akhir scene untuk memberi kesan penegasan.\"\n    },\n    {\n      \"scene\": 2,\n      \"timestamp\": \"00:09 - 00:20\",\n      \""
     },
     "Dira": {
       "status": "IDLE",
@@ -112,6 +112,11 @@
       "waktu": "2026-12-05T09:49:03+07:00",
       "agen": "Arka",
       "pesan": "Arka: Menyusun timeline dan checklist QC"
+    },
+    {
+      "waktu": "2026-12-05T09:49:18+07:00",
+      "agen": "Arka",
+      "pesan": "Arka menyelesaikan timeline dan quality checklist."
     }
   ]
 }
