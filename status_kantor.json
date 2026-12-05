@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:49:54+07:00",
+  "updated_at": "2026-12-05T09:49:55+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "RENDER"
+    "tahap": "VOICE OVER"
   },
   "agen": {
     "Nara": {
@@ -23,8 +23,8 @@
       "output_terakhir": "{\n  \"scene\": [\n    {\n      \"nomor\": 1,\n      \"durasi_detik\": 9,\n      \"visual\": \"Animasi zoom-in jari yang mulai mengerut di dalam air, disusul munculnya ikon spons yang diberi tanda silang besar (X).\",\n      \"teks_layar\": \"BUKAN KARENA AIR!\",\n      \"warna_latar\": \"#1E1F24\",\n      \"warna_aksen\": \"#FFC107\",\n      \"transisi\": \"Cut\"\n    },\n    {\n      \"nomor\": 2,\n      \"durasi_detik\": 11,\n      \"visual\": \"Motion graphic aliran listrik dari ikon otak menyusuri jalur saraf hingga ke ujung jari yang l"
     },
     "Raka": {
-      "status": "SELESAI",
-      "tugas_terakhir": "Menyiapkan naskah voice-over",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Membuat audio voice-over per frasa",
       "output_terakhir": "Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS. [jeda] Ternyata... ini perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalo saraf seseorang rusak, jarinya nggak bakal keriput biarpun berendam SEHARIAN. [jeda] Nah... JADI GINI. Kerutan ini fungsinya mirip alur ban mobil off-road. [jeda] Biar tangan kita punya 'grip' maksimal pas megang benda basah. [tekan] Ini fitur evolusi biar nenek moyang kita dulu gampang nangkep ikan atau"
     },
     "Arka": {
@@ -147,6 +147,11 @@
       "waktu": "2026-12-05T09:49:54+07:00",
       "agen": "Sora",
       "pesan": "Sora menyiapkan metadata; upload menunggu persetujuan manusia."
+    },
+    {
+      "waktu": "2026-12-05T09:49:55+07:00",
+      "agen": "Raka",
+      "pesan": "Raka mulai membuat audio VO yang disinkronkan dengan storyboard."
     }
   ]
 }
