@@ -36,3 +36,52 @@ test("isometric office provides eight interactive workstations and avatars", () 
   assert.match(dashboard, /clear-agent-selection/);
   assert.match(dashboard, /addEventListener\("keydown"/);
 });
+
+test("lounge status, legend contrast, and idle overview stay clear", () => {
+  assert.match(dashboard, /LOUNGE · Area rehat agen/);
+  assert.match(dashboard, /Klik avatar untuk detail/);
+  assert.match(dashboard, /#22C55E/i);
+  assert.match(dashboard, /#38BDF8/i);
+  assert.match(dashboard, /status === "SELESAI" \? "SELESAI" : "IDLE"/);
+  assert.match(dashboard, /"Tidak ada pipeline aktif"/);
+});
+
+test("idle lounge avatars retain safe padding inside the lounge polygon", () => {
+  const polygonMatch = dashboard.match(/class="lounge-zone" points="([^"]+)"/);
+  const positionsMatch = dashboard.match(/const LOUNGE_POSITIONS = \{([\s\S]*?)\n    \};/);
+  assert.ok(polygonMatch);
+  assert.ok(positionsMatch);
+  const polygon = polygonMatch[1].split(/\s+/).map((point) => point.split(",").map(Number));
+  const positions = [...positionsMatch[1].matchAll(/(\w+): \[(\d+), (\d+)\]/g)];
+  assert.equal(positions.length, 8);
+
+  const contains = ([x, y]) => polygon.reduce((inside, [x1, y1], index) => {
+    const [x2, y2] = polygon[(index + 1) % polygon.length];
+    const crosses = (y1 > y) !== (y2 > y)
+      && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1;
+    return crosses ? !inside : inside;
+  }, false);
+  const edgeDistance = ([x, y], [x1, y1], [x2, y2]) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const fraction = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - (x1 + fraction * dx), y - (y1 + fraction * dy));
+  };
+
+  for (const [, , xText, yText] of positions) {
+    const x = Number(xText);
+    const y = Number(yText);
+    const box = [
+      [x - 34 * 0.78, y - 58 * 0.78],
+      [x + 34 * 0.78, y - 58 * 0.78],
+      [x - 34 * 0.78, y + 34 * 0.78],
+      [x + 34 * 0.78, y + 34 * 0.78]
+    ];
+    for (const corner of box) {
+      assert.ok(contains(corner), `avatar at ${x},${y} extends outside the lounge`);
+      const clearance = Math.min(...polygon.map((point, index) =>
+        edgeDistance(corner, point, polygon[(index + 1) % polygon.length])));
+      assert.ok(clearance >= 29, `avatar at ${x},${y} has only ${clearance.toFixed(1)} units of clearance`);
+    }
+  }
+});

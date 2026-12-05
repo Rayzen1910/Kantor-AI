@@ -67,8 +67,8 @@
       align-items: center; gap: 14px; margin-bottom: 14px;
     }
     .system-state { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 750; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .dot.live { background: var(--green); box-shadow: 0 0 12px #42d39280; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #38BDF8; }
+    .dot.live { background: #22C55E; box-shadow: 0 0 12px #22c55e80; }
     .stage { margin-top: 5px; color: var(--muted); font-size: 13px; }
     .quota-group { display: flex; gap: 8px; }
     .quota {
@@ -94,6 +94,8 @@
     .office-wall-shadow { fill: #1b2733; opacity: .8; }
     .office-label { fill: #b7c8d8; font: 700 15px system-ui, sans-serif; letter-spacing: .12em; }
     .office-sub-label { fill: #8fa3b6; font: 12px system-ui, sans-serif; }
+    .lounge-title { fill: #e3f2f8; font: 700 12px system-ui, sans-serif; text-anchor: end; }
+    .lounge-hint { fill: #b8cfdd; font: 11px system-ui, sans-serif; text-anchor: middle; }
     .office-station, .office-avatar { cursor: pointer; outline: none; }
     .desk-shadow { fill: #111922; opacity: .75; }
     .desk-top { fill: #8c6747; stroke: #c99d6d; stroke-width: 2; }
@@ -101,7 +103,7 @@
     .desk-monitor { fill: #17212b; stroke: #8aa0b4; stroke-width: 1.5; }
     .desk-screen { fill: #304b5e; }
     .desk-status { fill: #728396; stroke: #17212b; stroke-width: 2; }
-    .office-station[data-status="BEKERJA"] .desk-status { fill: var(--green); }
+    .office-station[data-status="BEKERJA"] .desk-status { fill: #22C55E; }
     .office-station.is-selected .desk-top,
     .office-station:focus .desk-top { stroke: #fff0a8; stroke-width: 4; }
     .station-name { fill: #f0f4f8; font: 800 13px system-ui, sans-serif; }
@@ -109,22 +111,24 @@
     .lounge-zone { fill: #253a3a; stroke: #56a68c; stroke-width: 2; }
     .lounge-sofa { fill: #397c70; stroke: #72bca5; stroke-width: 2; }
     .lounge-pillow { fill: #e2b875; }
-    .avatar-ring { fill: none; stroke: var(--green); stroke-width: 3; opacity: 0; }
-    .office-avatar.is-working .avatar-ring { opacity: .9; animation: agentPulse 1.4s ease-in-out infinite; }
+    .avatar-ring { fill: none; stroke: #38BDF8; stroke-width: 3; opacity: .85; }
+    .office-avatar.is-working .avatar-ring { stroke: #22C55E; opacity: .9; animation: agentPulse 1.4s ease-in-out infinite; }
+    .office-avatar.in-lounge { transform-box: view-box; }
     .avatar-head { fill: #efc69a; stroke: #513d33; stroke-width: 1.5; }
     .avatar-body { fill: var(--agent-color, #70b7ff); stroke: #17212b; stroke-width: 2; }
     .avatar-chair { fill: #506274; stroke: #9db1c4; stroke-width: 1.5; }
     .avatar-name { fill: #edf2f7; font: 700 11px system-ui, sans-serif; text-anchor: middle; }
     .speech-bubble { fill: #111a23; stroke: #8da7bd; stroke-width: 1.5; }
-    .office-avatar.is-working .speech-bubble { stroke: var(--green); }
+    .office-avatar.is-working .speech-bubble { stroke: #22C55E; }
     .speech-text { fill: #edf2f7; font: 700 10px system-ui, sans-serif; text-anchor: middle; }
+    .office-avatar.in-lounge .speech-text { font-size: 13px; }
     .office-station.is-selected .desk-status { stroke: #fff0a8; stroke-width: 3; }
     .agent.is-selected { outline: 2px solid #ffc96e; outline-offset: 1px; }
     .office-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
     .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .legend-dot.working { background: var(--green); }
-    .legend-dot.lounge { background: #56a68c; }
+    .legend-dot.working { background: #22C55E; }
+    .legend-dot.lounge { background: #38BDF8; }
     @keyframes agentPulse { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.18); } }
     .metrics, .agents { display: grid; gap: 10px; }
     .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 14px; }
@@ -255,8 +259,8 @@
               <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#080c11" flood-opacity=".45"/>
             </filter>
           </defs>
-          <polygon class="office-floor" points="45,125 855,8 1380,220 1320,480 565,585 45,350"/>
-          <polygon class="office-floor-grid" points="45,125 855,8 1380,220 1320,480 565,585 45,350"/>
+          <polygon class="office-floor" points="45,125 855,8 1380,220 1380,480 565,585 45,350"/>
+          <polygon class="office-floor-grid" points="45,125 855,8 1380,220 1380,480 565,585 45,350"/>
           <polygon class="office-wall-shadow" points="45,125 45,190 565,585 565,520"/>
           <polygon class="office-wall" points="45,125 855,8 855,68 45,190"/>
           <text class="office-label" x="370" y="475">RUANG KERJA</text>
@@ -339,17 +343,20 @@
           </g>
 
           <g aria-label="Lounge dan sofa">
-            <polygon class="lounge-zone" points="850,240 1160,210 1300,300 1270,480 950,500 830,400"/>
-            <text class="office-label" x="1055" y="239">LOUNGE</text>
-            <text class="office-sub-label" x="1057" y="258">Area rehat agen</text>
-            <polygon class="lounge-sofa" points="1007,330 1112,306 1215,348 1110,374"/>
-            <polygon class="lounge-sofa" points="1007,330 1007,350 1110,394 1110,374"/>
-            <polygon class="lounge-sofa" points="1110,374 1215,348 1215,368 1110,394"/>
-            <polygon class="lounge-pillow" points="1060,335 1082,329 1098,337 1076,344"/>
-            <polygon class="lounge-pillow" points="1123,351 1145,345 1161,353 1139,360"/>
-            <ellipse cx="958" cy="392" rx="58" ry="17" fill="#36554e" stroke="#588879" stroke-width="2"/>
-            <polygon points="928,375 960,365 990,378 958,389" fill="#c8955f"/>
-            <text class="office-sub-label" x="893" y="424">Klik avatar untuk detail</text>
+            <polygon class="lounge-zone" points="830,220 1160,180 1380,300 1380,470 950,520 800,400"/>
+            <text class="lounge-title" x="1348" y="322">LOUNGE · Area rehat agen</text>
+            <g class="lounge-furniture" transform="translate(211 70) scale(.8)" aria-label="Sofa dan meja lounge">
+              <polygon class="lounge-sofa" points="1007,330 1112,306 1215,348 1110,374"/>
+              <polygon class="lounge-sofa" points="1007,330 1007,350 1110,394 1110,374"/>
+              <polygon class="lounge-sofa" points="1110,374 1215,348 1215,368 1110,394"/>
+              <polygon class="lounge-pillow" points="1060,335 1082,329 1098,337 1076,344"/>
+              <polygon class="lounge-pillow" points="1123,351 1145,345 1161,353 1139,360"/>
+              <g transform="translate(180 38)">
+                <ellipse cx="958" cy="392" rx="58" ry="17" fill="#36554e" stroke="#588879" stroke-width="2"/>
+                <polygon points="928,375 960,365 990,378 958,389" fill="#c8955f"/>
+              </g>
+            </g>
+            <text class="lounge-hint" x="1100" y="470">Klik avatar untuk detail</text>
           </g>
 
           <g class="office-avatar" data-avatar="Nara" style="--agent-color:#68b8d7" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Nara">
@@ -522,8 +529,8 @@
     const state = {};
     let selectedAgent = null;
     const LOUNGE_POSITIONS = {
-      Nara: [870, 300], Bima: [1000, 300], Kirana: [1130, 300], Raka: [1260, 300],
-      Arka: [870, 450], Dira: [1000, 450], Tari: [1130, 450], Sora: [1260, 450]
+      Nara: [920, 330], Bima: [970, 310], Kirana: [1130, 280], Raka: [1320, 390],
+      Arka: [920, 410], Dira: [970, 390], Tari: [1200, 390], Sora: [1250, 420]
     };
     const todayWib = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit"
@@ -639,8 +646,9 @@
         const isWorking = status === "BEKERJA";
         const x = isWorking ? deskX + 70 : loungeX;
         const y = isWorking ? deskY + 48 : loungeY;
-        avatar.style.transform = `translate(${x}px, ${y}px)`;
+        avatar.style.transform = `translate(${x}px, ${y}px)${isWorking ? "" : " scale(.78)"}`;
         avatar.classList.toggle("is-working", isWorking);
+        avatar.classList.toggle("in-lounge", !isWorking);
         avatar.classList.toggle("is-selected", selectedAgent === name);
         avatar.dataset.status = status;
         station.dataset.status = status;
@@ -648,8 +656,18 @@
         const task = String(data.tugas_terakhir || "").trim();
         const bubble = isWorking
           ? (task || "SEDANG BEKERJA")
-          : status === "SELESAI" ? "SELESAI · LOUNGE" : "IDLE · LOUNGE";
+          : status === "SELESAI" ? "SELESAI" : "IDLE";
+        const bubbleRect = avatar.querySelector("rect.speech-bubble");
+        const bubbleTail = avatar.querySelector("path.speech-bubble");
+        bubbleRect.setAttribute("x", isWorking ? "-63" : "-34");
+        bubbleRect.setAttribute("y", isWorking ? "-82" : "-58");
+        bubbleRect.setAttribute("width", isWorking ? "126" : "68");
+        bubbleRect.setAttribute("height", isWorking ? "27" : "22");
+        bubbleTail.setAttribute("d", isWorking
+          ? "M-8 -55 L0 -47 L8 -55Z"
+          : "M-7 -36 L0 -30 L7 -36Z");
         const bubbleText = avatar.querySelector("[data-bubble-text]");
+        bubbleText.setAttribute("y", isWorking ? "-64" : "-43");
         bubbleText.textContent = bubble.length > 19 ? `${bubble.slice(0, 18)}…` : bubble;
         bubbleText.setAttribute("aria-label", bubble);
         avatar.setAttribute("aria-label", `${name}, ${status}${task ? `, ${task}` : ""}. Pilih untuk menyorot detail.`);
@@ -683,7 +701,9 @@
       document.getElementById("system-dot").classList.toggle("live", working);
       setText("system-label", working ? "BEKERJA · LIVE" : "IDLE");
       const batch = status.batch_aktif || {};
-      setText("active-stage", [batch.judul, batch.seri, batch.tahap].filter(Boolean).join(" · ") || "Menunggu batch produksi.");
+      setText("active-stage", working
+        ? [batch.judul, batch.seri, batch.tahap].filter(Boolean).join(" · ") || "Pipeline sedang berjalan."
+        : "Tidak ada pipeline aktif");
       setText("batch-label", batch.judul ? `${batch.seri || "BATCH"} · ${batch.tahap || ""}` : "BELUM ADA BATCH");
 
       const quota = state.quota || {};
