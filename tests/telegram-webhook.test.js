@@ -491,3 +491,173 @@ test("4-bot group relay (/gas), direct reply to Bima, gas_render callback, and u
     delete global.fetch;
   }
 });
+
+test("webhook analyzes reference video <= 20MB with Gemini, rejects > 20MB, and supports /cek_bot", async () => {
+  const originalEnv = { ...process.env };
+  const telegramMessages = [];
+  const savedFiles = {};
+  let geminiCalls = 0;
+
+  process.env.BOT_NARA = "nara-live";
+  process.env.BOT_BIMA = "bima-live";
+  process.env.BOT_KIRANA = "kirana-live";
+  process.env.BOT_RAKA = "";
+  process.env.ALLOWED_USER_ID = "777";
+  process.env.TELEGRAM_WEBHOOK_SECRET = "secret-token";
+  process.env.GH_OWNER = "Rayzen1910";
+  process.env.GH_REPO = "Kantor-AI";
+  process.env.GH_PAT = "gh-token";
+  process.env.GEMINI_API_KEY = "gem-key";
+
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    const botMatch = target.match(/\/bot([^/]+)\/([a-zA-Z]+)(?:\?|$)/);
+    if (botMatch) {
+      const [, botToken, method] = botMatch;
+      if (method === "sendChatAction") {
+        return { ok: true, status: 200, async json() { return { ok: true, result: true }; } };
+      }
+      if (method === "sendMessage") {
+        const body = JSON.parse(options.body);
+        telegramMessages.push({ botToken, text: body.text });
+        return { ok: true, status: 200, async json() { return { ok: true, result: { message_id: telegramMessages.length } }; } };
+      }
+      if (method === "getMe") {
+        const names = { "nara-live": "Nara_bot", "bima-live": "Bima_bot", "kirana-live": "Kirana_bot" };
+        if (names[botToken]) {
+          return { ok: true, status: 200, async json() { return { ok: true, result: { username: names[botToken] } }; } };
+        }
+        return { ok: false, status: 401, async json() { return { ok: false, description: "Unauthorized" }; } };
+      }
+      if (method === "getFile") {
+        return { ok: true, status: 200, async json() { return { ok: true, result: { file_path: "videos/ref.mp4" } }; } };
+      }
+    }
+    if (target.includes("/file/bot") && target.endsWith("videos/ref.mp4")) {
+      return { ok: true, status: 200, async arrayBuffer() { return Uint8Array.from([1, 2, 3, 4]).buffer; } };
+    }
+    if (target.includes("generativelanguage.googleapis.com") && target.includes("generateContent")) {
+      geminiCalls += 1;
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            candidates: [{
+              content: {
+                parts: [{
+                  text: JSON.stringify({
+                    nama: "Scrapbook Retro",
+                    palet: { kertas: "#F5E6CC", gelap: "#1D1E22", kuning: "#FFD54F", merah: "#E53935", grid: "#D7C4A3", putih: "#FFFFFF" },
+                    latar: "Kertas bertekstur dengan grid tipis.",
+                    cutout: "Cutout stiker dengan outline putih tebal.",
+                    tipografi: "Sans-serif bold kuning-putih di tengah bawah.",
+                    animasi: "Pop-in elastis dan zoom halus.",
+                    transisi: "Whip-pan cepat tiap 2.5 detik.",
+                    pacing: "Cepat, 1 ide per frasa.",
+                    nuansa_audio: "Whoosh + pop kertas."
+                  })
+                }]
+              }
+            }]
+          };
+        }
+      };
+    }
+    if (target.includes("/contents/")) {
+      const filePath = target.split("/contents/")[1].split("?")[0];
+      if (!options.method || options.method === "GET") {
+        if (!savedFiles[filePath]) {
+          return { ok: false, status: 404, async json() { return { message: "Not Found" }; } };
+        }
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return {
+              sha: "sha-1",
+              content: Buffer.from(JSON.stringify(savedFiles[filePath])).toString("base64")
+            };
+          }
+        };
+      }
+      if (options.method === "PUT") {
+        const body = JSON.parse(options.body);
+        savedFiles[filePath] = JSON.parse(Buffer.from(body.content, "base64").toString("utf8"));
+        return { ok: true, status: 200, async json() { return { content: { sha: "sha-2" } }; } };
+      }
+    }
+    throw new Error(`Unexpected fetch: ${target}`);
+  };
+
+  const sendPayload = async (body) => {
+    const res = makeResponse();
+    await handler(
+      { method: "POST", headers: { "x-telegram-bot-api-secret-token": "secret-token" }, body },
+      res
+    );
+    return res;
+  };
+
+  try {
+    // 1. Video > 20 MB rejected by Kirana without calling Gemini
+    const bigRes = await sendPayload({
+      update_id: 90,
+      message: {
+        message_id: 1,
+        from: { id: 777, is_bot: false },
+        chat: { id: 12 },
+        caption: "/set_referensi",
+        video: { file_id: "vid-big", file_size: 25 * 1024 * 1024, mime_type: "video/mp4" }
+      }
+    });
+    assert.equal(bigRes.statusCode, 200);
+    assert.equal(geminiCalls, 0);
+    assert.equal(telegramMessages[0].botToken, "kirana-live");
+    assert.match(telegramMessages[0].text, /20 MB/i);
+
+    // 2. Reply /set_referensi to video <= 20 MB triggers Gemini analysis and saves config/reference_style.json
+    const okRes = await sendPayload({
+      update_id: 91,
+      message: {
+        message_id: 2,
+        from: { id: 777, is_bot: false },
+        chat: { id: 12 },
+        text: "/set_referensi",
+        reply_to_message: {
+          video: { file_id: "vid-ok", file_size: 4 * 1024 * 1024, mime_type: "video/mp4" }
+        }
+      }
+    });
+    assert.equal(okRes.statusCode, 200);
+    assert.equal(geminiCalls, 1);
+    assert.equal(savedFiles["config/reference_style.json"].nama, "Scrapbook Retro");
+    assert.equal(savedFiles["config/reference_style.json"].palet.kertas, "#F5E6CC");
+    assert.equal(telegramMessages[1].botToken, "kirana-live");
+    assert.match(telegramMessages[1].text, /#F5E6CC/);
+
+    // 3. /cek_bot reports active vs missing bots and greets from active bots
+    const cekRes = await sendPayload({
+      update_id: 92,
+      message: {
+        message_id: 3,
+        from: { id: 777, is_bot: false },
+        chat: { id: 12 },
+        text: "/cek_bot"
+      }
+    });
+    assert.equal(cekRes.statusCode, 200);
+    const report = telegramMessages[2].text;
+    assert.match(report, /@Nara_bot/);
+    assert.match(report, /@Bima_bot/);
+    assert.match(report, /@Kirana_bot/);
+    assert.match(report, /Token belum diatur/);
+    assert.deepEqual(
+      telegramMessages.slice(3).map((m) => m.botToken),
+      ["nara-live", "bima-live", "kirana-live"]
+    );
+  } finally {
+    process.env = originalEnv;
+    delete global.fetch;
+  }
+});

@@ -29,6 +29,7 @@ VOICE_REF_CONFIG = Path("config/voice_settings.json")
 LEGACY_VOICE_REF_CONFIG = Path("referensi/suara/suara_raka.json")
 VOICE_SAMPLE_DIR = Path("assets")
 VISUAL_REF_DIR = Path("referensi/visual")
+REFERENCE_STYLE_PATH = Path("config/reference_style.json")
 
 SAFE_TOP = 88
 SAFE_BOTTOM = 168
@@ -154,12 +155,16 @@ def _hex_rgb(value, fallback):
 
 
 def _load_style(path):
-    if not path.exists():
+    target_path = path
+    if path.name == "style_referensi.json" and REFERENCE_STYLE_PATH.exists():
+        if not path.exists() or REFERENCE_STYLE_PATH.stat().st_mtime >= path.stat().st_mtime:
+            target_path = REFERENCE_STYLE_PATH
+    if not target_path.exists():
         return DEFAULT_STYLE.copy()
-    with path.open("r", encoding="utf-8") as file:
+    with target_path.open("r", encoding="utf-8") as file:
         source = json.load(file)
     if not isinstance(source, dict):
-        raise ValueError("style_referensi.json harus berupa objek JSON.")
+        raise ValueError("File style referensi harus berupa objek JSON.")
     style = DEFAULT_STYLE.copy()
     style.update(source)
     palette = dict(DEFAULT_STYLE["palet"])

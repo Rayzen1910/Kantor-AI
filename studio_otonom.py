@@ -47,6 +47,7 @@ OFFICE_STATUS_FILE = "status_kantor.json"
 AGENT_SKILLS_FILE = "skills_agen.json"
 OUTPUT_DIR = "output"
 STYLE_FILE = "style_referensi.json"
+REFERENCE_STYLE_FILE = "config/reference_style.json"
 VIDEO_OUTPUT_FILE = os.path.join(OUTPUT_DIR, "video_final.mp4")
 MAX_VIDEO_FILE_BYTES = 15_000_000
 PALETTE = "Warm Cream #F3DFC1, Dark Charcoal #1E1F24, dan Amber #FFC107"
@@ -55,6 +56,22 @@ GITHUB_REPOSITORY = os.getenv("GITHUB_REPOSITORY", "").strip()
 GITHUB_BRANCH = os.getenv("GITHUB_REF_NAME", "main").strip()
 TELEGRAM_UPDATE_ID = os.getenv("TELEGRAM_UPDATE_ID", "").strip()
 # ===============================================
+
+
+def load_reference_style() -> dict:
+    candidates = [p for p in (REFERENCE_STYLE_FILE, STYLE_FILE) if os.path.exists(p)]
+    if not candidates:
+        return {}
+    candidates.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+    for path in candidates:
+        try:
+            with open(path, "r", encoding="utf-8") as file:
+                data = json.load(file)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            continue
+    return {}
 
 
 def today_wib() -> str:
@@ -976,10 +993,22 @@ def main():
             "Menyusun storyboard dan referensi visual",
             stage="REFERENSI VISUAL",
         )
+        ref_style = load_reference_style()
+        ref_style_hint = ""
+        if ref_style:
+            palet_str = json.dumps(ref_style.get("palet", {}), ensure_ascii=False)
+            ref_style_hint = (
+                f" Ikuti gaya referensi aktif: palet {palet_str}, "
+                f"latar '{ref_style.get('latar', '')}', "
+                f"cutout '{ref_style.get('cutout', '')}', "
+                f"tipografi '{ref_style.get('tipografi', '')}', "
+                f"animasi '{ref_style.get('animasi', '')}', "
+                f"transisi '{ref_style.get('transisi', '')}'."
+            )
         kirana_data = call_gemini_json(
             "Kirana — Referensi Motion Graphic",
             f"Buat tepat 5 scene referensi motion graphic untuk topik {topic_title}, "
-            f"berdasarkan naskah: {bima_out}. Gunakan palet {PALETTE}; tiap scene memiliki "
+            f"berdasarkan naskah: {bima_out}. Gunakan palet {PALETTE};{ref_style_hint} tiap scene memiliki "
             "nomor, durasi_detik, visual, teks_layar (maksimal 4 kata), warna_latar, "
             "warna_aksen, dan transisi. Total durasi harus di bawah 60 detik. "
             'Keluarkan JSON {"scene":[{"nomor":1,"durasi_detik":8,"visual":"..."}]}.',

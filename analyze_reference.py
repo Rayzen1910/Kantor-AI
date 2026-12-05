@@ -15,6 +15,7 @@ from upload_youtube import download_telegram_video
 
 
 STYLE_FILE = Path("style_referensi.json")
+REFERENCE_STYLE_FILE = Path("config/reference_style.json")
 VISUAL_REF_DIR = Path("referensi/visual")
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
@@ -239,22 +240,30 @@ def analyze_reference(file_id, media_type="video"):
         with STYLE_FILE.open("w", encoding="utf-8") as file:
             json.dump(style, file, ensure_ascii=False, indent=2)
             file.write("\n")
+        REFERENCE_STYLE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with REFERENCE_STYLE_FILE.open("w", encoding="utf-8") as file:
+            json.dump(style, file, ensure_ascii=False, indent=2)
+            file.write("\n")
 
         palette = style["palet"]
         image_note = f"\nGambar tersimpan: {style['referensi_gambar']}" if style.get("referensi_gambar") else ""
         report = (
-            "✅ DNA visual referensi berhasil dianalisis dan disimpan.\n"
+            "🎨 Kirana selesai membedah gaya visual referensi & menguncinya ke config/reference_style.json:\n"
             f"Nama: {style.get('nama', 'Cutout Motion Explainer')}\n"
             f"Palet: kertas {palette['kertas']}, gelap {palette['gelap']}, "
             f"kuning {palette['kuning']}, merah {palette['merah']}\n"
-            f"Ilustrasi: {style['cutout'][:500]}\n"
-            f"Tipografi: {style['tipografi'][:400]}\n"
-            f"Animasi: {style['animasi'][:400]}\n"
-            f"Transisi: {style['transisi'][:400]}\n"
-            f"Pacing: {style['pacing'][:400]}"
+            f"Latar & Cutout: {style['latar'][:220]} | {style['cutout'][:260]}\n"
+            f"Tipografi: {style['tipografi'][:250]}\n"
+            f"Animasi & Transisi: {style['animasi'][:220]} ({style['transisi'][:180]})\n"
+            f"Pacing: {style['pacing'][:220]}"
             f"{image_note}"
         )
-        telegram_send_message(bot_token, chat_id, report)
+        kirana_token = (
+            os.getenv("TELEGRAM_BOT_TOKEN_KIRANA", "").strip()
+            or os.getenv("BOT_KIRANA", "").strip()
+            or bot_token
+        )
+        telegram_send_message(kirana_token, chat_id, report)
         record_office_event(
             "Analisis gambar referensi scrapbook selesai." if is_image else "Analisis DNA video referensi selesai."
         )

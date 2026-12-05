@@ -32,6 +32,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_NARA || secrets.BOT_NARA }}
+          TELEGRAM_BOT_TOKEN_KIRANA: ${{ secrets.TELEGRAM_BOT_TOKEN_KIRANA || secrets.BOT_KIRANA }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
           REFERENCE_FILE_ID: ${{ github.event.client_payload.file_id }}
           REFERENCE_MEDIA_TYPE: ${{ github.event.client_payload.media_type }}
@@ -46,7 +47,7 @@ jobs:
           git config --local user.email "bot@studio-ai.local"
           git config --local user.name "Motion AI Bot"
           git pull --rebase origin "$GITHUB_REF_NAME"
-          git add style_referensi.json
+          git add style_referensi.json config/reference_style.json
           if [ -d referensi/visual ]; then
             git add referensi/visual/
           fi
