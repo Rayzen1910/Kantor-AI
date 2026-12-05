@@ -27,6 +27,18 @@ test("dashboard inline script parses", () => {
   assert.doesNotThrow(() => new vm.Script(script[1]));
 });
 
+test("agent skill controls use JSZip and the GitHub Contents API without persisting PATs", () => {
+  assert.match(dashboard, /jszip\/3\.10\.1\/jszip\.min\.js/);
+  assert.match(dashboard, /skills_agen\.json/);
+  assert.match(dashboard, /Upload Skill \(\.zip\)/);
+  assert.match(dashboard, /Lihat \/ Edit Instruksi/);
+  assert.match(dashboard, /Reset Default/);
+  assert.match(dashboard, /Download Template Skill \(\.zip\)/);
+  assert.match(dashboard, /api\.github\.com\/repos\/Rayzen1910\/Kantor-AI\/contents/);
+  assert.match(dashboard, /github-token/);
+  assert.doesNotMatch(dashboard, /localStorage/);
+});
+
 test("isometric office provides eight interactive workstations and avatars", () => {
   assert.equal((dashboard.match(/class="office-station" data-agent-target=/g) || []).length, 8);
   assert.equal((dashboard.match(/class="office-avatar" data-avatar=/g) || []).length, 8);

@@ -156,6 +156,34 @@
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
       overflow-wrap: anywhere;
     }
+    .skill-badge {
+      display: inline-flex; align-items: center; max-width: 100%; margin-top: 9px;
+      padding: 3px 8px; border: 1px solid #3c5166; border-radius: 999px;
+      color: #b9d8f2; background: #1b2b3a; font-size: 11px; overflow-wrap: anywhere;
+    }
+    .skill-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .button.small { padding: 6px 8px; font-size: 11px; }
+    .agent-detail { margin-top: 12px; }
+    .skill-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin: 12px 0; }
+    .skill-settings label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+    .skill-settings input { width: 100%; }
+    .skill-message { min-height: 18px; margin: 8px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .skill-message.error { color: var(--red); }
+    .skill-file-input { display: none; }
+    dialog {
+      width: min(680px, calc(100% - 24px)); max-height: 90vh; overflow: auto;
+      color: var(--text); background: var(--panel); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 18px;
+    }
+    dialog::backdrop { background: #05080dcc; }
+    .skill-editor { display: grid; gap: 10px; margin-top: 12px; }
+    .skill-editor label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    .skill-editor textarea { width: 100%; min-height: 45vh; resize: vertical; }
+    .skill-editor input, .skill-editor textarea {
+      border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px;
+      color: var(--text); background: #111821; font: inherit;
+    }
+    .skill-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
     .approval-card {
       border-color: #856634; background: linear-gradient(145deg, #302718, #1d222a 70%);
@@ -216,6 +244,8 @@
       .metric-value { font-size: 21px; }
       .metric-label { font-size: 11px; }
       .columns { grid-template-columns: 1fr; }
+      .skill-settings { grid-template-columns: 1fr; }
+      .skill-settings .button { width: 100%; }
       .panel { padding: 13px; }
       .logs li { grid-template-columns: 1fr; gap: 1px; }
       .style-grid { grid-template-columns: 1fr; }
@@ -445,7 +475,18 @@
         </div>
         <span id="batch-label" class="status">BELUM ADA BATCH</span>
       </div>
+      <div class="skill-settings">
+        <div>
+          <label for="github-token">GitHub PAT dengan izin Contents read/write (hanya di memori tab ini)</label>
+          <input id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel token GitHub sementara">
+        </div>
+        <button id="clear-github-token" class="button" type="button">Hapus Token</button>
+      </div>
+      <p class="section-note">Skill disimpan di repository publik; jangan unggah instruksi yang memuat rahasia atau data pribadi.</p>
+      <input id="skill-file-input" class="skill-file-input" type="file" accept=".zip,application/zip">
+      <p id="skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agents" class="agents"></div>
+      <section id="agent-detail" class="panel agent-detail" aria-live="polite" hidden></section>
     </section>
 
     <div class="columns">
@@ -509,6 +550,20 @@
     <p class="footnote">Data publik disinkronkan tiap 10 detik dari GitHub. Tombol aksi membuka Telegram dengan perintah terisi; kirim perintah di chat bot untuk menjalankannya.</p>
   </main>
 
+  <dialog id="skill-dialog" aria-labelledby="skill-dialog-title">
+    <h2 id="skill-dialog-title">Instruksi Skill Agen</h2>
+    <form id="skill-editor" class="skill-editor">
+      <label>Nama skill<input id="skill-edit-name" maxlength="80" required></label>
+      <label>Deskripsi<input id="skill-edit-description" maxlength="500"></label>
+      <label>Instruksi lengkap<textarea id="skill-edit-instructions" maxlength="30000"></textarea></label>
+      <div class="skill-dialog-actions">
+        <button id="skill-editor-cancel" class="button" type="button">Batal</button>
+        <button class="button primary" type="submit">Simpan Instruksi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script>
     "use strict";
     const REPOSITORY_RAW = "https://raw.githubusercontent.com/Rayzen1910/Kantor-AI/main/";
@@ -524,10 +579,14 @@
       pending: "pending_upload.json",
       schedule: "jadwal_upload.json",
       history: "riwayat_topik.json",
-      style: "style_referensi.json"
+      style: "style_referensi.json",
+      skills: "skills_agen.json"
     };
     const state = {};
     let selectedAgent = null;
+    let activeSkillAgent = null;
+    let skillUploadAgent = null;
+    let githubToken = "";
     const LOUNGE_POSITIONS = {
       Nara: [920, 330], Bima: [970, 310], Kirana: [1130, 280], Raka: [1320, 390],
       Arka: [960, 435], Dira: [1030, 415], Tari: [1200, 390], Sora: [1250, 420]
@@ -561,6 +620,287 @@
       const label = document.getElementById("sync-status");
       label.textContent = message;
       label.style.color = isError ? "var(--red)" : "var(--muted)";
+    }
+
+    function setSkillMessage(message, isError = false) {
+      const label = document.getElementById("skill-message");
+      label.textContent = message;
+      label.classList.toggle("error", isError);
+    }
+
+    function githubContentsUrl(filePath) {
+      const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+      return `https://api.github.com/repos/Rayzen1910/Kantor-AI/contents/${encodedPath}`;
+    }
+
+    async function githubContentsRequest(filePath, options = {}) {
+      if (!githubToken) throw new Error("Masukkan GitHub PAT untuk mengelola skill.");
+      const response = await fetch(githubContentsUrl(filePath), {
+        method: options.method || "GET",
+        headers: {
+          Authorization: `Bearer ${githubToken}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(options.body ? { "Content-Type": "application/json" } : {})
+        },
+        ...(options.body ? { body: JSON.stringify(options.body) } : {})
+      });
+      if (response.status === 404 && (options.method || "GET") === "GET") return null;
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = payload.message ? `: ${payload.message}` : "";
+        throw new Error(`GitHub Contents API HTTP ${response.status}${detail}`);
+      }
+      return payload;
+    }
+
+    function utf8Base64(value) {
+      const bytes = new TextEncoder().encode(value);
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      return btoa(binary);
+    }
+
+    async function writeGithubFile(filePath, content, message) {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const current = await githubContentsRequest(filePath);
+        const payload = {
+          message,
+          content: utf8Base64(content),
+          branch: "main",
+          ...(current && current.sha ? { sha: current.sha } : {})
+        };
+        const response = await fetch(githubContentsUrl(filePath), {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${githubToken}`,
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        if ((response.status === 409 || response.status === 422) && attempt < 4) continue;
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(`Gagal menyimpan ${filePath} (HTTP ${response.status}): ${result.message || "respons tidak valid"}`);
+        }
+        return result;
+      }
+      throw new Error(`Konflik berulang saat menyimpan ${filePath}.`);
+    }
+
+    async function deleteGithubFile(filePath, message) {
+      const current = await githubContentsRequest(filePath);
+      if (!current) return;
+      await githubContentsRequest(filePath, {
+        method: "DELETE",
+        body: { message, sha: current.sha, branch: "main" }
+      });
+    }
+
+    function skillForAgent(agentName) {
+      const skills = state.skills && typeof state.skills === "object" ? state.skills : {};
+      const skill = skills[agentName.toLowerCase()];
+      return skill && typeof skill === "object"
+        ? skill
+        : { nama_skill: "Default", deskripsi: "", instruksi_lengkap: "", daftar_file: [] };
+    }
+
+    function makeSkillBadge(agentName) {
+      const skill = skillForAgent(agentName);
+      return element("span", "skill-badge", `Skill: ${skill.nama_skill || "Default"}`);
+    }
+
+    function makeSkillControls(agentName) {
+      const controls = element("div", "skill-controls");
+      const actions = [
+        ["upload", "Upload Skill (.zip)"],
+        ["edit", "Lihat / Edit Instruksi"],
+        ["reset", "Reset Default"],
+        ["template", "Download Template Skill (.zip)"]
+      ];
+      for (const [action, label] of actions) {
+        const button = element("button", `button small${action === "reset" ? " danger" : ""}`, label);
+        button.type = "button";
+        button.dataset.skillAction = action;
+        button.dataset.agent = agentName;
+        controls.append(button);
+      }
+      return controls;
+    }
+
+    function normalizeSkillPath(path) {
+      const normalized = String(path || "").replace(/\\/g, "/");
+      const parts = normalized.split("/");
+      if (
+        !normalized || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)
+        || parts.some((part) => !part || part === "." || part === "..")
+        || /[\u0000-\u001f]/.test(normalized)
+      ) {
+        throw new Error(`Path di ZIP tidak aman: ${normalized}`);
+      }
+      return normalized;
+    }
+
+    async function readSkillZip(file) {
+      if (!window.JSZip) throw new Error("JSZip gagal dimuat dari CDN.");
+      if (!file || !/\.zip$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+        throw new Error("Pilih file .zip dengan ukuran maksimal 10 MB.");
+      }
+      const zip = await window.JSZip.loadAsync(file, { checkCRC32: true });
+      const names = Object.keys(zip.files);
+      if (names.length > 100) throw new Error("ZIP melebihi batas 100 entri.");
+      const files = [];
+      const seenPaths = new Set();
+      let totalBytes = 0;
+      for (const name of names) {
+        const entry = zip.files[name];
+        if (entry.dir) continue;
+        const path = normalizeSkillPath(entry.unsafeOriginalName || entry.name);
+        if (!/\.(md|txt|json)$/i.test(path)) continue;
+        if (seenPaths.has(path.toLowerCase())) throw new Error(`Nama file duplikat di dalam ZIP: ${path}`);
+        seenPaths.add(path.toLowerCase());
+        const declaredSize = entry._data && Number(entry._data.uncompressedSize);
+        if (Number.isFinite(declaredSize) && declaredSize > 100000) {
+          throw new Error(`Ukuran file skill terlalu besar: ${path}`);
+        }
+        const bytes = await entry.async("uint8array");
+        totalBytes += bytes.length;
+        if (totalBytes > 100000) throw new Error("Isi teks ZIP melebihi batas 100 KB.");
+        let text;
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "").trim();
+        } catch {
+          throw new Error(`File bukan UTF-8 yang valid: ${path}`);
+        }
+        if (!text) throw new Error(`File teks kosong: ${path}`);
+        if (/\.json$/i.test(path)) {
+          try { JSON.parse(text); } catch { throw new Error(`JSON tidak valid: ${path}`); }
+        }
+        files.push({ path, text });
+      }
+      if (!files.length) throw new Error("ZIP harus berisi file .md, .txt, atau .json.");
+      files.sort((left, right) => {
+        if (left.path.toLowerCase() === "skill.md") return -1;
+        if (right.path.toLowerCase() === "skill.md") return 1;
+        return left.path.localeCompare(right.path);
+      });
+      const instructions = files.map(({ path, text }) => `--- ${path} ---\n${text}`).join("\n\n");
+      if (instructions.length > 30000) throw new Error("Instruksi gabungan melebihi batas 30000 karakter.");
+      return { files, instructions };
+    }
+
+    async function saveAgentSkill(agentName, skill, message) {
+      const config = state.skills && typeof state.skills === "object" ? { ...state.skills } : {};
+      config[agentName.toLowerCase()] = skill;
+      await writeGithubFile("skills_agen.json", `${JSON.stringify(config, null, 2)}\n`, message);
+      state.skills = config;
+      renderAgents();
+    }
+
+    async function uploadAgentSkill(agentName, file) {
+      const agent = agentName.toLowerCase();
+      const { files, instructions } = await readSkillZip(file);
+      const oldSkill = skillForAgent(agentName);
+      for (const oldName of Array.isArray(oldSkill.daftar_file) ? oldSkill.daftar_file : []) {
+        const path = normalizeSkillPath(oldName);
+        if (!/\.(md|txt|json)$/i.test(path)) throw new Error(`Ekstensi skill lama tidak valid: ${path}`);
+        await deleteGithubFile(`skills/${agent}/${path}`, `chore: replace ${agent} skill files`);
+      }
+      for (const item of files) {
+        await writeGithubFile(
+          `skills/${agent}/${item.path}`,
+          `${item.text}\n`,
+          `feat: install ${agent} skill file`
+        );
+      }
+      const skillMarkdown = files.find((item) => item.path.toLowerCase() === "skill.md");
+      const descriptionMatch = skillMarkdown && skillMarkdown.text.match(/^\s*description\s*:\s*(.+)$/im);
+      const skill = {
+        nama_skill: file.name.replace(/\.zip$/i, "").trim().slice(0, 80) || "Custom Skill",
+        deskripsi: descriptionMatch ? descriptionMatch[1].trim().slice(0, 500) : `Skill khusus untuk agen ${agentName}.`,
+        instruksi_lengkap: instructions,
+        daftar_file: files.map((item) => item.path).sort(),
+        updated_at: new Date().toISOString()
+      };
+      await saveAgentSkill(agentName, skill, `feat: configure ${agent} custom skill`);
+      setSkillMessage(`Skill ${skill.nama_skill} terpasang untuk ${agentName}: ${skill.daftar_file.join(", ")}`);
+    }
+
+    function openSkillEditor(agentName) {
+      const skill = skillForAgent(agentName);
+      activeSkillAgent = agentName;
+      document.getElementById("skill-edit-name").value = skill.nama_skill || "Default";
+      document.getElementById("skill-edit-description").value = skill.deskripsi || "";
+      document.getElementById("skill-edit-instructions").value = skill.instruksi_lengkap || "";
+      document.getElementById("skill-dialog-title").textContent = `Instruksi Skill · ${agentName}`;
+      document.getElementById("skill-dialog").showModal();
+    }
+
+    async function resetAgentSkill(agentName) {
+      const agent = agentName.toLowerCase();
+      if (!window.confirm(`Reset skill ${agentName} ke instruksi default?`)) return;
+      const previous = skillForAgent(agentName);
+      const skill = {
+        nama_skill: "Default",
+        deskripsi: `Instruksi bawaan agen ${agentName}.`,
+        instruksi_lengkap: "",
+        daftar_file: [],
+        updated_at: new Date().toISOString()
+      };
+      await saveAgentSkill(agentName, skill, `chore: reset ${agent} custom skill`);
+      const cleanupErrors = [];
+      for (const oldName of Array.isArray(previous.daftar_file) ? previous.daftar_file : []) {
+        try {
+          const path = normalizeSkillPath(oldName);
+          if (!/\.(md|txt|json)$/i.test(path)) throw new Error(`Ekstensi tidak valid: ${path}`);
+          await deleteGithubFile(`skills/${agent}/${path}`, `chore: remove ${agent} skill file`);
+        } catch (error) {
+          cleanupErrors.push(error.message);
+        }
+      }
+      setSkillMessage(cleanupErrors.length
+        ? `Skill direset; sebagian berkas lama belum terhapus: ${cleanupErrors.join("; ")}`
+        : `Skill ${agentName} direset ke Default.`);
+      if (cleanupErrors.length) console.error("Skill reset cleanup errors:", cleanupErrors);
+    }
+
+    function downloadSkillTemplate(agentName) {
+      if (!window.JSZip) throw new Error("JSZip gagal dimuat dari CDN.");
+      const zip = new window.JSZip();
+      zip.file("SKILL.md", `# Skill khusus ${agentName}\n\ndescription: Jelaskan fungsi skill ${agentName}.\n\n## Peran\nJelaskan peran dan batas tanggung jawab agen.\n\n## Instruksi\n- Tuliskan aturan yang jelas dan terukur.\n- Sebutkan format output yang diharapkan.\n- Jangan meminta atau mengungkap rahasia maupun token.\n`);
+      zip.generateAsync({ type: "blob" }).then((blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `template-skill-${agentName.toLowerCase()}.zip`;
+        link.click();
+        URL.revokeObjectURL(url);
+      }).catch((error) => {
+        setSkillMessage(`Gagal membuat template ZIP: ${error.message}`, true);
+        console.error("Skill template generation failed:", error);
+      });
+    }
+
+    async function handleSkillAction(action, agentName) {
+      try {
+        if (action === "upload") {
+          skillUploadAgent = agentName;
+          document.getElementById("skill-file-input").click();
+        } else if (action === "edit") {
+          openSkillEditor(agentName);
+        } else if (action === "reset") {
+          await resetAgentSkill(agentName);
+        } else if (action === "template") {
+          downloadSkillTemplate(agentName);
+        }
+      } catch (error) {
+        setSkillMessage(error.message, true);
+        console.error("Agent skill action failed:", error);
+      }
     }
 
     async function syncData() {
@@ -616,9 +956,40 @@
         card.append(top);
         card.append(element("div", "task", data.tugas_terakhir || "Belum ada tugas."));
         card.append(element("p", "output", data.output_terakhir || "Output terakhir belum tersedia."));
+        card.append(makeSkillBadge(name), makeSkillControls(name));
         container.append(card);
       }
       selectAgent(selectedAgent);
+    }
+
+    function renderAgentDetail() {
+      const detail = document.getElementById("agent-detail");
+      if (!selectedAgent) {
+        detail.hidden = true;
+        detail.replaceChildren();
+        return;
+      }
+      const roles = {
+        Nara: "Riset Topik",
+        Bima: "Penulis Naskah",
+        Kirana: "Storyboard",
+        Raka: "Voice-over",
+        Arka: "Timeline & QC",
+        Dira: "Metadata Publikasi",
+        Tari: "Komunitas",
+        Sora: "Approval & Jadwal"
+      };
+      const agent = state.status && state.status.agen && state.status.agen[selectedAgent] || {};
+      const skill = skillForAgent(selectedAgent);
+      detail.hidden = false;
+      detail.replaceChildren(
+        element("h3", "", `${selectedAgent} · ${roles[selectedAgent]}`),
+        element("p", "section-note", agent.tugas_terakhir || "Belum ada tugas."),
+        element("p", "output", agent.output_terakhir || "Output terakhir belum tersedia."),
+        makeSkillBadge(selectedAgent),
+        element("p", "section-note", skill.deskripsi || "Tidak ada deskripsi skill aktif."),
+        makeSkillControls(selectedAgent)
+      );
     }
 
     function selectAgent(name) {
@@ -630,6 +1001,7 @@
         node.classList.toggle("is-selected", node.dataset.agentTarget === selectedAgent
           || node.dataset.avatar === selectedAgent || node.dataset.agent === selectedAgent);
       });
+      renderAgentDetail();
     }
 
     function renderOfficeMap() {
@@ -880,8 +1252,77 @@
       });
     });
     document.getElementById("agents").addEventListener("click", (event) => {
+      const skillButton = event.target.closest("[data-skill-action]");
+      if (skillButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleSkillAction(skillButton.dataset.skillAction, skillButton.dataset.agent);
+        return;
+      }
       const card = event.target.closest(".agent");
       if (card) selectAgent(card.dataset.agent);
+    });
+    document.getElementById("agent-detail").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-skill-action]");
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      handleSkillAction(button.dataset.skillAction, button.dataset.agent);
+    });
+    document.getElementById("github-token").addEventListener("input", (event) => {
+      githubToken = event.currentTarget.value.trim();
+      if (githubToken) setSkillMessage("PAT tersedia sementara di memori tab ini.");
+      else setSkillMessage("PAT dihapus dari memori tab ini.");
+    });
+    document.getElementById("clear-github-token").addEventListener("click", () => {
+      githubToken = "";
+      document.getElementById("github-token").value = "";
+      setSkillMessage("PAT dihapus dari memori tab ini.");
+    });
+    document.getElementById("skill-file-input").addEventListener("change", async (event) => {
+      const file = event.currentTarget.files && event.currentTarget.files[0];
+      if (!file) return;
+      try {
+        if (!skillUploadAgent) throw new Error("Pilih agen sebelum mengunggah ZIP.");
+        setSkillMessage(`Memvalidasi dan mengunggah skill untuk ${skillUploadAgent}…`);
+        await uploadAgentSkill(skillUploadAgent, file);
+      } catch (error) {
+        setSkillMessage(error.message, true);
+        console.error("Skill ZIP upload failed:", error);
+      } finally {
+        event.currentTarget.value = "";
+        skillUploadAgent = null;
+      }
+    });
+    document.getElementById("skill-editor-cancel").addEventListener("click", () => {
+      document.getElementById("skill-dialog").close();
+    });
+    document.getElementById("skill-editor").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!activeSkillAgent) return;
+      const name = document.getElementById("skill-edit-name").value.trim();
+      const description = document.getElementById("skill-edit-description").value.trim();
+      const instructions = document.getElementById("skill-edit-instructions").value.trim();
+      if (!name || instructions.length > 30000) {
+        setSkillMessage("Nama skill wajib ada dan instruksi maksimal 30000 karakter.", true);
+        return;
+      }
+      const current = skillForAgent(activeSkillAgent);
+      const updated = {
+        ...current,
+        nama_skill: name.slice(0, 80),
+        deskripsi: description.slice(0, 500),
+        instruksi_lengkap: instructions,
+        updated_at: new Date().toISOString()
+      };
+      try {
+        await saveAgentSkill(activeSkillAgent, updated, `chore: edit ${activeSkillAgent.toLowerCase()} skill instructions`);
+        document.getElementById("skill-dialog").close();
+        setSkillMessage(`Instruksi skill ${activeSkillAgent} tersimpan.`);
+      } catch (error) {
+        setSkillMessage(error.message, true);
+        console.error("Skill instruction update failed:", error);
+      }
     });
     window.addEventListener("resize", renderOfficeMap);
     document.getElementById("topic-input").addEventListener("input", (event) => {

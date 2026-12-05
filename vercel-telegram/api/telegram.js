@@ -255,6 +255,13 @@ function parseCommand(text) {
   if (/^\/set_referensi(?:@\w+)?(?:\s+[\s\S]*)?$/i.test(text)) {
     return { action: "set_referensi" };
   }
+  const skillCommand = text.match(/^\/set_skill(?:@\w+)?\s+([a-z]+)$/i);
+  if (skillCommand) {
+    return { action: "set_skill", agent_name: skillCommand[1].toLowerCase() };
+  }
+  if (/^\/set_skill(?:@\w+)?$/i.test(text)) {
+    return { action: "set_skill", agent_name: "" };
+  }
   if (/^\/kuota(?:@\w+)?$/i.test(text)) {
     return { action: "kuota" };
   }
@@ -391,6 +398,78 @@ module.exports = async function handler(req, res) {
 
   if (!message) {
     return res.status(200).send("Ignored");
+  }
+
+  const document = message.document;
+  const documentCaption = typeof message.caption === "string" ? message.caption.trim() : "";
+  const documentCommand = document && parseCommand(documentCaption);
+  if (documentCommand && documentCommand.action === "set_skill") {
+    const agentNames = ["nara", "bima", "kirana", "raka", "arka", "dira", "tari", "sora"];
+    const fileName = typeof document.file_name === "string" ? document.file_name : "";
+    const mimeType = typeof document.mime_type === "string"
+      ? document.mime_type.toLowerCase()
+      : "";
+    const isZip = /\.zip$/i.test(fileName)
+      && (!mimeType || ["application/zip", "application/x-zip-compressed", "application/octet-stream"].includes(mimeType));
+    if (!documentCommand.agent_name || !agentNames.includes(documentCommand.agent_name)) {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Nama agen tidak valid. Gunakan /set_skill nara|bima|kirana|raka|arka|dira|tari|sora."
+      );
+      return res.status(200).send("OK");
+    }
+    if (!document.file_id || !isZip) {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Lampirkan file .zip dengan caption /set_skill <nama_agen>."
+      );
+      return res.status(200).send("OK");
+    }
+    let dispatchAccepted = false;
+    try {
+      await dispatchRepositoryEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        env.GH_PAT,
+        "set_skill",
+        {
+          agent_name: documentCommand.agent_name,
+          file_id: document.file_id,
+          file_name: fileName,
+          chat_id: String(chatId),
+          update_id: String(update.update_id)
+        }
+      );
+      dispatchAccepted = true;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        `ZIP skill diterima untuk agen ${documentCommand.agent_name}.`
+      );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        `ZIP skill diterima untuk ${documentCommand.agent_name}. Workflow akan memvalidasi dan memasangnya.`
+      );
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Telegram agent skill dispatch failed:", error);
+      try {
+        await sendTelegramMessage(
+          env.BOT_TOKEN,
+          chatId,
+          "Skill ZIP gagal diproses. Periksa status GitHub Actions."
+        );
+      } catch (messageError) {
+        console.error("Unable to notify Telegram user:", messageError);
+      }
+      return res.status(dispatchAccepted ? 200 : 503)
+        .send(dispatchAccepted ? "OK" : "Temporary failure");
+    }
   }
 
   const videoDocument = message.document
@@ -578,6 +657,15 @@ module.exports = async function handler(req, res) {
         env.BOT_TOKEN,
         chatId,
         "Kirim video referensi dengan caption /set_referensi agar DNA visualnya dianalisis."
+      );
+      return res.status(200).send("OK");
+    }
+
+    if (command.action === "set_skill") {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Kirim dokumen .zip dengan caption /set_skill <nama_agen>. Agen: nara, bima, kirana, raka, arka, dira, tari, sora."
       );
       return res.status(200).send("OK");
     }

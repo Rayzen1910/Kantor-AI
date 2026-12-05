@@ -100,18 +100,30 @@ test("video reference, video upload, production, and status routes", async () =>
     });
     await sendUpdate(2, {
       ...baseMessage,
+      document: {
+        file_id: "skill-file-id",
+        file_name: "custom-kirana.zip",
+        mime_type: "application/zip"
+      },
+      caption: "/set_skill kirana"
+    });
+    await sendUpdate(3, {
+      ...baseMessage,
       video: { file_id: "upload-id" },
       caption: "Custom title"
     });
-    await sendUpdate(3, { ...baseMessage, text: "/buat_video planet" });
-    await sendUpdate(4, { ...baseMessage, text: "/status" });
+    await sendUpdate(4, { ...baseMessage, text: "/buat_video planet" });
+    await sendUpdate(5, { ...baseMessage, text: "/status" });
 
     assert.deepEqual(
       dispatchedEvents.map((event) => event.event_type),
-      ["analyze_ref", "upload_youtube", "buat_video"]
+      ["analyze_ref", "set_skill", "upload_youtube", "buat_video"]
     );
     assert.equal(dispatchedEvents[0].client_payload.file_id, "reference-id");
-    assert.equal(dispatchedEvents[1].client_payload.custom_title, "Custom title");
+    assert.equal(dispatchedEvents[1].client_payload.agent_name, "kirana");
+    assert.equal(dispatchedEvents[1].client_payload.file_id, "skill-file-id");
+    assert.equal(dispatchedEvents[1].client_payload.file_name, "custom-kirana.zip");
+    assert.equal(dispatchedEvents[2].client_payload.custom_title, "Custom title");
     assert.match(telegramMessages.at(-1).text, /Kuota produksi: 0\/2/);
     assert.match(telegramMessages.at(-1).text, /Tayang berikutnya/);
   } finally {
