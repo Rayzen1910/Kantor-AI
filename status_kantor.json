@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:49:19+07:00",
+  "updated_at": "2026-12-05T09:49:30+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "METADATA"
+    "tahap": "KOMUNITAS"
   },
   "agen": {
     "Nara": {
@@ -33,9 +33,9 @@
       "output_terakhir": "{\n  \"timeline\": [\n    {\n      \"scene\": 1,\n      \"timestamp\": \"00:00 - 00:09\",\n      \"durasi\": 9,\n      \"visual\": \"Animasi zoom-in jari mengerut dengan overlay ikon spons bertanda silang merah.\",\n      \"audio_vo\": \"Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS.\",\n      \"instruksi_editor\": \"Gunakan transisi Cut tajam di akhir scene untuk memberi kesan penegasan.\"\n    },\n    {\n      \"scene\": 2,\n      \"timestamp\": \"00:09 - 00:20\",\n      \""
     },
     "Dira": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menulis caption dan metadata publikasi",
-      "output_terakhir": ""
+      "output_terakhir": "{\n  \"caption\": \"Jari keriput pas berenang ternyata bukan karena kemasukan air! 😱 Kok bisa?\",\n  \"deskripsi\": \"Banyak yang ngira kulit kita nyerap air sampai kembung, padahal jari keriput adalah perintah sistem saraf pusat! Fungsinya mirip alur ban off-road untuk memberikan cengkeraman (grip) maksimal di dalam air. Ini adalah fitur evolusi biar kita nggak gampang terpeleset!\",\n  \"hashtag\": [\n    \"#jadigini\",\n    \"#sains\",\n    \"#edukasi\",\n    \"#faktamenarik\",\n    \"#biologi\"\n  ]\n}"
     },
     "Tari": {
       "status": "IDLE",
@@ -122,6 +122,11 @@
       "waktu": "2026-12-05T09:49:19+07:00",
       "agen": "Dira",
       "pesan": "Dira: Menulis caption dan metadata publikasi"
+    },
+    {
+      "waktu": "2026-12-05T09:49:30+07:00",
+      "agen": "Dira",
+      "pesan": "Dira menyelesaikan metadata publikasi."
     }
   ]
 }
