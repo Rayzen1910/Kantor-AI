@@ -45,8 +45,23 @@ test("isometric office provides eight interactive workstations and avatars", () 
   assert.match(dashboard, /data-status="BEKERJA"/);
   assert.match(dashboard, /function renderOfficeMap\(\)/);
   assert.match(dashboard, /function selectAgent\(name\)/);
+  assert.match(dashboard, /function bukaDetailAgen\(agentId\)/);
+  assert.match(dashboard, /scrollIntoView\(\{\s*behavior:\s*"smooth",\s*block:\s*"start"\s*\}\)/);
+  assert.match(dashboard, /\.office-avatar\.is-selected \.avatar-ring/);
   assert.match(dashboard, /clear-agent-selection/);
   assert.match(dashboard, /addEventListener\("keydown"/);
+});
+
+test("agent detail tabs show all five profile sections and skill actions", () => {
+  assert.equal((dashboard.match(/data-agent-tab="/g) || []).length, 8);
+  assert.match(dashboard, /SEDANG MENGERJAKAN:/);
+  assert.match(dashboard, /Sedang istirahat di Lounge \(Tidak ada tugas aktif\)/);
+  assert.match(dashboard, /Deskripsi Tugas Utama \(Jobdesc\)/);
+  assert.match(dashboard, /Skill \.zip Terpasang/);
+  assert.match(dashboard, /Download Template \(\.zip\)/);
+  assert.match(dashboard, /Edit Instruksi Cepat/);
+  assert.match(dashboard, /Reset ke Default/);
+  assert.match(dashboard, /Log Aktivitas · /);
 });
 
 test("lounge status, legend contrast, and idle overview stay clear", () => {

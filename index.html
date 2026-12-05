@@ -123,6 +123,11 @@
     .speech-text { fill: #edf2f7; font: 700 10px system-ui, sans-serif; text-anchor: middle; }
     .office-avatar.in-lounge .speech-text { font-size: 13px; }
     .office-station.is-selected .desk-status { stroke: #fff0a8; stroke-width: 3; }
+    .office-avatar.is-selected .avatar-ring {
+      stroke: #fff0a8; stroke-width: 4.5; opacity: 1;
+      filter: drop-shadow(0 0 8px #ffc96e);
+    }
+    .office-avatar.is-selected .speech-bubble { stroke: #ffc96e; stroke-width: 2.2; }
     .agent.is-selected { outline: 2px solid #ffc96e; outline-offset: 1px; }
     .office-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
     .legend-item { display: inline-flex; align-items: center; gap: 6px; }
@@ -140,7 +145,8 @@
     h3 { margin: 0; font-size: 14px; }
     .section-note { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
     .agents { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .agent { padding: 13px; background: var(--panel-raised); }
+    .agent { padding: 13px; background: var(--panel-raised); cursor: pointer; transition: border-color .18s ease; }
+    .agent:hover { border-color: #53677d; }
     .agent-top { align-items: flex-start; }
     .agent-name { font-weight: 750; }
     .status {
@@ -148,8 +154,9 @@
       border-radius: 999px; background: #303b48; color: var(--muted);
       font-size: 10px; font-weight: 800; letter-spacing: .04em;
     }
-    .status.bekerja { background: #163f32; color: var(--green); }
+    .status.bekerja { background: #163f32; color: var(--green); box-shadow: 0 0 12px #22c55e33; }
     .status.selesai { background: #193550; color: var(--blue); }
+    .status.idle-lounge { background: #182b3b; color: #38BDF8; border: 1px solid #2b4c68; }
     .task { margin-top: 9px; font-size: 12px; }
     .output {
       margin: 7px 0 0; color: var(--muted); font-size: 12px;
@@ -163,7 +170,68 @@
     }
     .skill-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .button.small { padding: 6px 8px; font-size: 11px; }
-    .agent-detail { margin-top: 12px; }
+    .agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+    .agent-profile { display: grid; gap: 12px; }
+    .agent-identity {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    }
+    .agent-identity-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .agent-avatar-badge {
+      width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center;
+      background: #131b24; border: 2px solid var(--line); flex-shrink: 0;
+    }
+    .agent-division {
+      display: inline-flex; align-items: center; margin-top: 4px; padding: 3px 9px;
+      border-radius: 999px; background: #202d3d; border: 1px solid #35475b;
+      color: #c7d6e6; font-size: 11px; font-weight: 650;
+    }
+    .activity-box {
+      padding: 13px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel-raised);
+    }
+    .activity-box.is-working {
+      border-color: #2e8b63;
+      background: linear-gradient(135deg, rgba(22, 63, 50, .82), rgba(48, 39, 24, .65));
+      animation: workPulse 2.2s ease-in-out infinite;
+    }
+    .activity-box.is-idle { border-color: #2b445b; background: #15202b; }
+    @keyframes workPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .16); }
+      50% { box-shadow: 0 0 0 4px rgba(255, 191, 91, .2); }
+    }
+    .activity-label {
+      font-size: 11px; font-weight: 800; letter-spacing: .05em;
+      text-transform: uppercase; margin-bottom: 5px;
+    }
+    .activity-box.is-working .activity-label { color: #42d392; }
+    .activity-box.is-idle .activity-label { color: #38BDF8; }
+    .activity-detail { font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+    .output-snippet {
+      margin: 8px 0 0; padding: 9px 10px; border-radius: 8px;
+      background: #101720; border: 1px solid #263444; color: #c8d3df;
+      font-size: 12px; white-space: pre-wrap; word-break: break-word;
+      max-height: 140px; overflow: auto;
+    }
+    .detail-section {
+      padding: 13px; border-radius: 11px; background: var(--panel-raised); border: 1px solid var(--line);
+    }
+    .detail-section h4 {
+      margin: 0 0 7px; font-size: 12px; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--muted);
+    }
+    .detail-text { margin: 0; font-size: 13px; color: #dbe5f0; }
+    .skill-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0; }
+    .skill-file-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+    .skill-file-chip {
+      padding: 2px 8px; border-radius: 999px; background: #121a24; border: 1px solid var(--line);
+      font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; color: #c7d6e6;
+    }
+    .skill-preview {
+      margin: 8px 0 10px; padding: 10px; max-height: 190px; overflow: auto;
+      border-radius: 9px; border: 1px solid var(--line); background: #111821; color: #dbe5f0;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre-wrap; word-break: break-word;
+    }
     .skill-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin: 12px 0; }
     .skill-settings label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
     .skill-settings input { width: 100%; }
@@ -486,7 +554,26 @@
       <input id="skill-file-input" class="skill-file-input" type="file" accept=".zip,application/zip">
       <p id="skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agents" class="agents"></div>
-      <section id="agent-detail" class="panel agent-detail" aria-live="polite" hidden></section>
+    </section>
+
+    <section id="agent-detail-panel" class="panel history" aria-labelledby="agent-detail-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="agent-detail-heading">Tab Deskripsi &amp; Skill Agen</h2>
+          <p class="section-note">Klik meja, avatar, kartu agen, atau pilih tab agen untuk melihat status kerja, jobdesc, skill, dan log.</p>
+        </div>
+      </div>
+      <div id="agent-tabs" class="agent-tabs" role="tablist" aria-label="Tab detail agen">
+        <button class="tab" type="button" role="tab" data-agent-tab="Nara" aria-selected="true" aria-controls="agent-detail-content">Nara</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Bima" aria-selected="false" aria-controls="agent-detail-content">Bima</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Kirana" aria-selected="false" aria-controls="agent-detail-content">Kirana</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Raka" aria-selected="false" aria-controls="agent-detail-content">Raka</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Arka" aria-selected="false" aria-controls="agent-detail-content">Arka</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Dira" aria-selected="false" aria-controls="agent-detail-content">Dira</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Tari" aria-selected="false" aria-controls="agent-detail-content">Tari</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Sora" aria-selected="false" aria-controls="agent-detail-content">Sora</button>
+      </div>
+      <div id="agent-detail-content" role="tabpanel" aria-live="polite"></div>
     </section>
 
     <div class="columns">
@@ -584,9 +671,52 @@
     };
     const state = {};
     let selectedAgent = null;
+    let activeDetailTab = "Nara";
     let activeSkillAgent = null;
     let skillUploadAgent = null;
     let githubToken = "";
+    const AGENT_PROFILES = {
+      Nara: {
+        division: "Divisi 01 · Riset Topik & Ide Viral",
+        color: "#68b8d7",
+        jobdesc: "Mencari topik edukasi/explainer viral untuk seri WHAT IF?, KENAPA?, CARA KERJA, dan AWAL MULA, memastikan bebas duplikat dari riwayat produksi, serta merumuskan hook dan 3 fakta kunci."
+      },
+      Bima: {
+        division: "Divisi 02 · Penulis Naskah Shorts",
+        color: "#d6a659",
+        jobdesc: "Menulis naskah Shorts Bahasa Indonesia berdurasi 40–55 detik (95–120 kata) dengan hook kuat di awal, gaya bahasa lisan natural, dan jembatan khas 'Nah, jadi gini...'."
+      },
+      Kirana: {
+        division: "Divisi 03 · Pengarah Visual & Storyboard",
+        color: "#bb91e4",
+        jobdesc: "Menyusun 5 scene referensi motion graphic lengkap dengan durasi, konsep visual, teks layar maksimal 4 kata, palet warna, dan transisi cepat di bawah 60 detik."
+      },
+      Raka: {
+        division: "Divisi 04 · Pengisi Suara & Skrip VO",
+        color: "#5c8ddd",
+        jobdesc: "Merapikan naskah menjadi skrip voice-over siap baca dengan arahan intonasi serta jeda, lalu menghasilkan audio narasi VO per frasa yang sinkron dengan storyboard."
+      },
+      Arka: {
+        division: "Divisi 05 · Timeline & Quality Control",
+        color: "#e29d66",
+        jobdesc: "Menyusun spesifikasi timeline vertikal 9:16 (1080×1920) dan checklist QC untuk memastikan keterbacaan teks, konsistensi palet, sinkronisasi audio VO, serta akurasi fakta."
+      },
+      Dira: {
+        division: "Divisi 06 · Metadata & SEO Publikasi",
+        color: "#e48795",
+        jobdesc: "Menyiapkan caption menarik, deskripsi akurat, serta 5 hashtag relevan untuk optimasi penemuan video Shorts di kanal Jadi Gini."
+      },
+      Tari: {
+        division: "Divisi 07 · Manajemen Komunitas",
+        color: "#63b28d",
+        jobdesc: "Merancang komentar pin pemicu diskusi dan 3 balasan komentar yang ramah serta natural guna menjaga interaksi penonton di kolom komentar."
+      },
+      Sora: {
+        division: "Divisi 08 · Render, Approval & Penjadwalan",
+        color: "#65c5c6",
+        jobdesc: "Mengawal paket akhir render MP4, mengirim preview ke Human Approval Gate, dan menjadwalkan tayang YouTube pada 5 slot jam ramai WIB (05:00, 09:00, 12:00, 17:00, 21:00)."
+      }
+    };
     const LOUNGE_POSITIONS = {
       Nara: [920, 330], Bima: [970, 310], Kirana: [1130, 280], Raka: [1320, 390],
       Arka: [960, 435], Dira: [1030, 415], Tari: [1200, 390], Sora: [1250, 420]
@@ -714,15 +844,15 @@
       return element("span", "skill-badge", `Skill: ${skill.nama_skill || "Default"}`);
     }
 
-    function makeSkillControls(agentName) {
+    function makeSkillControls(agentName, actions) {
       const controls = element("div", "skill-controls");
-      const actions = [
+      const buttonList = actions || [
         ["upload", "Upload Skill (.zip)"],
         ["edit", "Lihat / Edit Instruksi"],
         ["reset", "Reset Default"],
         ["template", "Download Template Skill (.zip)"]
       ];
-      for (const [action, label] of actions) {
+      for (const [action, label] of buttonList) {
         const button = element("button", `button small${action === "reset" ? " danger" : ""}`, label);
         button.type = "button";
         button.dataset.skillAction = action;
@@ -962,38 +1092,173 @@
       selectAgent(selectedAgent);
     }
 
+    function normalizeAgentName(agentId) {
+      const key = String(agentId || "").trim().toLowerCase();
+      return AGENT_NAMES.find((name) => name.toLowerCase() === key) || null;
+    }
+
+    function createAgentAvatarIcon(color) {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "-24 -26 48 48");
+      svg.setAttribute("width", "36");
+      svg.setAttribute("height", "36");
+      svg.setAttribute("aria-hidden", "true");
+      const ring = document.createElementNS(svgNS, "circle");
+      ring.setAttribute("r", "20");
+      ring.setAttribute("fill", "none");
+      ring.setAttribute("stroke", color);
+      ring.setAttribute("stroke-width", "2.5");
+      const head = document.createElementNS(svgNS, "circle");
+      head.setAttribute("cy", "-7");
+      head.setAttribute("r", "8");
+      head.setAttribute("fill", "#efc69a");
+      head.setAttribute("stroke", "#513d33");
+      head.setAttribute("stroke-width", "1.4");
+      const body = document.createElementNS(svgNS, "path");
+      body.setAttribute("d", "M-11 13 Q-10 0 0 0 Q10 0 11 13 L8 17 L-8 17Z");
+      body.setAttribute("fill", color);
+      body.setAttribute("stroke", "#17212b");
+      body.setAttribute("stroke-width", "1.6");
+      svg.append(ring, head, body);
+      return svg;
+    }
+
     function renderAgentDetail() {
-      const detail = document.getElementById("agent-detail");
-      if (!selectedAgent) {
-        detail.hidden = true;
-        detail.replaceChildren();
-        return;
-      }
-      const roles = {
-        Nara: "Riset Topik",
-        Bima: "Penulis Naskah",
-        Kirana: "Storyboard",
-        Raka: "Voice-over",
-        Arka: "Timeline & QC",
-        Dira: "Metadata Publikasi",
-        Tari: "Komunitas",
-        Sora: "Approval & Jadwal"
-      };
-      const agent = state.status && state.status.agen && state.status.agen[selectedAgent] || {};
-      const skill = skillForAgent(selectedAgent);
-      detail.hidden = false;
-      detail.replaceChildren(
-        element("h3", "", `${selectedAgent} · ${roles[selectedAgent]}`),
-        element("p", "section-note", agent.tugas_terakhir || "Belum ada tugas."),
-        element("p", "output", agent.output_terakhir || "Output terakhir belum tersedia."),
-        makeSkillBadge(selectedAgent),
-        element("p", "section-note", skill.deskripsi || "Tidak ada deskripsi skill aktif."),
-        makeSkillControls(selectedAgent)
+      const detail = document.getElementById("agent-detail-content");
+      const agentName = selectedAgent || activeDetailTab || "Nara";
+      activeDetailTab = agentName;
+      document.querySelectorAll("#agent-tabs [data-agent-tab]").forEach((tab) => {
+        tab.setAttribute("aria-selected", tab.dataset.agentTab === agentName ? "true" : "false");
+      });
+
+      const profile = AGENT_PROFILES[agentName] || { division: "Divisi Produksi", color: "#70b7ff", jobdesc: "" };
+      const statusRoot = state.status || {};
+      const batch = statusRoot.batch_aktif || {};
+      const agent = statusRoot.agen && statusRoot.agen[agentName] || {};
+      const rawStatus = ["IDLE", "BEKERJA", "SELESAI"].includes(agent.status) ? agent.status : "IDLE";
+      const isWorking = rawStatus === "BEKERJA";
+      const skill = skillForAgent(agentName);
+
+      const container = element("div", "agent-profile");
+
+      // 1. Header Identitas
+      const identity = element("div", "agent-identity");
+      const identityMain = element("div", "agent-identity-main");
+      const avatarBox = element("div", "agent-avatar-badge");
+      avatarBox.append(createAgentAvatarIcon(profile.color));
+      const identityText = element("div");
+      identityText.append(
+        element("h3", "", agentName),
+        element("div", "agent-division", profile.division)
       );
+      identityMain.append(avatarBox, identityText);
+      const statusBadge = element(
+        "span",
+        `status ${isWorking ? "bekerja" : "idle-lounge"}`,
+        isWorking ? "BEKERJA" : (rawStatus === "SELESAI" ? "SELESAI · DI LOUNGE" : "IDLE · DI LOUNGE")
+      );
+      identity.append(identityMain, statusBadge);
+      container.append(identity);
+
+      // 2. Status Aktivitas Saat Ini ("Lagi Ngerjain Apa")
+      const activityBox = element("div", `activity-box ${isWorking ? "is-working" : "is-idle"}`);
+      if (isWorking) {
+        activityBox.append(element("div", "activity-label", "SEDANG MENGERJAKAN:"));
+        const topicInfo = [batch.judul, batch.seri, batch.tahap].filter(Boolean).join(" · ");
+        activityBox.append(element("div", "activity-detail", agent.tugas_terakhir || "Memproses tugas pipeline aktif."));
+        if (topicInfo) {
+          activityBox.append(element("p", "section-note", `Topik video: ${topicInfo}`));
+        }
+      } else {
+        activityBox.append(element("div", "activity-label", "STATUS AKTIVITAS"));
+        activityBox.append(element("div", "activity-detail", "Sedang istirahat di Lounge (Tidak ada tugas aktif)"));
+        if (agent.output_terakhir) {
+          activityBox.append(element("p", "section-note", `Tugas terakhir: ${agent.tugas_terakhir || "-"}`));
+          activityBox.append(element("pre", "output-snippet", agent.output_terakhir));
+        }
+      }
+      container.append(activityBox);
+
+      // 3. Deskripsi Tugas Utama (Jobdesc)
+      const jobdescSection = element("div", "detail-section");
+      jobdescSection.append(
+        element("h4", "", "Deskripsi Tugas Utama (Jobdesc)"),
+        element("p", "detail-text", profile.jobdesc)
+      );
+      container.append(jobdescSection);
+
+      // 4. Panel Skill .zip Terpasang
+      const skillSection = element("div", "detail-section");
+      const skillName = !skill.nama_skill || skill.nama_skill === "Default"
+        ? "Default Built-in"
+        : skill.nama_skill;
+      const skillFiles = Array.isArray(skill.daftar_file) ? skill.daftar_file : [];
+      const updatedLabel = skill.updated_at ? (wibDate(skill.updated_at) || skill.updated_at) : "Bawaan sistem";
+      skillSection.append(
+        element("h4", "", "Skill .zip Terpasang"),
+        element("span", "skill-badge", `Paket aktif: ${skillName}`)
+      );
+      const skillMeta = element("div", "skill-meta");
+      skillMeta.append(
+        element("span", "", `Diperbarui: ${updatedLabel}`),
+        element("span", "", `Deskripsi: ${skill.deskripsi || "Instruksi standar bawaan agen."}`)
+      );
+      skillSection.append(skillMeta);
+      const fileList = element("div", "skill-file-list");
+      if (skillFiles.length) {
+        for (const fileName of skillFiles) {
+          fileList.append(element("span", "skill-file-chip", fileName));
+        }
+      } else {
+        fileList.append(element("span", "section-note", "Daftar file ZIP: menggunakan instruksi bawaan (belum ada file custom)."));
+      }
+      skillSection.append(fileList);
+      skillSection.append(element(
+        "pre",
+        "skill-preview",
+        skill.instruksi_lengkap && skill.instruksi_lengkap.trim()
+          ? skill.instruksi_lengkap
+          : "Menggunakan instruksi Default Built-in. Unggah paket .zip atau klik Edit Instruksi Cepat untuk menyesuaikan aturan agen."
+      ));
+      skillSection.append(makeSkillControls(agentName, [
+        ["upload", "Upload Skill (.zip)"],
+        ["template", "Download Template (.zip)"],
+        ["edit", "Edit Instruksi Cepat"],
+        ["reset", "Reset ke Default"]
+      ]));
+      container.append(skillSection);
+
+      // 5. Log Aktivitas Khusus Agen Ini
+      const logSection = element("div", "detail-section");
+      logSection.append(element("h4", "", `Log Aktivitas · ${agentName}`));
+      const allLogs = Array.isArray(statusRoot.logs) ? [...statusRoot.logs].reverse() : [];
+      const agentLogs = allLogs.filter(
+        (entry) => entry && String(entry.agen || "").trim().toLowerCase() === agentName.toLowerCase()
+      );
+      if (!agentLogs.length) {
+        logSection.append(element("div", "empty", `Belum ada log aktivitas tercatat untuk ${agentName}.`));
+      } else {
+        const list = element("ul", "logs");
+        for (const log of agentLogs.slice(0, 15)) {
+          const item = element("li");
+          item.append(
+            element("span", "log-time", wibDate(log.waktu) || log.waktu || ""),
+            element("span", "log-agent", log.agen || agentName),
+            element("span", "", log.pesan || "")
+          );
+          list.append(item);
+        }
+        logSection.append(list);
+      }
+      container.append(logSection);
+
+      detail.replaceChildren(container);
     }
 
     function selectAgent(name) {
-      selectedAgent = AGENT_NAMES.includes(name) ? name : null;
+      selectedAgent = normalizeAgentName(name);
+      if (selectedAgent) activeDetailTab = selectedAgent;
       document.getElementById("office-selection").textContent = selectedAgent
         ? `AGEN DIPILIH · ${selectedAgent.toUpperCase()}`
         : "SEMUA AGEN";
@@ -1003,6 +1268,17 @@
       });
       renderAgentDetail();
     }
+
+    function bukaDetailAgen(agentId) {
+      const normalized = normalizeAgentName(agentId);
+      if (!normalized) return;
+      selectAgent(normalized);
+      const panel = document.getElementById("agent-detail-panel");
+      if (panel && typeof panel.scrollIntoView === "function") {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    window.bukaDetailAgen = bukaDetailAgen;
 
     function renderOfficeMap() {
       const svg = document.getElementById("office-map");
@@ -1243,11 +1519,11 @@
     document.getElementById("clear-agent-selection").addEventListener("click", () => selectAgent(null));
     document.querySelectorAll(".office-station, .office-avatar").forEach((node) => {
       const name = node.dataset.agentTarget || node.dataset.avatar;
-      node.addEventListener("click", () => selectAgent(name));
+      node.addEventListener("click", () => bukaDetailAgen(name));
       node.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          selectAgent(name);
+          bukaDetailAgen(name);
         }
       });
     });
@@ -1260,9 +1536,13 @@
         return;
       }
       const card = event.target.closest(".agent");
-      if (card) selectAgent(card.dataset.agent);
+      if (card) bukaDetailAgen(card.dataset.agent);
     });
-    document.getElementById("agent-detail").addEventListener("click", (event) => {
+    document.getElementById("agent-tabs").addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-agent-tab]");
+      if (tab) selectAgent(tab.dataset.agentTab);
+    });
+    document.getElementById("agent-detail-content").addEventListener("click", (event) => {
       const button = event.target.closest("[data-skill-action]");
       if (!button) return;
       event.preventDefault();
@@ -1344,6 +1624,7 @@
       document.getElementById("style-panel").hidden = false;
     });
     renderOfficeMap();
+    renderAgentDetail();
     syncData();
     window.setInterval(() => {
       if (!document.hidden) syncData();
