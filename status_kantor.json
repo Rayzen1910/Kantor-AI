@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:48:30+07:00",
+  "updated_at": "2026-12-05T09:48:31+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -18,8 +18,8 @@
       "output_terakhir": "Jari keriput pas berenang: Bukan karena masuk air! Banyak yang ngira kulit kita nyerep air kayak spons sampai kembung, tapi itu mitos. Ternyata, ini adalah perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalau saraf seseorang rusak, jarinya nggak bakal bisa keriput biarpun berendam seharian. Nah, jadi gini... Kerutan ini sebenarnya mirip banget sama alur pada ban mobil off-road. Fungsinya biar tangan kita punya cengkeraman atau grip maksimal saat memegang benda basah di dalam air. Ini "
     },
     "Kirana": {
-      "status": "IDLE",
-      "tugas_terakhir": "Storyboard dan referensi visual",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menyusun storyboard dan referensi visual",
       "output_terakhir": ""
     },
     "Raka": {
@@ -87,6 +87,11 @@
       "waktu": "2026-12-05T09:48:30+07:00",
       "agen": "Bima",
       "pesan": "Bima menyelesaikan naskah."
+    },
+    {
+      "waktu": "2026-12-05T09:48:31+07:00",
+      "agen": "Kirana",
+      "pesan": "Kirana: Menyusun storyboard dan referensi visual"
     }
   ]
 }
