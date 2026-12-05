@@ -1164,9 +1164,9 @@ def main():
         set_agent_status(
             "Raka",
             "BEKERJA",
-            "Membuat audio voice-over per frasa",
+            "Membuat audio voice-over 1 paragraf utuh",
             stage="VOICE OVER",
-            message="Raka mulai membuat audio VO yang disinkronkan dengan storyboard.",
+            message="Raka mulai membuat audio VO utuh yang disinkronkan dengan storyboard.",
         )
         active_agent = "Sora"
         set_agent_status(
@@ -1188,7 +1188,7 @@ def main():
         set_agent_status(
             "Raka",
             "SELESAI",
-            "Membuat audio voice-over per frasa",
+            "Membuat audio voice-over 1 paragraf utuh",
             stage="RENDER",
             output=f"Audio VO selesai: {vo_mp3_path}",
             metric_delta={"vo": 1},

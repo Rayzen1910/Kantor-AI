@@ -1,0 +1,54 @@
+name: Set Raka Voice Reference
+
+on:
+  repository_dispatch:
+    types:
+      - set_suara
+
+permissions:
+  contents: write
+
+jobs:
+  set-voice-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-genai requests
+
+      - name: Save and Analyze Voice Sample
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          VOICE_FILE_ID: ${{ github.event.client_payload.file_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: python manage_voice_ref.py
+
+      - name: Commit Voice Reference
+        if: always()
+        run: |
+          git config --local user.email "bot@studio-ai.local"
+          git config --local user.name "Motion AI Bot"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git add referensi/suara/
+          if git diff --cached --quiet; then
+            echo "Voice reference is already committed."
+          else
+            git commit -m "chore: update Raka voice reference"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

@@ -15,27 +15,30 @@ from upload_youtube import download_telegram_video
 
 
 STYLE_FILE = Path("style_referensi.json")
+VISUAL_REF_DIR = Path("referensi/visual")
+ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MODEL = "gemini-2.5-flash"
 ANALYSIS_PROMPT = """
-Analyze the uploaded reference video and describe its visual direction as a reusable,
+Analyze the uploaded reference media (scrapbook image or video) and describe its visual direction as a reusable,
 original production guide. Do not identify or imitate any named creator. Return only
 valid JSON with these fields:
 {
   "nama": "short neutral style name",
   "palet": {
     "kertas": "#RRGGBB", "gelap": "#RRGGBB", "kuning": "#RRGGBB",
-    "merah": "#RRGGBB", "grid": "#RRGGBB", "putih": "#RRGGBB"
+    "merah": "#RRGGBB", "grid": "#RRGGBB", "putih": "#FFFFFF"
   },
-  "latar": "background palette, texture, grid and contrast",
-  "cutout": "illustration and sticker construction, outline and shadow",
+  "latar": "background palette, paper texture, grid and contrast",
+  "cutout": "scrapbook Polaroid frame, yellow masking tape, sticker outline and drop shadow",
   "tipografi": "font weight, hierarchy and keyword highlight treatment",
-  "animasi": "camera movement, pop-in and zoom behavior",
+  "animasi": "camera movement, pop-in and Ken Burns zoom behavior",
   "transisi": "transition types and observed transition intervals",
   "pacing": "visual rhythm and approximate scene duration",
   "badge_seri": ["WHAT IF?", "KENAPA?", "CARA KERJA", "AWAL MULA"]
 }
 Describe observable general traits rather than copying logos, characters, exact layouts,
-or a creator's signature. Be specific enough to guide an original motion-graphic render.
+or a creator's signature. Be specific enough to guide an original scrapbook motion-graphic render.
 """
 WIB = timezone(timedelta(hours=7))
 
@@ -145,26 +148,71 @@ def telegram_send_message(token, chat_id, text):
         raise RuntimeError(f"Telegram gagal mengirim laporan: {payload.get('description', 'respons tidak valid')}")
 
 
-def analyze_reference(file_id):
+def download_telegram_reference_image(file_id, bot_token, target_dir=VISUAL_REF_DIR):
+    meta_resp = requests.get(
+        f"https://api.telegram.org/bot{bot_token}/getFile",
+        params={"file_id": file_id},
+        timeout=30,
+    )
+    meta_resp.raise_for_status()
+    meta = meta_resp.json()
+    if not meta.get("ok") or not meta.get("result", {}).get("file_path"):
+        raise RuntimeError("Telegram getFile gagal mengambil path gambar referensi.")
+    file_path = meta["result"]["file_path"]
+    ext = Path(file_path).suffix.lower() or ".jpg"
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        ext = ".jpg"
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for old_img in target_dir.glob("referensi_scrapbook.*"):
+        old_img.unlink(missing_ok=True)
+
+    output_path = target_dir / f"referensi_scrapbook{ext}"
+    download_url = f"https://api.telegram.org/file/bot{bot_token}/{file_path}"
+    total = 0
+    with requests.get(download_url, stream=True, timeout=60) as stream:
+        stream.raise_for_status()
+        with output_path.open("wb") as file:
+            for chunk in stream.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > MAX_IMAGE_BYTES:
+                    raise ValueError("Ukuran gambar referensi melebihi batas 20 MB.")
+                file.write(chunk)
+    if total == 0:
+        raise RuntimeError("File gambar referensi dari Telegram kosong.")
+    return output_path
+
+
+def analyze_reference(file_id, media_type="video"):
     api_key = required_env("GEMINI_API_KEY")
     bot_token = required_env("TELEGRAM_BOT_TOKEN")
     chat_id = required_env("TELEGRAM_CHAT_ID")
     client = genai.Client(api_key=api_key)
     uploaded = None
     local_video = None
-    record_office_event("Analisis video referensi dimulai.")
+    saved_image = None
+    is_image = str(media_type or "").strip().lower() == "image"
+    record_office_event(
+        "Analisis gambar referensi scrapbook dimulai." if is_image else "Analisis video referensi dimulai."
+    )
     try:
-        local_video = download_telegram_video(file_id, bot_token)
-        uploaded = client.files.upload(file=local_video)
+        if is_image:
+            saved_image = download_telegram_reference_image(file_id, bot_token)
+            uploaded = client.files.upload(file=str(saved_image))
+        else:
+            local_video = download_telegram_video(file_id, bot_token)
+            uploaded = client.files.upload(file=local_video)
         deadline = time.monotonic() + 300
         while getattr(uploaded, "state", None) and uploaded.state.name == "PROCESSING":
             if time.monotonic() >= deadline:
-                raise TimeoutError("Gemini File API masih memproses video setelah 5 menit.")
+                raise TimeoutError("Gemini File API masih memproses media setelah 5 menit.")
             time.sleep(3)
             uploaded = client.files.get(name=uploaded.name)
         state_name = getattr(getattr(uploaded, "state", None), "name", "ACTIVE")
         if state_name not in {"ACTIVE", ""}:
-            raise RuntimeError(f"Gemini File API gagal memproses video (state: {state_name}).")
+            raise RuntimeError(f"Gemini File API gagal memproses media (state: {state_name}).")
 
         response = client.models.generate_content(
             model=MODEL,
@@ -172,11 +220,22 @@ def analyze_reference(file_id):
             config=types.GenerateContentConfig(response_mime_type="application/json"),
         )
         style = parse_json_response(response.text)
+        if saved_image:
+            style["sumber"] = "gambar referensi Telegram"
+            style["referensi_gambar"] = saved_image.as_posix()
+        elif STYLE_FILE.exists():
+            try:
+                existing = json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+                if isinstance(existing, dict) and existing.get("referensi_gambar"):
+                    style["referensi_gambar"] = existing["referensi_gambar"]
+            except Exception:
+                pass
         with STYLE_FILE.open("w", encoding="utf-8") as file:
             json.dump(style, file, ensure_ascii=False, indent=2)
             file.write("\n")
 
         palette = style["palet"]
+        image_note = f"\nGambar tersimpan: {style['referensi_gambar']}" if style.get("referensi_gambar") else ""
         report = (
             "✅ DNA visual referensi berhasil dianalisis dan disimpan.\n"
             f"Nama: {style.get('nama', 'Cutout Motion Explainer')}\n"
@@ -187,14 +246,17 @@ def analyze_reference(file_id):
             f"Animasi: {style['animasi'][:400]}\n"
             f"Transisi: {style['transisi'][:400]}\n"
             f"Pacing: {style['pacing'][:400]}"
+            f"{image_note}"
         )
         telegram_send_message(bot_token, chat_id, report)
-        record_office_event("Analisis DNA video referensi selesai.")
+        record_office_event(
+            "Analisis gambar referensi scrapbook selesai." if is_image else "Analisis DNA video referensi selesai."
+        )
         print("DNA visual tersimpan ke style_referensi.json.")
     except Exception as error:
         try:
             record_office_event(
-                f"Analisis video referensi gagal: {str(error)[:200]}",
+                f"Analisis referensi gagal: {str(error)[:200]}",
                 increment_error=True,
             )
         except Exception as status_error:
@@ -211,7 +273,10 @@ def analyze_reference(file_id):
 
 
 def main():
-    analyze_reference(required_env("REFERENCE_FILE_ID"))
+    analyze_reference(
+        required_env("REFERENCE_FILE_ID"),
+        media_type=os.getenv("REFERENCE_MEDIA_TYPE", "video"),
+    )
 
 
 if __name__ == "__main__":

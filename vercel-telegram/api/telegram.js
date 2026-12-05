@@ -255,6 +255,9 @@ function parseCommand(text) {
   if (/^\/set_referensi(?:@\w+)?(?:\s+[\s\S]*)?$/i.test(text)) {
     return { action: "set_referensi" };
   }
+  if (/^\/set_suara(?:@\w+)?(?:\s+[\s\S]*)?$/i.test(text)) {
+    return { action: "set_suara" };
+  }
   const skillCommand = text.match(/^\/set_skill(?:@\w+)?\s+([a-z]+)$/i);
   if (skillCommand) {
     return { action: "set_skill", agent_name: skillCommand[1].toLowerCase() };
@@ -472,6 +475,124 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  const audioDocument = message.document
+    && typeof message.document.mime_type === "string"
+    && message.document.mime_type.toLowerCase().startsWith("audio/")
+    ? message.document
+    : null;
+  const audioFile = message.voice || message.audio || audioDocument;
+  const audioCommand = audioFile && parseCommand(
+    typeof message.caption === "string" ? message.caption.trim() : ""
+  );
+  if (audioFile && audioCommand && audioCommand.action === "set_suara") {
+    if (!audioFile.file_id) {
+      return res.status(200).send("Ignored");
+    }
+    let dispatchAccepted = false;
+    try {
+      await dispatchRepositoryEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        env.GH_PAT,
+        "set_suara",
+        {
+          file_id: audioFile.file_id,
+          file_name: typeof audioFile.file_name === "string" ? audioFile.file_name : "",
+          mime_type: typeof audioFile.mime_type === "string" ? audioFile.mime_type : "",
+          chat_id: String(chatId),
+          update_id: String(update.update_id)
+        }
+      );
+      dispatchAccepted = true;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Sampel suara VO Raka diterima; analisis gaya bicara dimulai."
+      );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Sampel suara diterima. Tim sedang menyimpan dan menganalisis gaya bicara untuk VO Raka."
+      );
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Telegram voice reference dispatch failed:", error);
+      try {
+        await sendTelegramMessage(
+          env.BOT_TOKEN,
+          chatId,
+          "Sampel suara gagal diproses. Periksa status GitHub Actions."
+        );
+      } catch (messageError) {
+        console.error("Unable to notify Telegram user:", messageError);
+      }
+      return res.status(dispatchAccepted ? 200 : 503)
+        .send(dispatchAccepted ? "OK" : "Temporary failure");
+    }
+  }
+
+  const photoSizes = Array.isArray(message.photo) ? message.photo : [];
+  const largestPhoto = photoSizes.length ? photoSizes[photoSizes.length - 1] : null;
+  const imageDocument = message.document
+    && typeof message.document.mime_type === "string"
+    && message.document.mime_type.toLowerCase().startsWith("image/")
+    ? message.document
+    : null;
+  const imageFile = largestPhoto || imageDocument;
+  const imageCommand = imageFile && parseCommand(
+    typeof message.caption === "string" ? message.caption.trim() : ""
+  );
+  if (imageFile && imageCommand && imageCommand.action === "set_referensi") {
+    if (!imageFile.file_id) {
+      return res.status(200).send("Ignored");
+    }
+    let dispatchAccepted = false;
+    try {
+      await dispatchRepositoryEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        env.GH_PAT,
+        "analyze_ref",
+        {
+          file_id: imageFile.file_id,
+          media_type: "image",
+          file_name: typeof imageFile.file_name === "string" ? imageFile.file_name : "",
+          custom_title: "",
+          update_id: String(update.update_id)
+        }
+      );
+      dispatchAccepted = true;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Gambar referensi scrapbook diterima; analisis gaya visual dimulai."
+      );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Gambar referensi scrapbook diterima. Tim sedang menyimpan dan menganalisis gaya visualnya."
+      );
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Telegram image reference dispatch failed:", error);
+      try {
+        await sendTelegramMessage(
+          env.BOT_TOKEN,
+          chatId,
+          "Gambar referensi gagal diproses. Periksa status GitHub Actions."
+        );
+      } catch (messageError) {
+        console.error("Unable to notify Telegram user:", messageError);
+      }
+      return res.status(dispatchAccepted ? 200 : 503)
+        .send(dispatchAccepted ? "OK" : "Temporary failure");
+    }
+  }
+
   const videoDocument = message.document
     && typeof message.document.mime_type === "string"
     && message.document.mime_type.toLowerCase().startsWith("video/")
@@ -497,6 +618,7 @@ module.exports = async function handler(req, res) {
         eventType,
         {
           file_id: video.file_id,
+          media_type: isReference ? "video" : "",
           custom_title: isReference ? "" : (typeof message.caption === "string" ? message.caption : ""),
           update_id: String(update.update_id)
         }
@@ -651,12 +773,28 @@ module.exports = async function handler(req, res) {
         env.GH_REPO,
         branch,
         env.GH_PAT,
-        "Panduan mengirim video referensi ditampilkan."
+        "Panduan mengirim gambar/video referensi ditampilkan."
       );
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        "Kirim video referensi dengan caption /set_referensi agar DNA visualnya dianalisis."
+        "Kirim gambar atau video referensi dengan caption /set_referensi agar gaya visual scrapbook-nya disimpan dan dianalisis."
+      );
+      return res.status(200).send("OK");
+    }
+
+    if (command.action === "set_suara") {
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Panduan mengirim sampel suara VO ditampilkan."
+      );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Kirim audio atau voice note dengan caption /set_suara untuk dijadikan sampel gaya bicara VO Raka."
       );
       return res.status(200).send("OK");
     }

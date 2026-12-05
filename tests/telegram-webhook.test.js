@@ -264,3 +264,80 @@ test("reject callback marks the pending video rejected and updates office status
     delete global.fetch;
   }
 });
+
+test("voice sample (/set_suara) and scrapbook image (/set_referensi) routes", async () => {
+  const originalEnv = { ...process.env };
+  const dispatchedEvents = [];
+  const telegramMessages = [];
+  let office = { status_sistem: "IDLE", logs: [] };
+  Object.assign(process.env, {
+    BOT_TOKEN: "bot-token",
+    ALLOWED_USER_ID: "777",
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret",
+    GH_OWNER: "owner",
+    GH_REPO: "repo",
+    GH_PAT: "gh-token",
+    GH_BRANCH: "main"
+  });
+  global.fetch = async (url, options = {}) => {
+    if (url.endsWith("/dispatches")) {
+      dispatchedEvents.push(JSON.parse(options.body));
+      return { ok: true, status: 204 };
+    }
+    if (url.includes("/contents/status_kantor.json") && options.method === "PUT") {
+      office = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/status_kantor.json")) return githubFileResponse(office);
+    if (url.endsWith("/sendMessage")) {
+      telegramMessages.push(JSON.parse(options.body));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    throw new Error(`Unexpected webhook fetch: ${url}`);
+  };
+
+  async function sendUpdate(updateId, message) {
+    const response = makeResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": "webhook-secret" },
+        body: { update_id: updateId, message }
+      },
+      response
+    );
+    assert.equal(response.statusCode, 200);
+  }
+
+  try {
+    const baseMessage = { chat: { id: 12 }, from: { id: 777, is_bot: false } };
+    await sendUpdate(60, {
+      ...baseMessage,
+      voice: { file_id: "voice-sample-id", mime_type: "audio/ogg" },
+      caption: "/set_suara"
+    });
+    assert.equal(dispatchedEvents[0].event_type, "set_suara");
+    assert.equal(dispatchedEvents[0].client_payload.file_id, "voice-sample-id");
+
+    await sendUpdate(61, {
+      ...baseMessage,
+      photo: [
+        { file_id: "photo-small" },
+        { file_id: "photo-large" }
+      ],
+      caption: "/set_referensi"
+    });
+    assert.equal(dispatchedEvents[1].event_type, "analyze_ref");
+    assert.equal(dispatchedEvents[1].client_payload.file_id, "photo-large");
+    assert.equal(dispatchedEvents[1].client_payload.media_type, "image");
+
+    await sendUpdate(62, {
+      ...baseMessage,
+      text: "/set_suara"
+    });
+    assert.match(telegramMessages[telegramMessages.length - 1].text, /Kirim audio atau voice note/);
+  } finally {
+    process.env = originalEnv;
+    delete global.fetch;
+  }
+});
