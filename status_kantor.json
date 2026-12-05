@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:49:43+07:00",
+  "updated_at": "2026-12-05T09:49:54+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "UPLOAD"
+    "tahap": "RENDER"
   },
   "agen": {
     "Nara": {
@@ -43,9 +43,9 @@
       "output_terakhir": "{\n  \"pin_komentar\": \"Siapa nih yang dari kecil dikasih tahu kalau jari keriput itu karena kemasukan air? ☝️ Ternyata itu respon cerdas saraf kita biar makin mantap megang benda di dalam air, lho! Menurut kalian, apa lagi 'fitur tersembunyi' tubuh manusia yang nggak kalah unik? Yuk, diskusi! 👇\",\n  \"balasan\": [\n    \"Wah, sama banget! Dulu aku juga mikirnya gitu. Ternyata tubuh kita emang secanggih itu ya buat adaptasi! ✨\",\n    \"Bener banget! Mirip ban mobil yang ada ulirnya biar nggak licin. Perna"
     },
     "Sora": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menyiapkan ringkasan upload dan jadwal",
-      "output_terakhir": ""
+      "output_terakhir": "{\n  \"ringkasan_upload\": \"Video Shorts dari seri KENAPA? yang mengungkap fakta bahwa jari keriput saat berenang bukan disebabkan oleh penyerapan air, melainkan respon sistem saraf pusat untuk menciptakan 'grip' atau cengkeraman layaknya ban off-road agar tidak licin.\",\n  \"judul\": \"KENAPA? Jari Keriput Pas Berenang: Bukan Karena Masuk Air!\",\n  \"catatan\": \"Siap upload dengan 5 hashtag strategis. Penentuan jam tayang (05:00, 09:00, 12:00, 17:00, atau 21:00 WIB) diserahkan sepenuhnya kepada scheduler"
     }
   },
   "statistik": {
@@ -142,6 +142,11 @@
       "waktu": "2026-12-05T09:49:43+07:00",
       "agen": "Sora",
       "pesan": "Sora: Menyiapkan ringkasan upload dan jadwal"
+    },
+    {
+      "waktu": "2026-12-05T09:49:54+07:00",
+      "agen": "Sora",
+      "pesan": "Sora menyiapkan metadata; upload menunggu persetujuan manusia."
     }
   ]
 }
