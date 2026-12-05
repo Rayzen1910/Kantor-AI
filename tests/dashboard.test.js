@@ -54,6 +54,12 @@ test("idle lounge avatars retain safe padding inside the lounge polygon", () => 
   const polygon = polygonMatch[1].split(/\s+/).map((point) => point.split(",").map(Number));
   const positions = [...positionsMatch[1].matchAll(/(\w+): \[(\d+), (\d+)\]/g)];
   assert.equal(positions.length, 8);
+  const coordinates = Object.fromEntries(positions.map(([, name, x, y]) =>
+    [name, [Number(x), Number(y)]]));
+  const lowerBadgeGap = (lowerName, upperName) =>
+    coordinates[lowerName][1] - 58 * 0.78 - coordinates[upperName][1] - 34 * 0.78;
+  assert.ok(lowerBadgeGap("Arka", "Nara") >= 32);
+  assert.ok(lowerBadgeGap("Dira", "Bima") >= 32);
 
   const contains = ([x, y]) => polygon.reduce((inside, [x1, y1], index) => {
     const [x2, y2] = polygon[(index + 1) % polygon.length];
