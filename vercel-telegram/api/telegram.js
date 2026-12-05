@@ -22,6 +22,21 @@ function getJakartaDate() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+function getJakartaTimestamp() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}:${values.second}+07:00`;
+}
+
 function githubHeaders(token) {
   return {
     Authorization: `Bearer ${token}`,
@@ -38,6 +53,21 @@ async function sendTelegramMessage(token, chatId, text) {
   });
   if (!response.ok) {
     throw new Error(`Telegram sendMessage failed with HTTP ${response.status}`);
+  }
+  const result = await response.json();
+  if (!result.ok) {
+    throw new Error(`Telegram sendMessage failed: ${result.description || "invalid response"}`);
+  }
+}
+
+async function answerCallbackQuery(token, callbackId, text) {
+  const response = await fetch(`${TELEGRAM_API}/bot${token}/answerCallbackQuery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ callback_query_id: callbackId, text })
+  });
+  if (!response.ok) {
+    throw new Error(`Telegram answerCallbackQuery failed with HTTP ${response.status}`);
   }
 }
 
@@ -72,6 +102,151 @@ async function readRepositoryJson(owner, repo, branch, token, fileName) {
   return JSON.parse(Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8"));
 }
 
+async function updateRepositoryJson(owner, repo, branch, token, fileName, mutate, message) {
+  const url = `${GITHUB_API}/repos/${owner}/${repo}/contents/${fileName}`;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, {
+      headers: githubHeaders(token)
+    });
+    let data;
+    let sha;
+    if (response.status === 404) {
+      data = null;
+    } else {
+      if (!response.ok) {
+        throw new Error(`GitHub ${fileName} lookup failed with HTTP ${response.status}`);
+      }
+      const file = await response.json();
+      sha = file.sha;
+      data = JSON.parse(Buffer.from(file.content.replace(/\s/g, ""), "base64").toString("utf8"));
+    }
+
+    const next = await mutate(data);
+    if (next === null) return null;
+    const payload = {
+      message,
+      content: Buffer.from(JSON.stringify(next, null, 2)).toString("base64"),
+      branch
+    };
+    if (sha) payload.sha = sha;
+    const saved = await fetch(url, {
+      method: "PUT",
+      headers: { ...githubHeaders(token), "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if ((saved.status === 409 || saved.status === 422) && attempt < 5) continue;
+    if (!saved.ok) {
+      throw new Error(`GitHub ${fileName} update failed with HTTP ${saved.status}`);
+    }
+    return next;
+  }
+  throw new Error(`GitHub ${fileName} update conflicted repeatedly.`);
+}
+
+async function recordOfficeEvent(owner, repo, branch, token, message) {
+  const timestamp = getJakartaTimestamp();
+  await updateRepositoryJson(
+    owner,
+    repo,
+    branch,
+    token,
+    "status_kantor.json",
+    (status) => {
+      const office = status && typeof status === "object" ? status : {};
+      office.updated_at = timestamp;
+      office.logs = Array.isArray(office.logs) ? office.logs : [];
+      office.logs.push({ waktu: timestamp, agen: "Telegram", pesan: message.slice(0, 300) });
+      office.logs = office.logs.slice(-30);
+      return office;
+    },
+    "chore: record Telegram dashboard activity"
+  );
+}
+
+function isPendingApproval(pending, requestId) {
+  return Boolean(
+    pending
+    && pending.status === "WAITING_APPROVAL"
+    && typeof pending.telegram_file_id === "string"
+    && pending.telegram_file_id
+    && (!requestId || pending.request_id === requestId)
+  );
+}
+
+async function approvePending(owner, repo, branch, token, requestId, updateId) {
+  const pending = await readRepositoryJson(owner, repo, branch, token, "pending_upload.json");
+  if (!isPendingApproval(pending, requestId)) {
+    return { accepted: false, message: "Tidak ada video yang menunggu approval atau preview sudah kedaluwarsa." };
+  }
+  await recordOfficeEvent(
+    owner,
+    repo,
+    branch,
+    token,
+    `Approval YouTube diminta untuk ${String(pending.judul || "").slice(0, 200)}.`
+  );
+  await dispatchRepositoryEvent(owner, repo, token, "approve_yt", {
+    request_id: pending.request_id,
+    update_id: String(updateId || "")
+  });
+  return { accepted: true, message: `Approval diterima untuk: ${pending.judul}` };
+}
+
+async function rejectPending(owner, repo, branch, token, requestId) {
+  let rejected;
+  await updateRepositoryJson(
+    owner,
+    repo,
+    branch,
+    token,
+    "pending_upload.json",
+    (pending) => {
+      if (!isPendingApproval(pending, requestId)) return null;
+      rejected = {
+        ...pending,
+        status: "REJECTED",
+        rejected_at: getJakartaTimestamp()
+      };
+      return rejected;
+    },
+    "chore: reject pending YouTube approval"
+  );
+  if (!rejected) {
+    return { accepted: false, message: "Tidak ada video yang menunggu approval atau preview sudah kedaluwarsa." };
+  }
+
+  await updateRepositoryJson(
+    owner,
+    repo,
+    branch,
+    token,
+    "status_kantor.json",
+    (status) => {
+      const office = status && typeof status === "object" ? status : {};
+      office.status_sistem = "IDLE";
+      office.updated_at = getJakartaTimestamp();
+      office.batch_aktif = {
+        ...(office.batch_aktif || {}),
+        judul: rejected.judul || "",
+        seri: rejected.seri || "",
+        tahap: "REJECTED"
+      };
+      office.statistik = office.statistik || {};
+      office.statistik.waiting_approval = 0;
+      office.logs = Array.isArray(office.logs) ? office.logs : [];
+      office.logs.push({
+        waktu: getJakartaTimestamp(),
+        agen: "Sora",
+        pesan: `Video ditolak: ${String(rejected.judul || "").slice(0, 200)}`
+      });
+      office.logs = office.logs.slice(-30);
+      return office;
+    },
+    "chore: update video rejection status"
+  );
+  return { accepted: true, message: `Video ditolak: ${rejected.judul}` };
+}
+
 function parseCommand(text) {
   const videoCommand = text.match(/^\/(buat_video|buat)(?:@\w+)?(?:\s+([\s\S]*))?$/i);
   if (videoCommand) {
@@ -85,6 +260,12 @@ function parseCommand(text) {
   }
   if (/^\/status(?:@\w+)?$/i.test(text)) {
     return { action: "status" };
+  }
+  if (/^\/approve(?:@\w+)?$/i.test(text)) {
+    return { action: "approve" };
+  }
+  if (/^\/reject(?:@\w+)?$/i.test(text)) {
+    return { action: "reject" };
   }
   return null;
 }
@@ -140,14 +321,75 @@ module.exports = async function handler(req, res) {
     return res.status(400).send("Invalid JSON");
   }
 
+  const callback = update && update.callback_query;
   const message = update && update.message;
+  const sender = callback ? callback.from : message && message.from;
+  const chatId = callback
+    ? callback.message && callback.message.chat && callback.message.chat.id
+    : message && message.chat && message.chat.id;
   const text = message && typeof message.text === "string" ? message.text.trim() : "";
-  const chatId = message && message.chat && message.chat.id;
   if (
     !chatId
-    || (message.from && message.from.is_bot)
-    || String(message.from && message.from.id) !== env.ALLOWED_USER_ID
+    || (sender && sender.is_bot)
+    || String(sender && sender.id) !== env.ALLOWED_USER_ID
   ) {
+    return res.status(200).send("Ignored");
+  }
+
+  const branch = env.GH_BRANCH || "main";
+
+  if (callback) {
+    const callbackMatch = String(callback.data || "").match(/^(approve_video|reject_video)(?::([^:]+))?$/);
+    if (!callbackMatch) {
+      await answerCallbackQuery(env.BOT_TOKEN, callback.id, "Aksi tidak dikenali.");
+      return res.status(200).send("Ignored");
+    }
+    const action = callbackMatch[1] === "approve_video" ? "approve" : "reject";
+    const requestId = callbackMatch[2] || "";
+    try {
+      await answerCallbackQuery(
+        env.BOT_TOKEN,
+        callback.id,
+        action === "approve" ? "Memproses approval..." : "Memproses penolakan..."
+      );
+      const result = action === "approve"
+        ? await approvePending(
+          env.GH_OWNER,
+          env.GH_REPO,
+          branch,
+          env.GH_PAT,
+          requestId,
+          update.update_id
+        )
+        : await rejectPending(
+          env.GH_OWNER,
+          env.GH_REPO,
+          branch,
+          env.GH_PAT,
+          requestId
+        );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        result.accepted
+          ? (action === "approve"
+            ? `${result.message}. GitHub Actions akan menjadwalkannya.`
+            : result.message)
+          : result.message
+      );
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Telegram approval callback failed:", error);
+      try {
+        await sendTelegramMessage(env.BOT_TOKEN, chatId, "Approval gagal diproses. Periksa status GitHub Actions.");
+      } catch (messageError) {
+        console.error("Unable to notify Telegram user:", messageError);
+      }
+      return res.status(503).send("Temporary failure");
+    }
+  }
+
+  if (!message) {
     return res.status(200).send("Ignored");
   }
 
@@ -157,7 +399,6 @@ module.exports = async function handler(req, res) {
     ? message.document
     : null;
   const video = message.video || videoDocument;
-  const branch = env.GH_BRANCH || "main";
 
   if (video) {
     if (!video.file_id) {
@@ -182,6 +423,15 @@ module.exports = async function handler(req, res) {
         }
       );
       dispatchAccepted = true;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        isReference
+          ? "Video referensi diterima; analisis DNA visual dimulai."
+          : "Video manual diterima untuk antrean upload YouTube."
+      );
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
@@ -218,20 +468,40 @@ module.exports = async function handler(req, res) {
   let dispatchAccepted = false;
   try {
     if (command.action === "kuota") {
-      const quota = await readQuota(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT);
+      const [quota, schedule] = await Promise.all([
+        readQuota(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT),
+        readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "jadwal_upload.json")
+      ]);
+      const today = getJakartaDate();
+      const uploadsToday = schedule && Array.isArray(schedule.uploads)
+        ? schedule.uploads.filter((upload) => (
+          upload
+          && ["reserved", "uploading", "needs_review", "scheduled", "uploaded"].includes(upload.status)
+          && upload.publish_at
+          && new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(upload.publish_at)) === today
+        )).length
+        : 0;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Pengguna memeriksa kuota produksi dan upload."
+      );
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        `Kuota hari ini (${quota.date}, WIB): ${quota.count}/2 video terpakai.`
+        `Kuota hari ini (${quota.date}, WIB): produksi ${quota.count}/2; upload YouTube ${uploadsToday}/1.`
       );
       return res.status(200).send("OK");
     }
 
     if (command.action === "status") {
-      const [quota, pending, schedule] = await Promise.all([
+      const [quota, pending, schedule, office] = await Promise.all([
         readQuota(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT),
         readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "pending_upload.json"),
-        readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "jadwal_upload.json")
+        readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "jadwal_upload.json"),
+        readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "status_kantor.json")
       ]);
       const upcoming = schedule && Array.isArray(schedule.uploads)
         ? schedule.uploads
@@ -241,18 +511,69 @@ module.exports = async function handler(req, res) {
       const pendingTitle = pending && typeof pending.judul === "string"
         ? pending.judul
         : "belum ada";
+      const pendingStatus = pending && pending.status === "WAITING_APPROVAL"
+        ? "\nApproval: MENUNGGU"
+        : "";
+      const officeStatus = office && office.status_sistem
+        ? `\nSistem: ${office.status_sistem} — ${(office.batch_aktif && office.batch_aktif.tahap) || "IDLE"}`
+        : "";
       const publishTime = upcoming && upcoming.publish_at
         ? `\nTayang berikutnya: ${upcoming.publish_at} WIB`
         : "\nBelum ada jadwal tayang.";
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Pengguna memeriksa status pipeline."
+      );
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        `Status pipeline: render MP4 dan upload Sora otomatis.\nKuota hari ini: ${quota.count}/2.\nProduksi terbaru: ${pendingTitle}${publishTime}`
+        `Status pipeline:${officeStatus}\nKuota produksi: ${quota.count}/2.\nProduksi terbaru: ${pendingTitle}${pendingStatus}${publishTime}`
       );
       return res.status(200).send("OK");
     }
 
+    if (command.action === "approve") {
+      const result = await approvePending(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "",
+        update.update_id
+      );
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        result.accepted
+          ? `${result.message}. GitHub Actions akan menjadwalkannya.`
+          : result.message
+      );
+      return res.status(200).send("OK");
+    }
+
+    if (command.action === "reject") {
+      const result = await rejectPending(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        ""
+      );
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, result.message);
+      return res.status(200).send("OK");
+    }
+
     if (command.action === "set_referensi") {
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        "Panduan mengirim video referensi ditampilkan."
+      );
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
@@ -266,6 +587,13 @@ module.exports = async function handler(req, res) {
       return res.status(200).send("OK");
     }
 
+    await recordOfficeEvent(
+      env.GH_OWNER,
+      env.GH_REPO,
+      branch,
+      env.GH_PAT,
+      `Perintah ${command.action} diterima dari Telegram.`
+    );
     await dispatchRepositoryEvent(
       env.GH_OWNER,
       env.GH_REPO,

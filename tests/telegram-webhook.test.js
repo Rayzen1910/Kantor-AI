@@ -22,7 +22,8 @@ function githubFileResponse(data) {
     ok: true,
     status: 200,
     json: async () => ({
-      content: Buffer.from(JSON.stringify(data)).toString("base64")
+      content: Buffer.from(JSON.stringify(data)).toString("base64"),
+      sha: "file-sha"
     })
   };
 }
@@ -31,6 +32,12 @@ test("video reference, video upload, production, and status routes", async () =>
   const originalEnv = { ...process.env };
   const dispatchedEvents = [];
   const telegramMessages = [];
+  let office = {
+    status_sistem: "IDLE",
+    batch_aktif: { tahap: "IDLE" },
+    statistik: { waiting_approval: 0 },
+    logs: []
+  };
   Object.assign(process.env, {
     BOT_TOKEN: "bot-token",
     ALLOWED_USER_ID: "777",
@@ -57,9 +64,16 @@ test("video reference, video upload, production, and status routes", async () =>
         uploads: [{ status: "scheduled", publish_at: "2026-12-06T09:00:00+07:00" }]
       });
     }
+    if (url.includes("/contents/status_kantor.json") && options.method === "PUT") {
+      office = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/status_kantor.json")) {
+      return githubFileResponse(office);
+    }
     if (url.endsWith("/sendMessage")) {
       telegramMessages.push(JSON.parse(options.body));
-      return { ok: true, status: 200 };
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     throw new Error(`Unexpected webhook fetch: ${url}`);
   };
@@ -98,8 +112,141 @@ test("video reference, video upload, production, and status routes", async () =>
     );
     assert.equal(dispatchedEvents[0].client_payload.file_id, "reference-id");
     assert.equal(dispatchedEvents[1].client_payload.custom_title, "Custom title");
-    assert.match(telegramMessages.at(-1).text, /Kuota hari ini: 0\/2/);
+    assert.match(telegramMessages.at(-1).text, /Kuota produksi: 0\/2/);
     assert.match(telegramMessages.at(-1).text, /Tayang berikutnya/);
+  } finally {
+    process.env = originalEnv;
+    delete global.fetch;
+  }
+});
+
+test("approval command dispatches only the current pending request", async () => {
+  const originalEnv = { ...process.env };
+  const dispatchedEvents = [];
+  const telegramMessages = [];
+  let office = { status_sistem: "IDLE", logs: [] };
+  Object.assign(process.env, {
+    BOT_TOKEN: "bot-token",
+    ALLOWED_USER_ID: "777",
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret",
+    GH_OWNER: "owner",
+    GH_REPO: "repo",
+    GH_PAT: "gh-token",
+    GH_BRANCH: "main"
+  });
+  global.fetch = async (url, options = {}) => {
+    if (url.endsWith("/dispatches")) {
+      dispatchedEvents.push(JSON.parse(options.body));
+      return { ok: true, status: 204 };
+    }
+    if (url.includes("/contents/pending_upload.json")) {
+      return githubFileResponse({
+        status: "WAITING_APPROVAL",
+        request_id: "request-123",
+        telegram_file_id: "telegram-file-123",
+        judul: "Video uji"
+      });
+    }
+    if (url.includes("/contents/status_kantor.json") && options.method === "PUT") {
+      office = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/status_kantor.json")) return githubFileResponse(office);
+    if (url.endsWith("/sendMessage")) {
+      telegramMessages.push(JSON.parse(options.body));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    throw new Error(`Unexpected webhook fetch: ${url}`);
+  };
+
+  try {
+    const response = makeResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": "webhook-secret" },
+        body: {
+          update_id: 50,
+          message: { chat: { id: 12 }, from: { id: 777 }, text: "/approve" }
+        }
+      },
+      response
+    );
+    assert.equal(response.statusCode, 200);
+    assert.equal(dispatchedEvents.length, 1);
+    assert.equal(dispatchedEvents[0].event_type, "approve_yt");
+    assert.equal(dispatchedEvents[0].client_payload.request_id, "request-123");
+    assert.match(telegramMessages[0].text, /GitHub Actions akan menjadwalkannya/);
+  } finally {
+    process.env = originalEnv;
+    delete global.fetch;
+  }
+});
+
+test("reject callback marks the pending video rejected and updates office status", async () => {
+  const originalEnv = { ...process.env };
+  let pending = {
+    status: "WAITING_APPROVAL",
+    request_id: "request-123",
+    telegram_file_id: "telegram-file-123",
+    judul: "Video uji",
+    seri: "KENAPA?"
+  };
+  let office = { status_sistem: "IDLE", statistik: { waiting_approval: 1 }, logs: [] };
+  const telegramMessages = [];
+  Object.assign(process.env, {
+    BOT_TOKEN: "bot-token",
+    ALLOWED_USER_ID: "777",
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret",
+    GH_OWNER: "owner",
+    GH_REPO: "repo",
+    GH_PAT: "gh-token",
+    GH_BRANCH: "main"
+  });
+  global.fetch = async (url, options = {}) => {
+    if (url.includes("/contents/pending_upload.json") && options.method === "PUT") {
+      pending = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/pending_upload.json")) return githubFileResponse(pending);
+    if (url.includes("/contents/status_kantor.json") && options.method === "PUT") {
+      office = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/status_kantor.json")) return githubFileResponse(office);
+    if (url.endsWith("/answerCallbackQuery")) {
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.endsWith("/sendMessage")) {
+      telegramMessages.push(JSON.parse(options.body));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    throw new Error(`Unexpected webhook fetch: ${url}`);
+  };
+
+  try {
+    const response = makeResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": "webhook-secret" },
+        body: {
+          update_id: 51,
+          callback_query: {
+            id: "callback-1",
+            from: { id: 777, is_bot: false },
+            data: "reject_video:request-123",
+            message: { chat: { id: 12 } }
+          }
+        }
+      },
+      response
+    );
+    assert.equal(response.statusCode, 200);
+    assert.equal(pending.status, "REJECTED");
+    assert.equal(office.statistik.waiting_approval, 0);
+    assert.equal(office.batch_aktif.tahap, "REJECTED");
+    assert.match(telegramMessages[0].text, /Video ditolak/);
   } finally {
     process.env = originalEnv;
     delete global.fetch;

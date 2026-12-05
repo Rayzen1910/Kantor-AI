@@ -35,15 +35,27 @@ previews are still sent to the configured Telegram group.
 
 - `/buat_video` or `/buat_video <topik>` starts a production request.
 - `/kuota` reports today's quota in WIB.
-- `/status` reports the latest production and next scheduled upload.
+- `/status` reports live agent status, the approval gate, today's quota, and the next scheduled upload.
+- `/approve` starts the approval workflow for the current rendered preview.
+- `/reject` closes the current approval queue without uploading the video.
 - Send a video with caption `/set_referensi` to analyze and update the
   original visual direction used by the renderer.
 
 GitHub Actions runs the production pipeline without opening `index.html` or
 assembling the video manually. It generates per-phrase Indonesian Edge TTS,
-renders a 1080x1920 MP4 with Pillow and FFmpeg, sends the MP4 and production
-package to the configured Telegram group, then schedules the same local MP4
-through YouTube Data API. The renderer enforces a strict 15,000,000-byte limit.
+renders a 1080x1920 MP4 with Pillow and FFmpeg, and sends a preview to the
+configured Telegram group. Each successful agent stage updates
+`status_kantor.json` through GitHub Contents API, keeping the latest 30 WIB
+activity messages for the lightweight root dashboard. The renderer enforces a
+strict 15,000,000-byte limit.
+
+The rendered video is **not uploaded automatically**. It is recorded in
+`pending_upload.json` with `WAITING_APPROVAL`; approve it with `/approve` or the
+inline button on the Telegram preview, or reject it with `/reject`. Approval
+triggers `.github/workflows/approve_yt.yml`, which uploads the approved Telegram
+file and selects the next valid peak-hour slot. The scheduler enforces at most
+one YouTube upload per WIB date. A new production is held while a preview is
+waiting for approval, preventing the single pending record from being replaced.
 Reference videos update `style_referensi.json` through the Gemini File API;
 the built-in initial visual guide uses general cutout-motion-graphic traits.
 
@@ -72,7 +84,10 @@ WIB publication hour, selects an available 05:00, 09:00, 12:00, 17:00, or
 21:00 slot, and keeps at most one scheduled video per WIB date in
 `jadwal_upload.json`.
 
-The repository-root `index.html` reads public production JSON and
-`style_referensi.json` without a GitHub token, refreshes every 15 seconds, and
-provides a Sync Telegram button. Its Gemini-powered studio cycle is a local
-simulation; the production link opens Telegram with `/buat_video` ready to send.
+The repository-root `index.html` is a lightweight, mobile-first dashboard with
+no 3D canvas or third-party JavaScript. It reads public production JSON and
+`style_referensi.json` without a GitHub token and refreshes every 10 seconds.
+Dashboard actions open Telegram with `/buat_video`, `/approve`, or `/reject`
+prefilled; the user must send the command in Telegram. This avoids exposing a
+GitHub PAT in browser storage. GitHub PAT and dispatch permissions remain only
+in Vercel server environment variables.

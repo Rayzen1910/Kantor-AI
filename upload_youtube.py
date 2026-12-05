@@ -14,6 +14,7 @@ WIB = timezone(timedelta(hours=7))
 YOUTUBE_PEAK_HOURS_WIB = (5, 9, 12, 17, 21)
 SCHEDULE_FILE = "jadwal_upload.json"
 PENDING_FILE = "pending_upload.json"
+OFFICE_STATUS_FILE = "status_kantor.json"
 GITHUB_API = "https://api.github.com"
 TELEGRAM_API = "https://api.telegram.org"
 YOUTUBE_SCOPE = [
@@ -31,14 +32,150 @@ def required_env(name):
 
 
 def read_pending_upload():
+    if not os.path.exists(PENDING_FILE):
+        return {"judul": "", "deskripsi": "", "seri": "", "status": "IDLE"}
     with open(PENDING_FILE, "r", encoding="utf-8") as file:
         pending = json.load(file)
     if not isinstance(pending, dict):
         raise ValueError(f"{PENDING_FILE} harus berisi objek JSON.")
     for field in ("judul", "deskripsi", "seri"):
-        if not isinstance(pending.get(field), str) or not pending[field].strip():
-            raise ValueError(f"{PENDING_FILE} wajib memiliki field {field} berupa teks.")
+        if field not in pending:
+            pending[field] = ""
+        if not isinstance(pending[field], str):
+            raise ValueError(f"{PENDING_FILE} field {field} harus berupa teks.")
     return pending
+
+
+def _write_remote_json(file_name, data, message):
+    token, repository, branch = _github_settings()
+    url = f"{GITHUB_API}/repos/{repository}/contents/{file_name}"
+    headers = _github_headers(token)
+    content = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    for attempt in range(8):
+        response = requests.get(
+            url,
+            headers=headers,
+            params={"ref": branch},
+            timeout=30,
+        )
+        if response.status_code == 404:
+            sha = None
+        else:
+            response.raise_for_status()
+            sha = response.json()["sha"]
+        payload = {
+            "message": message,
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": branch,
+        }
+        if sha:
+            payload["sha"] = sha
+        saved = requests.put(url, headers=headers, json=payload, timeout=30)
+        if saved.status_code in (409, 422) and attempt < 7:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        saved.raise_for_status()
+        return
+    raise RuntimeError(f"Gagal memperbarui {file_name} setelah beberapa konflik GitHub.")
+
+
+def persist_pending_upload(pending):
+    if os.getenv("GITHUB_TOKEN", "").strip() and os.getenv("GITHUB_REPOSITORY", "").strip():
+        _write_remote_json(
+            PENDING_FILE, pending, "chore: update pending YouTube approval"
+        )
+    else:
+        with open(PENDING_FILE, "w", encoding="utf-8") as file:
+            json.dump(pending, file, ensure_ascii=False, indent=2)
+
+
+def validate_pending_approval(pending, request_id=""):
+    if pending.get("status") != "WAITING_APPROVAL":
+        raise RuntimeError("Tidak ada video yang sedang menunggu approval.")
+    if not pending.get("telegram_file_id"):
+        raise RuntimeError("Video menunggu approval tetapi file Telegram tidak tersedia.")
+    if request_id and request_id != pending.get("request_id"):
+        raise RuntimeError("Request approval tidak cocok dengan video yang sedang menunggu.")
+    if not pending.get("request_id"):
+        raise RuntimeError("Video pending tidak memiliki request_id untuk idempotensi.")
+
+
+def update_office_status(message, pending, increment_error=False):
+    token, repository, branch = _github_settings()
+    url = f"{GITHUB_API}/repos/{repository}/contents/{OFFICE_STATUS_FILE}"
+    headers = _github_headers(token)
+    for attempt in range(8):
+        response = requests.get(
+            url,
+            headers=headers,
+            params={"ref": branch},
+            timeout=30,
+        )
+        if response.status_code == 404:
+            status = {
+                "status_sistem": "IDLE",
+                "batch_aktif": {"judul": "", "seri": "", "tahap": ""},
+                "agen": {},
+                "statistik": {
+                    "tanggal": datetime.now(WIB).date().isoformat(),
+                    "riset": 0,
+                    "naskah": 0,
+                    "vo": 0,
+                    "render": 0,
+                    "waiting_approval": 0,
+                    "error": 0,
+                },
+                "logs": [],
+            }
+            sha = None
+        else:
+            response.raise_for_status()
+            remote = response.json()
+            sha = remote["sha"]
+            status = json.loads(
+                base64.b64decode(re.sub(r"\s", "", remote["content"])).decode("utf-8")
+            )
+        if not isinstance(status, dict):
+            raise ValueError(f"{OFFICE_STATUS_FILE} harus berisi objek JSON.")
+        now = datetime.now(WIB).isoformat(timespec="seconds")
+        status["updated_at"] = now
+        status["status_sistem"] = "IDLE"
+        status.setdefault("batch_aktif", {})
+        status["batch_aktif"]["tahap"] = pending["status"]
+        status["batch_aktif"]["judul"] = pending.get("judul", "")
+        status["batch_aktif"]["seri"] = pending.get("seri", "")
+        statistics = status.setdefault("statistik", {})
+        if statistics.get("tanggal") != datetime.now(WIB).date().isoformat():
+            statistics.update({
+                "tanggal": datetime.now(WIB).date().isoformat(),
+                "riset": 0,
+                "naskah": 0,
+                "vo": 0,
+                "render": 0,
+                "waiting_approval": 0,
+                "error": 0,
+            })
+        statistics["waiting_approval"] = int(pending["status"] == "WAITING_APPROVAL")
+        if increment_error:
+            statistics["error"] = int(statistics.get("error", 0)) + 1
+        logs = status.setdefault("logs", [])
+        logs.append({"waktu": now, "agen": "Sora", "pesan": message[:300]})
+        status["logs"] = logs[-30:]
+        content = json.dumps(status, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: update YouTube approval status",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": branch,
+        }
+        if sha:
+            payload["sha"] = sha
+        saved = requests.put(url, headers=headers, json=payload, timeout=30)
+        if saved.status_code in (409, 422) and attempt < 7:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        saved.raise_for_status()
+        return
+    raise RuntimeError("Gagal memperbarui status kantor setelah beberapa konflik GitHub.")
 
 
 def _github_settings():
@@ -343,7 +480,7 @@ def upload_video(youtube, file_path, pending, title, publish_at):
     from googleapiclient.http import MediaFileUpload
 
     title = normalize_video_title(title)
-    description = pending["deskripsi"].strip()[:5000]
+    description = pending.get("deskripsi", "").strip()[:5000]
 
     request = youtube.videos().insert(
         part="snippet,status",
@@ -351,7 +488,7 @@ def upload_video(youtube, file_path, pending, title, publish_at):
             "snippet": {
                 "title": title,
                 "description": description,
-                "tags": ["Shorts", pending["seri"][:100]],
+                "tags": ["Shorts", pending.get("seri", "")[:100]],
                 "categoryId": "27",
             },
             "status": {
@@ -408,6 +545,8 @@ def main():
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     file_path = None
     downloaded_file = False
+    pending = {"status": "IDLE"}
+    approval_mode = os.getenv("UPLOAD_APPROVAL", "").strip().lower() == "true"
     try:
         bot_token = required_env("TELEGRAM_BOT_TOKEN")
         chat_id = required_env("TELEGRAM_CHAT_ID")
@@ -420,6 +559,12 @@ def main():
         )
         custom_title = os.getenv("UPLOAD_CUSTOM_TITLE", "").strip()
         pending = read_pending_upload()
+        if approval_mode:
+            requested_id = os.getenv("UPLOAD_REQUEST_ID", "").strip()
+            validate_pending_approval(pending, requested_id)
+            file_id = pending["telegram_file_id"]
+            request_id = pending["request_id"]
+
         youtube = create_youtube_service()
         performance = analyze_hourly_views(youtube)
         file_path, downloaded_file = resolve_upload_file(local_file, file_id, bot_token)
@@ -436,10 +581,22 @@ def main():
             )
             if link:
                 message += f"\n{link}"
+            if approval_mode:
+                pending.update({
+                    "status": "SCHEDULED",
+                    "video_id": video_id,
+                    "url": link,
+                    "publish_at": reservation["publish_at"],
+                })
+                persist_pending_upload(pending)
+                update_office_status(
+                    "Video sudah dijadwalkan sebelumnya; approval diproses idempoten.",
+                    pending,
+                )
             send_telegram_message(bot_token, chat_id, message)
             return
 
-        title = normalize_video_title(custom_title or pending["judul"])
+        title = normalize_video_title(custom_title or pending.get("judul") or "Video Jadi Gini")
         try:
             video_id = upload_video(
                 youtube,
@@ -472,6 +629,18 @@ def main():
                 "seri": pending["seri"],
             },
         )
+        if approval_mode:
+            pending.update({
+                "status": "SCHEDULED",
+                "video_id": video_id,
+                "url": link,
+                "publish_at": reservation["publish_at"],
+            })
+            persist_pending_upload(pending)
+            update_office_status(
+                f"Approval diterima; video dijadwalkan untuk {reservation['publish_at']}.",
+                pending,
+            )
         publish_at = _parse_publish_at(reservation["publish_at"])
         send_telegram_message(
             bot_token,
@@ -482,6 +651,15 @@ def main():
         )
     except Exception as error:
         print(f"Penjadwalan YouTube gagal: {error}")
+        if os.getenv("GITHUB_TOKEN", "").strip() and os.getenv("GITHUB_REPOSITORY", "").strip():
+            try:
+                update_office_status(
+                    f"Penjadwalan YouTube gagal: {str(error)[:200]}",
+                    pending,
+                    increment_error=True,
+                )
+            except Exception as status_error:
+                print(f"Gagal memperbarui status kantor setelah error upload: {status_error}")
         if bot_token and chat_id:
             try:
                 send_telegram_message(

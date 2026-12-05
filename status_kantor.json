@@ -1,0 +1,61 @@
+{
+  "updated_at": "2026-12-05T00:00:00+07:00",
+  "status_sistem": "IDLE",
+  "batch_aktif": {
+    "judul": "",
+    "seri": "",
+    "tahap": "IDLE"
+  },
+  "agen": {
+    "Nara": {
+      "status": "IDLE",
+      "tugas_terakhir": "Riset topik dan anti-duplikat",
+      "output_terakhir": ""
+    },
+    "Bima": {
+      "status": "IDLE",
+      "tugas_terakhir": "Penulisan naskah",
+      "output_terakhir": ""
+    },
+    "Kirana": {
+      "status": "IDLE",
+      "tugas_terakhir": "Storyboard dan referensi visual",
+      "output_terakhir": ""
+    },
+    "Raka": {
+      "status": "IDLE",
+      "tugas_terakhir": "Voice-over",
+      "output_terakhir": ""
+    },
+    "Arka": {
+      "status": "IDLE",
+      "tugas_terakhir": "Timeline dan quality control",
+      "output_terakhir": ""
+    },
+    "Dira": {
+      "status": "IDLE",
+      "tugas_terakhir": "Caption dan metadata publikasi",
+      "output_terakhir": ""
+    },
+    "Tari": {
+      "status": "IDLE",
+      "tugas_terakhir": "Komentar dan komunitas",
+      "output_terakhir": ""
+    },
+    "Sora": {
+      "status": "IDLE",
+      "tugas_terakhir": "Approval dan jadwal YouTube",
+      "output_terakhir": ""
+    }
+  },
+  "statistik": {
+    "tanggal": "2026-12-05",
+    "riset": 0,
+    "naskah": 0,
+    "vo": 0,
+    "render": 0,
+    "waiting_approval": 0,
+    "error": 0
+  },
+  "logs": []
+}

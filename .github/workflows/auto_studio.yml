@@ -21,6 +21,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: studio-production-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   run-studio:
     runs-on: ubuntu-latest
@@ -69,18 +73,3 @@ jobs:
               exit 1
               ;;
           esac
-
-      - name: Commit Production State
-        if: always()
-        run: |
-          git config --local user.email "bot@studio-ai.local"
-          git config --local user.name "Motion AI Bot"
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git add kuota_harian.json riwayat_topik.json jadwal_upload.json
-          if [ -f pending_upload.json ]; then git add pending_upload.json; fi
-          if git diff --cached --quiet; then
-            echo "Production state is already committed."
-          else
-            git commit -m "chore: update autonomous production state"
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          fi

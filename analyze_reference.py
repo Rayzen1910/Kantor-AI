@@ -1,11 +1,13 @@
+import base64
 import json
 import os
 import re
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import requests
 from google import genai
 from google.genai import types
 
@@ -35,6 +37,62 @@ valid JSON with these fields:
 Describe observable general traits rather than copying logos, characters, exact layouts,
 or a creator's signature. Be specific enough to guide an original motion-graphic render.
 """
+WIB = timezone(timedelta(hours=7))
+
+
+def record_office_event(message, increment_error=False):
+    token = required_env("GITHUB_TOKEN")
+    repository = required_env("GITHUB_REPOSITORY")
+    branch = os.getenv("GITHUB_REF_NAME", "main").strip() or "main"
+    url = f"https://api.github.com/repos/{repository}/contents/status_kantor.json"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    today = datetime.now(WIB).date().isoformat()
+    timestamp = datetime.now(WIB).isoformat(timespec="seconds")
+    for attempt in range(6):
+        response = requests.get(
+            url, headers=headers, params={"ref": branch}, timeout=30
+        )
+        if response.status_code == 404:
+            status = {"logs": [], "statistik": {"tanggal": today, "error": 0}}
+            sha = None
+        else:
+            response.raise_for_status()
+            remote = response.json()
+            sha = remote["sha"]
+            status = json.loads(
+                base64.b64decode(re.sub(r"\s", "", remote["content"])).decode("utf-8")
+            )
+        if not isinstance(status, dict):
+            raise ValueError("status_kantor.json harus berisi objek JSON.")
+        statistics = status.setdefault("statistik", {})
+        if statistics.get("tanggal") != today:
+            statistics["tanggal"] = today
+            statistics["error"] = 0
+        if increment_error:
+            statistics["error"] = int(statistics.get("error", 0)) + 1
+        status["updated_at"] = timestamp
+        logs = status.setdefault("logs", [])
+        logs.append({"waktu": timestamp, "agen": "Sistem", "pesan": message[:300]})
+        status["logs"] = logs[-30:]
+        content = json.dumps(status, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: update reference analysis status",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": branch,
+        }
+        if sha:
+            payload["sha"] = sha
+        saved = requests.put(url, headers=headers, json=payload, timeout=30)
+        if saved.status_code in (409, 422) and attempt < 5:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        saved.raise_for_status()
+        return
+    raise RuntimeError("Gagal menyimpan aktivitas analisis referensi ke status kantor.")
 
 
 def required_env(name):
@@ -94,6 +152,7 @@ def analyze_reference(file_id):
     client = genai.Client(api_key=api_key)
     uploaded = None
     local_video = None
+    record_office_event("Analisis video referensi dimulai.")
     try:
         local_video = download_telegram_video(file_id, bot_token)
         uploaded = client.files.upload(file=local_video)
@@ -130,7 +189,17 @@ def analyze_reference(file_id):
             f"Pacing: {style['pacing'][:400]}"
         )
         telegram_send_message(bot_token, chat_id, report)
+        record_office_event("Analisis DNA video referensi selesai.")
         print("DNA visual tersimpan ke style_referensi.json.")
+    except Exception as error:
+        try:
+            record_office_event(
+                f"Analisis video referensi gagal: {str(error)[:200]}",
+                increment_error=True,
+            )
+        except Exception as status_error:
+            print(f"Gagal memperbarui log status referensi: {status_error}")
+        raise
     finally:
         if uploaded is not None:
             try:

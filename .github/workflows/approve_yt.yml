@@ -1,0 +1,67 @@
+name: Approve and Schedule YouTube Video
+
+on:
+  repository_dispatch:
+    types:
+      - approve_yt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: approve-youtube-${{ github.event.client_payload.request_id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  approve-and-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Upload Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests google-api-python-client google-auth
+
+      - name: Validate Pending Approval
+        env:
+          REQUEST_ID: ${{ github.event.client_payload.request_id || '' }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          with open("pending_upload.json", "r", encoding="utf-8") as file:
+              pending = json.load(file)
+          if pending.get("status") != "WAITING_APPROVAL":
+              raise SystemExit("No video is waiting for approval.")
+          if not pending.get("telegram_file_id"):
+              raise SystemExit("The approved video has no Telegram file ID.")
+          request_id = os.environ.get("REQUEST_ID", "")
+          if request_id and request_id != pending.get("request_id"):
+              raise SystemExit("Approval request does not match the pending video.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"UPLOAD_FILE_ID={pending['telegram_file_id']}\n")
+              env_file.write(f"UPLOAD_REQUEST_ID={pending['request_id']}\n")
+          PY
+
+      - name: Upload Approved Video and Schedule YouTube
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          UPLOAD_APPROVAL: "true"
+          UPLOAD_CUSTOM_TITLE: ""
+        run: python upload_youtube.py

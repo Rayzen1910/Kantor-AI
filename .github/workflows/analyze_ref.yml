@@ -34,6 +34,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
           REFERENCE_FILE_ID: ${{ github.event.client_payload.file_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
         run: python analyze_reference.py
 
       - name: Commit Updated Visual DNA

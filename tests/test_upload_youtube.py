@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from upload_youtube import resolve_upload_file
+from upload_youtube import resolve_upload_file, validate_pending_approval
 
 
 class UploadSourceTests(unittest.TestCase):
@@ -31,6 +31,20 @@ class UploadSourceTests(unittest.TestCase):
                 resolve_upload_file(path, "", "")
         finally:
             os.unlink(path)
+
+    def test_approval_requires_waiting_video_and_matching_request(self):
+        pending = {
+            "status": "WAITING_APPROVAL",
+            "request_id": "request-123",
+            "telegram_file_id": "telegram-file-123",
+        }
+        validate_pending_approval(pending, "request-123")
+        with self.assertRaisesRegex(RuntimeError, "tidak cocok"):
+            validate_pending_approval(pending, "another-request")
+        with self.assertRaisesRegex(RuntimeError, "menunggu approval"):
+            validate_pending_approval({**pending, "status": "SCHEDULED"})
+        with self.assertRaisesRegex(RuntimeError, "file Telegram"):
+            validate_pending_approval({**pending, "telegram_file_id": ""})
 
 
 if __name__ == "__main__":

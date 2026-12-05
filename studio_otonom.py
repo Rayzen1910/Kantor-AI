@@ -33,6 +33,7 @@ YOUTUBE_PEAK_HOURS_WIB = (5, 9, 12, 17, 21)
 QUOTA_FILE = "kuota_harian.json"
 HISTORY_FILE = "riwayat_topik.json"
 PENDING_UPLOAD_FILE = "pending_upload.json"
+OFFICE_STATUS_FILE = "status_kantor.json"
 OUTPUT_DIR = "output"
 STYLE_FILE = "style_referensi.json"
 VIDEO_OUTPUT_FILE = os.path.join(OUTPUT_DIR, "video_final.mp4")
@@ -81,18 +82,45 @@ def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False
         )
 
 
-def send_telegram_video(file_path: str, caption: str = "") -> None:
+def send_telegram_video(file_path: str, caption: str = "", request_id: str = "") -> str:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Video Telegram tidak ditemukan: {file_path}")
     if os.path.getsize(file_path) >= MAX_VIDEO_FILE_BYTES:
         raise ValueError("Ukuran video harus di bawah 15 MB sebelum dikirim.")
+    reply_markup = None
+    if request_id:
+        reply_markup = {
+            "inline_keyboard": [[
+                {
+                    "text": "✅ Approve & Jadwalkan YouTube",
+                    "callback_data": f"approve_video:{request_id}"[:64],
+                },
+                {
+                    "text": "❌ Tolak",
+                    "callback_data": f"reject_video:{request_id}"[:64],
+                },
+            ]]
+        }
     with open(file_path, "rb") as file:
-        telegram_call(
+        result = telegram_call(
             "sendVideo",
-            data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption[:1000]},
+            data={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "caption": caption[:1000],
+                **(
+                    {"reply_markup": json.dumps(reply_markup, ensure_ascii=False)}
+                    if reply_markup
+                    else {}
+                ),
+            },
             files={"video": file},
             timeout=180,
         )
+    video = result.get("video", {})
+    file_id = video.get("file_id")
+    if not isinstance(file_id, str) or not file_id:
+        raise RuntimeError("Telegram tidak mengembalikan file_id untuk video preview.")
+    return file_id
 
 
 def render_production_video(topic, series, script, scenes) -> str:
@@ -129,18 +157,6 @@ def render_production_video(topic, series, script, scenes) -> str:
     return voice_path
 
 
-def schedule_local_video_upload(file_path: str, request_id: str) -> None:
-    environment = os.environ.copy()
-    environment["UPLOAD_LOCAL_FILE"] = os.path.abspath(file_path)
-    environment["UPLOAD_REQUEST_ID"] = f"studio-{request_id}"
-    subprocess.run(
-        [sys.executable, "upload_youtube.py"],
-        check=True,
-        timeout=3600,
-        env=environment,
-    )
-
-
 def load_json(path: str, default):
     if not os.path.exists(path):
         return default
@@ -151,6 +167,172 @@ def load_json(path: str, default):
 def save_json(path: str, data) -> None:
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def _default_office_status():
+    return {
+        "updated_at": datetime.now(WIB).isoformat(timespec="seconds"),
+        "status_sistem": "IDLE",
+        "batch_aktif": {"judul": "", "seri": "", "tahap": "IDLE"},
+        "agen": {
+            name: {"status": "IDLE", "tugas_terakhir": "Belum ada aktivitas", "output_terakhir": ""}
+            for name in PRODUCTION_DIVISIONS
+        },
+        "statistik": {
+            "tanggal": today_wib(),
+            "riset": 0,
+            "naskah": 0,
+            "vo": 0,
+            "render": 0,
+            "waiting_approval": 0,
+            "error": 0,
+        },
+        "logs": [],
+    }
+
+
+def update_office_status(
+    *,
+    system_status=None,
+    stage=None,
+    topic=None,
+    series=None,
+    agent=None,
+    agent_status=None,
+    task=None,
+    output=None,
+    metric_delta=None,
+    metric_values=None,
+    message=None,
+    reset_agents=False,
+):
+    headers = {
+        "Authorization": f"Bearer {GITHUB_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    remote_url = (
+        f"https://api.github.com/repos/{GITHUB_REPOSITORY}/contents/"
+        f"{OFFICE_STATUS_FILE}"
+    )
+    use_github = bool(GITHUB_TOKEN and GITHUB_REPOSITORY)
+
+    for attempt in range(6):
+        file_sha = None
+        if use_github:
+            response = requests.get(
+                remote_url,
+                headers=headers,
+                params={"ref": GITHUB_BRANCH},
+                timeout=30,
+            )
+            if response.status_code == 404:
+                status = _default_office_status()
+            else:
+                response.raise_for_status()
+                remote_file = response.json()
+                file_sha = remote_file["sha"]
+                encoded = re.sub(r"\s", "", remote_file["content"])
+                status = json.loads(base64.b64decode(encoded).decode("utf-8"))
+        else:
+            status = load_json(OFFICE_STATUS_FILE, _default_office_status())
+
+        if not isinstance(status, dict):
+            raise ValueError(f"{OFFICE_STATUS_FILE} harus berisi objek JSON.")
+        defaults = _default_office_status()
+        for key, value in defaults.items():
+            status.setdefault(key, value)
+        if not isinstance(status["agen"], dict) or not isinstance(status["logs"], list):
+            raise ValueError(f"Struktur {OFFICE_STATUS_FILE} tidak valid.")
+        if reset_agents:
+            for name in PRODUCTION_DIVISIONS:
+                agent_data = status["agen"].setdefault(name, {})
+                agent_data["status"] = "IDLE"
+                agent_data.setdefault("tugas_terakhir", "Belum ada aktivitas")
+                agent_data.setdefault("output_terakhir", "")
+
+        now = datetime.now(WIB).isoformat(timespec="seconds")
+        status["updated_at"] = now
+        if system_status:
+            status["status_sistem"] = system_status
+        if topic is not None:
+            status["batch_aktif"]["judul"] = str(topic)[:200]
+        if series is not None:
+            status["batch_aktif"]["seri"] = str(series)[:80]
+        if stage is not None:
+            status["batch_aktif"]["tahap"] = str(stage)[:80]
+        if agent:
+            if agent not in PRODUCTION_DIVISIONS:
+                raise ValueError(f"Divisi tidak dikenal: {agent}")
+            agent_data = status["agen"].setdefault(
+                agent,
+                {"status": "IDLE", "tugas_terakhir": "", "output_terakhir": ""},
+            )
+            if agent_status:
+                agent_data["status"] = agent_status
+            if task is not None:
+                agent_data["tugas_terakhir"] = str(task)[:200]
+            if output is not None:
+                agent_data["output_terakhir"] = str(output)[:500]
+
+        stats = status["statistik"]
+        if not isinstance(stats, dict) or stats.get("tanggal") != today_wib():
+            stats = defaults["statistik"].copy()
+            status["statistik"] = stats
+        for metric, delta in (metric_delta or {}).items():
+            if metric not in stats or metric == "tanggal":
+                raise ValueError(f"Metrik status tidak dikenal: {metric}")
+            stats[metric] = max(0, int(stats[metric]) + int(delta))
+        for metric, value in (metric_values or {}).items():
+            if metric not in stats or metric == "tanggal":
+                raise ValueError(f"Metrik status tidak dikenal: {metric}")
+            stats[metric] = max(0, int(value))
+        if message:
+            status["logs"].append(
+                {"waktu": now, "agen": agent or "Sistem", "pesan": str(message)[:300]}
+            )
+            status["logs"] = status["logs"][-30:]
+
+        if not use_github:
+            save_json(OFFICE_STATUS_FILE, status)
+            return status
+
+        content = json.dumps(status, ensure_ascii=False, indent=2).encode("utf-8")
+        payload = {
+            "message": "chore: update live production status",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": GITHUB_BRANCH,
+        }
+        if file_sha:
+            payload["sha"] = file_sha
+        save_response = requests.put(
+            remote_url, headers=headers, json=payload, timeout=30
+        )
+        if save_response.status_code in (409, 422) and attempt < 5:
+            time.sleep(0.25 * (attempt + 1))
+            continue
+        save_response.raise_for_status()
+        return status
+
+    raise RuntimeError("Gagal memperbarui status kantor setelah beberapa konflik GitHub.")
+
+
+def set_agent_status(
+    agent, status, task, *, topic=None, series=None, stage=None, output=None,
+    metric_delta=None, message=None,
+):
+    return update_office_status(
+        system_status="BEKERJA" if status == "BEKERJA" else None,
+        stage=stage,
+        topic=topic,
+        series=series,
+        agent=agent,
+        agent_status=status,
+        task=task,
+        output=output,
+        metric_delta=metric_delta,
+        message=message or f"{agent}: {task}",
+    )
 
 
 def _normalize_quota(quota):
@@ -543,10 +725,38 @@ def main():
     requested_topic = os.getenv("DISPATCH_TOPIC", "").strip() or " ".join(arguments).strip()
     request_id = TELEGRAM_UPDATE_ID or os.getenv("GITHUB_RUN_ID", "").strip() or str(uuid4())
 
+    pending = load_json(PENDING_UPLOAD_FILE, {})
+    if isinstance(pending, dict) and pending.get("status") == "WAITING_APPROVAL":
+        message = (
+            f"Video '{pending.get('judul', 'tanpa judul')}' masih menunggu approval. "
+            "Balas /approve atau /reject sebelum membuat video berikutnya."
+        )
+        update_office_status(
+            system_status="IDLE",
+            stage="WAITING_APPROVAL",
+            topic=pending.get("judul", ""),
+            series=pending.get("seri", ""),
+            metric_values={"waiting_approval": 1},
+            message=message,
+        )
+        send_telegram_text(message)
+        return
+
     allowed, used_count, duplicate_request = check_and_increment_quota(request_id)
     if not allowed:
+        message = (
+            "Permintaan ini sudah pernah diproses; produksi duplikat dibatalkan."
+            if duplicate_request
+            else f"Kuota harian penuh ({used_count}/{MAX_DAILY_VIDEOS})."
+        )
+        update_office_status(
+            system_status="IDLE",
+            stage="KUOTA_PENUH" if not duplicate_request else "DUPLIKAT_DIBATALKAN",
+            topic=requested_topic,
+            message=message,
+        )
         if duplicate_request:
-            send_telegram_text("Permintaan ini sudah pernah diproses; produksi duplikat dibatalkan.")
+            send_telegram_text(message)
             return
         send_telegram_text(
             f"🛑 Kuota harian sudah penuh ({used_count}/{MAX_DAILY_VIDEOS} video hari ini). "
@@ -555,9 +765,18 @@ def main():
         return
 
     production_complete = False
+    active_agent = None
+    topic_title = requested_topic or "Menentukan topik baru"
     try:
         os.makedirs(OUTPUT_DIR, exist_ok=True)
         history = load_topic_history()
+        update_office_status(
+            system_status="BEKERJA",
+            stage="RISER",
+            topic=topic_title,
+            message=f"Produksi dimulai. Kuota hari ini {used_count}/{MAX_DAILY_VIDEOS}.",
+            reset_agents=True,
+        )
         send_telegram_text(
             f"⚙️ Tim {len(PRODUCTION_DIVISIONS)} divisi "
             f"({' → '.join(PRODUCTION_DIVISIONS)}) mulai bekerja "
@@ -565,6 +784,15 @@ def main():
         )
 
         # 1. NARA — Riset Topik Viral + pemeriksaan tema berulang
+        active_agent = "Nara"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Riset topik dan pemeriksaan anti-duplikat",
+            topic=topic_title,
+            stage="RISER",
+            message="Nara memulai riset topik dan pemeriksaan riwayat.",
+        )
         forbidden = format_daftar_larangan(history)
         nara_out = ""
         info_tema = {}
@@ -617,8 +845,28 @@ def main():
                 )
                 print(warning)
                 send_telegram_text(warning)
+        set_agent_status(
+            "Nara",
+            "SELESAI",
+            "Riset topik dan pemeriksaan anti-duplikat",
+            topic=topic_title,
+            series=info_tema["seri"],
+            stage="NASKAH",
+            output=nara_out,
+            metric_delta={"riset": 1},
+            message=f"Nara menyelesaikan riset: {topic_title}.",
+        )
 
         # 2. BIMA — Naskah VO (< 60 detik)
+        active_agent = "Bima"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menulis naskah Shorts",
+            topic=topic_title,
+            series=info_tema["seri"],
+            stage="NASKAH",
+        )
         bima_data = call_gemini_json(
             "Bima — Penulis Naskah",
             f"Tulis naskah Shorts Bahasa Indonesia berdasarkan riset Nara berikut:\n{nara_out}\n"
@@ -634,8 +882,24 @@ def main():
             raise RuntimeError(
                 f"Naskah Bima harus 95–120 kata; hasilnya {word_count} kata."
             )
+        set_agent_status(
+            "Bima",
+            "SELESAI",
+            "Menulis naskah Shorts",
+            stage="REFERENSI VISUAL",
+            output=bima_out,
+            metric_delta={"naskah": 1},
+            message="Bima menyelesaikan naskah.",
+        )
 
         # 3. KIRANA — Referensi Visual & Motion Graphic
+        active_agent = "Kirana"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menyusun storyboard dan referensi visual",
+            stage="REFERENSI VISUAL",
+        )
         kirana_data = call_gemini_json(
             "Kirana — Referensi Motion Graphic",
             f"Buat tepat 5 scene referensi motion graphic untuk topik {topic_title}, "
@@ -664,8 +928,23 @@ def main():
         ):
             raise RuntimeError("Teks layar Kirana wajib maksimal 4 kata per scene.")
         kirana_out = json.dumps(kirana_data, ensure_ascii=False, indent=2)
+        set_agent_status(
+            "Kirana",
+            "SELESAI",
+            "Menyusun storyboard dan referensi visual",
+            stage="VOICE OVER",
+            output=kirana_out,
+            message="Kirana menyelesaikan 5 scene storyboard.",
+        )
 
         # 4. RAKA — Skrip dan File Audio VO
+        active_agent = "Raka"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menyiapkan naskah voice-over",
+            stage="VOICE OVER",
+        )
         raka_data = call_gemini_json(
             "Raka — Skrip Voice Over",
             f"Rapikan naskah Bima berikut menjadi skrip siap baca VO. Pertahankan fakta "
@@ -679,8 +958,23 @@ def main():
         raka_out = json.dumps(raka_data, ensure_ascii=False, indent=2)
         vo_mp3_path = os.path.join(OUTPUT_DIR, "raka_vo.mp3")
         vo_created = False
+        set_agent_status(
+            "Raka",
+            "SELESAI",
+            "Menyiapkan naskah voice-over",
+            stage="TIMELINE & QC",
+            output=raka_script,
+            message="Raka menyelesaikan skrip voice-over.",
+        )
 
         # 5. ARKA — Spesifikasi Timeline & QC
+        active_agent = "Arka"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menyusun timeline dan checklist QC",
+            stage="TIMELINE & QC",
+        )
         arka_data = call_gemini_json(
             "Arka — Timeline dan Quality Control",
             f"Buat spesifikasi timeline dan checklist QC untuk 5 scene berikut:\n{kirana_out}\n"
@@ -703,8 +997,23 @@ def main():
             or total_duration >= 60
         ):
             raise RuntimeError("Durasi total Arka harus berupa angka di bawah 60 detik.")
+        set_agent_status(
+            "Arka",
+            "SELESAI",
+            "Menyusun timeline dan checklist QC",
+            stage="METADATA",
+            output=arka_out,
+            message="Arka menyelesaikan timeline dan quality checklist.",
+        )
 
         # 6. DIRA — Caption, Deskripsi & Hashtag
+        active_agent = "Dira"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menulis caption dan metadata publikasi",
+            stage="METADATA",
+        )
         dira_data = call_gemini_json(
             "Dira — Metadata Publikasi",
             f"Buat metadata YouTube Shorts untuk topik {topic_title} dan naskah: {bima_out}. "
@@ -725,8 +1034,23 @@ def main():
         ):
             raise RuntimeError("Dira wajib menghasilkan tepat 5 hashtag.")
         dira_out = json.dumps(dira_data, ensure_ascii=False, indent=2)
+        set_agent_status(
+            "Dira",
+            "SELESAI",
+            "Menulis caption dan metadata publikasi",
+            stage="KOMUNITAS",
+            output=dira_out,
+            message="Dira menyelesaikan metadata publikasi.",
+        )
 
         # 7. TARI — Balasan Komentar
+        active_agent = "Tari"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menyiapkan komentar pin dan balasan komunitas",
+            stage="KOMUNITAS",
+        )
         tari_data = call_gemini_json(
             "Tari — Komunitas",
             f"Buat satu komentar pin dan tepat tiga balasan komentar yang ramah untuk topik "
@@ -744,8 +1068,23 @@ def main():
         ):
             raise RuntimeError("Tari wajib menghasilkan tepat 3 balasan.")
         tari_out = json.dumps(tari_data, ensure_ascii=False, indent=2)
+        set_agent_status(
+            "Tari",
+            "SELESAI",
+            "Menyiapkan komentar pin dan balasan komunitas",
+            stage="UPLOAD",
+            output=tari_out,
+            message="Tari menyelesaikan paket komunitas.",
+        )
 
         # 8. SORA — Ringkasan Upload Otomatis
+        active_agent = "Sora"
+        set_agent_status(
+            active_agent,
+            "BEKERJA",
+            "Menyiapkan ringkasan upload dan jadwal",
+            stage="UPLOAD",
+        )
         sora_data = call_gemini_json(
             "Sora — Ringkasan Upload",
             f"Buat ringkasan paket siap upload channel Jadi Gini dari metadata berikut: "
@@ -761,7 +1100,32 @@ def main():
         ):
             raise RuntimeError("Sora wajib melengkapi ringkasan, judul, dan catatan upload.")
         sora_out = json.dumps(sora_data, ensure_ascii=False, indent=2)
+        set_agent_status(
+            "Sora",
+            "SELESAI",
+            "Menyiapkan ringkasan upload dan jadwal",
+            stage="RENDER",
+            output=sora_out,
+            message="Sora menyiapkan metadata; upload menunggu persetujuan manusia.",
+        )
 
+        active_agent = "Raka"
+        set_agent_status(
+            "Raka",
+            "BEKERJA",
+            "Membuat audio voice-over per frasa",
+            stage="VOICE OVER",
+            message="Raka mulai membuat audio VO yang disinkronkan dengan storyboard.",
+        )
+        active_agent = "Sora"
+        set_agent_status(
+            "Sora",
+            "BEKERJA",
+            "Merender video vertikal dan menyiapkan preview",
+            stage="RENDER",
+            topic=topic_title,
+            series=info_tema["seri"],
+        )
         print("Renderer otomatis memproses VO dan storyboard ke MP4 vertikal...")
         vo_mp3_path = render_production_video(
             topic_title,
@@ -770,6 +1134,24 @@ def main():
             scenes,
         )
         vo_created = True
+        set_agent_status(
+            "Raka",
+            "SELESAI",
+            "Membuat audio voice-over per frasa",
+            stage="RENDER",
+            output=f"Audio VO selesai: {vo_mp3_path}",
+            metric_delta={"vo": 1},
+            message="Audio voice-over Raka selesai.",
+        )
+        set_agent_status(
+            "Sora",
+            "SELESAI",
+            "Merender video vertikal dan menyiapkan preview",
+            stage="MENUNGGU APPROVAL",
+            output=f"Render MP4 selesai: {VIDEO_OUTPUT_FILE}",
+            metric_delta={"render": 1},
+            message="Render MP4 selesai; menunggu persetujuan sebelum upload.",
+        )
 
         packet_path = os.path.join(OUTPUT_DIR, "paket_jadi_gini.txt")
         full_packet = (
@@ -816,16 +1198,42 @@ def main():
             "deskripsi": description.strip(),
             "seri": info_tema["seri"],
             "dibuat_pada": datetime.now(WIB).isoformat(timespec="seconds"),
+            "status": "WAITING_APPROVAL",
+            "request_id": request_id,
         }
-        persist_pending_upload(upload_metadata)
         production_complete = True
 
         delivery_errors = []
         try:
-            send_telegram_video(VIDEO_OUTPUT_FILE, caption=f"{video_title}\n{caption}")
+            telegram_file_id = send_telegram_video(
+                VIDEO_OUTPUT_FILE,
+                caption=f"{video_title}\n{caption}\n\nBalas /approve untuk menjadwalkan atau /reject untuk menolak.",
+                request_id=request_id,
+            )
+            upload_metadata["telegram_file_id"] = telegram_file_id
+            persist_pending_upload(upload_metadata)
+            update_office_status(
+                system_status="IDLE",
+                stage="WAITING_APPROVAL",
+                topic=topic_title,
+                series=info_tema["seri"],
+                metric_values={"waiting_approval": 1},
+                message=f"Preview {topic_title} terkirim dan menunggu persetujuan.",
+            )
         except Exception as error:
             delivery_errors.append(f"Telegram MP4: {error}")
             print(f"Gagal mengirim MP4 ke Telegram: {error}")
+            upload_metadata["status"] = "DELIVERY_FAILED"
+            upload_metadata["error"] = str(error)[:500]
+            persist_pending_upload(upload_metadata)
+            update_office_status(
+                system_status="IDLE",
+                stage="DELIVERY_FAILED",
+                topic=topic_title,
+                series=info_tema["seri"],
+                metric_values={"waiting_approval": 0},
+                message=f"Gagal mengirim preview Telegram: {str(error)[:200]}",
+            )
         try:
             send_telegram_file(packet_path, caption=f"Paket produksi — {topic_title}", as_audio=False)
         except Exception as error:
@@ -838,34 +1246,41 @@ def main():
                 delivery_errors.append(f"VO Raka: {error}")
                 print(f"Gagal mengirim audio VO: {error}")
 
-        schedule_error = None
-        try:
-            schedule_local_video_upload(VIDEO_OUTPUT_FILE, request_id)
-        except Exception as error:
-            schedule_error = error
-            print(f"Penjadwalan otomatis YouTube gagal: {error}")
-
         delivery_status = (
             "MP4, paket produksi, dan audio VO telah dikirim ke Telegram."
             if not delivery_errors
             else "Ada kendala pengiriman Telegram: " + "; ".join(delivery_errors)
         )
-        youtube_status = (
-            "Sora berhasil menjadwalkan upload YouTube otomatis."
-            if schedule_error is None
-            else f"Penjadwalan YouTube gagal: {schedule_error}"
+        approval_status = (
+            "⏸️ Video menunggu approval. Gunakan tombol pada preview atau balas /approve; "
+            "balas /reject untuk menolak."
+            if upload_metadata["status"] == "WAITING_APPROVAL"
+            else "Preview gagal dikirim; cek log GitHub Actions sebelum mencoba lagi."
         )
         send_telegram_text(
             f"✅ Selesai! ({used_count}/{MAX_DAILY_VIDEOS} hari ini)\n"
             f"🎬 Topik: {topic_title}\n\n"
             f"{caption}\n{' '.join(hashtags)}\n\n"
-            f"📦 {delivery_status}\n{youtube_status}"
+            f"📦 {delivery_status}\n{approval_status}"
         )
-        if schedule_error:
-            raise RuntimeError(f"Video sudah dirender, tetapi upload YouTube gagal: {schedule_error}")
 
     except Exception as e:
         refund_error = None
+        try:
+            update_office_status(
+                system_status="IDLE",
+                stage="ERROR",
+                topic=topic_title,
+                agent=active_agent,
+                agent_status="SELESAI" if active_agent else None,
+                task=f"Gagal pada tahap {active_agent or 'produksi'}",
+                output=f"Error: {str(e)[:400]}",
+                metric_delta={"error": 1},
+                metric_values={"waiting_approval": 0} if not production_complete else None,
+                message=f"Error produksi: {str(e)[:200]}",
+            )
+        except Exception as status_error:
+            print(f"Gagal memperbarui status kantor setelah error: {status_error}")
         if not production_complete:
             try:
                 refund_quota(request_id)
