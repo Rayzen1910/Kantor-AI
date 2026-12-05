@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:49:42+07:00",
+  "updated_at": "2026-12-05T09:49:43+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -43,8 +43,8 @@
       "output_terakhir": "{\n  \"pin_komentar\": \"Siapa nih yang dari kecil dikasih tahu kalau jari keriput itu karena kemasukan air? ☝️ Ternyata itu respon cerdas saraf kita biar makin mantap megang benda di dalam air, lho! Menurut kalian, apa lagi 'fitur tersembunyi' tubuh manusia yang nggak kalah unik? Yuk, diskusi! 👇\",\n  \"balasan\": [\n    \"Wah, sama banget! Dulu aku juga mikirnya gitu. Ternyata tubuh kita emang secanggih itu ya buat adaptasi! ✨\",\n    \"Bener banget! Mirip ban mobil yang ada ulirnya biar nggak licin. Perna"
     },
     "Sora": {
-      "status": "IDLE",
-      "tugas_terakhir": "Approval dan jadwal YouTube",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menyiapkan ringkasan upload dan jadwal",
       "output_terakhir": ""
     }
   },
@@ -137,6 +137,11 @@
       "waktu": "2026-12-05T09:49:42+07:00",
       "agen": "Tari",
       "pesan": "Tari menyelesaikan paket komunitas."
+    },
+    {
+      "waktu": "2026-12-05T09:49:43+07:00",
+      "agen": "Sora",
+      "pesan": "Sora: Menyiapkan ringkasan upload dan jadwal"
     }
   ]
 }
