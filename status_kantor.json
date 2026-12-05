@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:49:31+07:00",
+  "updated_at": "2026-12-05T09:49:42+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "KOMUNITAS"
+    "tahap": "UPLOAD"
   },
   "agen": {
     "Nara": {
@@ -38,9 +38,9 @@
       "output_terakhir": "{\n  \"caption\": \"Jari keriput pas berenang ternyata bukan karena kemasukan air! 😱 Kok bisa?\",\n  \"deskripsi\": \"Banyak yang ngira kulit kita nyerap air sampai kembung, padahal jari keriput adalah perintah sistem saraf pusat! Fungsinya mirip alur ban off-road untuk memberikan cengkeraman (grip) maksimal di dalam air. Ini adalah fitur evolusi biar kita nggak gampang terpeleset!\",\n  \"hashtag\": [\n    \"#jadigini\",\n    \"#sains\",\n    \"#edukasi\",\n    \"#faktamenarik\",\n    \"#biologi\"\n  ]\n}"
     },
     "Tari": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menyiapkan komentar pin dan balasan komunitas",
-      "output_terakhir": ""
+      "output_terakhir": "{\n  \"pin_komentar\": \"Siapa nih yang dari kecil dikasih tahu kalau jari keriput itu karena kemasukan air? ☝️ Ternyata itu respon cerdas saraf kita biar makin mantap megang benda di dalam air, lho! Menurut kalian, apa lagi 'fitur tersembunyi' tubuh manusia yang nggak kalah unik? Yuk, diskusi! 👇\",\n  \"balasan\": [\n    \"Wah, sama banget! Dulu aku juga mikirnya gitu. Ternyata tubuh kita emang secanggih itu ya buat adaptasi! ✨\",\n    \"Bener banget! Mirip ban mobil yang ada ulirnya biar nggak licin. Perna"
     },
     "Sora": {
       "status": "IDLE",
@@ -132,6 +132,11 @@
       "waktu": "2026-12-05T09:49:31+07:00",
       "agen": "Tari",
       "pesan": "Tari: Menyiapkan komentar pin dan balasan komunitas"
+    },
+    {
+      "waktu": "2026-12-05T09:49:42+07:00",
+      "agen": "Tari",
+      "pesan": "Tari menyelesaikan paket komunitas."
     }
   ]
 }
