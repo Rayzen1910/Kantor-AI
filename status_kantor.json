@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:50:50+07:00",
+  "updated_at": "2026-12-05T09:50:51+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "RENDER"
+    "tahap": "MENUNGGU APPROVAL"
   },
   "agen": {
     "Nara": {
@@ -43,9 +43,9 @@
       "output_terakhir": "{\n  \"pin_komentar\": \"Siapa nih yang dari kecil dikasih tahu kalau jari keriput itu karena kemasukan air? ☝️ Ternyata itu respon cerdas saraf kita biar makin mantap megang benda di dalam air, lho! Menurut kalian, apa lagi 'fitur tersembunyi' tubuh manusia yang nggak kalah unik? Yuk, diskusi! 👇\",\n  \"balasan\": [\n    \"Wah, sama banget! Dulu aku juga mikirnya gitu. Ternyata tubuh kita emang secanggih itu ya buat adaptasi! ✨\",\n    \"Bener banget! Mirip ban mobil yang ada ulirnya biar nggak licin. Perna"
     },
     "Sora": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Merender video vertikal dan menyiapkan preview",
-      "output_terakhir": "{\n  \"ringkasan_upload\": \"Video Shorts dari seri KENAPA? yang mengungkap fakta bahwa jari keriput saat berenang bukan disebabkan oleh penyerapan air, melainkan respon sistem saraf pusat untuk menciptakan 'grip' atau cengkeraman layaknya ban off-road agar tidak licin.\",\n  \"judul\": \"KENAPA? Jari Keriput Pas Berenang: Bukan Karena Masuk Air!\",\n  \"catatan\": \"Siap upload dengan 5 hashtag strategis. Penentuan jam tayang (05:00, 09:00, 12:00, 17:00, atau 21:00 WIB) diserahkan sepenuhnya kepada scheduler"
+      "output_terakhir": "Render MP4 selesai: output/video_final.mp4"
     }
   },
   "statistik": {
@@ -53,7 +53,7 @@
     "riset": 1,
     "naskah": 1,
     "vo": 1,
-    "render": 0,
+    "render": 1,
     "waiting_approval": 0,
     "error": 0
   },
@@ -162,6 +162,11 @@
       "waktu": "2026-12-05T09:50:50+07:00",
       "agen": "Raka",
       "pesan": "Audio voice-over Raka selesai."
+    },
+    {
+      "waktu": "2026-12-05T09:50:51+07:00",
+      "agen": "Sora",
+      "pesan": "Render MP4 selesai; menunggu persetujuan sebelum upload."
     }
   ]
 }
