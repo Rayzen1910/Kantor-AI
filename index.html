@@ -551,7 +551,7 @@
         <button id="clear-github-token" class="button" type="button">Hapus Token</button>
       </div>
       <p class="section-note">Skill disimpan di repository publik; jangan unggah instruksi yang memuat rahasia atau data pribadi.</p>
-      <input id="skill-file-input" class="skill-file-input" type="file" accept=".zip,application/zip">
+      <input id="skill-file-input" class="skill-file-input" type="file" accept=".zip,.md,.txt,.json,application/zip,text/markdown,text/plain,application/json">
       <p id="skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agents" class="agents"></div>
     </section>
@@ -573,6 +573,7 @@
         <button class="tab" type="button" role="tab" data-agent-tab="Tari" aria-selected="false" aria-controls="agent-detail-content">Tari</button>
         <button class="tab" type="button" role="tab" data-agent-tab="Sora" aria-selected="false" aria-controls="agent-detail-content">Sora</button>
       </div>
+      <p id="detail-skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agent-detail-content" role="tabpanel" aria-live="polite"></div>
     </section>
 
@@ -643,6 +644,7 @@
       <label>Nama skill<input id="skill-edit-name" maxlength="80" required></label>
       <label>Deskripsi<input id="skill-edit-description" maxlength="500"></label>
       <label>Instruksi lengkap<textarea id="skill-edit-instructions" maxlength="30000"></textarea></label>
+      <p id="dialog-skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div class="skill-dialog-actions">
         <button id="skill-editor-cancel" class="button" type="button">Batal</button>
         <button class="button primary" type="submit">Simpan Instruksi</button>
@@ -675,6 +677,7 @@
     let activeSkillAgent = null;
     let skillUploadAgent = null;
     let githubToken = "";
+    let lastSkillWriteAt = 0;
     const AGENT_PROFILES = {
       Nara: {
         division: "Divisi 01 · Riset Topik & Ide Viral",
@@ -753,9 +756,21 @@
     }
 
     function setSkillMessage(message, isError = false) {
-      const label = document.getElementById("skill-message");
-      label.textContent = message;
-      label.classList.toggle("error", isError);
+      for (const id of ["skill-message", "detail-skill-message", "dialog-skill-message"]) {
+        const label = document.getElementById(id);
+        if (!label) continue;
+        label.textContent = message;
+        label.classList.toggle("error", isError);
+      }
+    }
+
+    function requireGithubToken() {
+      if (githubToken) return true;
+      const input = document.getElementById("github-token");
+      if (input && typeof input.focus === "function") {
+        input.focus({ preventScroll: false });
+      }
+      throw new Error("Masukkan GitHub PAT pada kolom token di bagian Overview untuk menyimpan atau mereset skill.");
     }
 
     function githubContentsUrl(filePath) {
@@ -876,9 +891,25 @@
     }
 
     async function readSkillZip(file) {
-      if (!window.JSZip) throw new Error("JSZip gagal dimuat dari CDN.");
-      if (!file || !/\.zip$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
-        throw new Error("Pilih file .zip dengan ukuran maksimal 10 MB.");
+      if (!file) throw new Error("Pilih file .zip, .md, .txt, atau .json.");
+      if (/\.(md|txt|json)$/i.test(file.name)) {
+        if (file.size > 100000) throw new Error("Ukuran file teks melebihi batas 100 KB.");
+        const text = (await file.text()).replace(/^\uFEFF/, "").trim();
+        if (!text) throw new Error("File teks skill kosong.");
+        if (/\.json$/i.test(file.name)) {
+          try { JSON.parse(text); } catch { throw new Error(`JSON tidak valid: ${file.name}`); }
+        }
+        const safeName = normalizeSkillPath(file.name);
+        return {
+          files: [{ path: safeName, text }],
+          instructions: `--- ${safeName} ---\n${text}`
+        };
+      }
+      if (typeof window.JSZip === "undefined") {
+        throw new Error("Library JSZip belum termuat dari CDN. Periksa koneksi internet atau unggah file .md langsung.");
+      }
+      if (!/\.zip$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+        throw new Error("Pilih file .zip (maks. 10 MB) atau .md/.txt/.json.");
       }
       const zip = await window.JSZip.loadAsync(file, { checkCRC32: true });
       const names = Object.keys(zip.files);
@@ -914,8 +945,10 @@
       }
       if (!files.length) throw new Error("ZIP harus berisi file .md, .txt, atau .json.");
       files.sort((left, right) => {
-        if (left.path.toLowerCase() === "skill.md") return -1;
-        if (right.path.toLowerCase() === "skill.md") return 1;
+        const leftIsSkill = left.path.toLowerCase() === "skill.md" || left.path.toLowerCase().endsWith("/skill.md");
+        const rightIsSkill = right.path.toLowerCase() === "skill.md" || right.path.toLowerCase().endsWith("/skill.md");
+        if (leftIsSkill && !rightIsSkill) return -1;
+        if (!leftIsSkill && rightIsSkill) return 1;
         return left.path.localeCompare(right.path);
       });
       const instructions = files.map(({ path, text }) => `--- ${path} ---\n${text}`).join("\n\n");
@@ -924,10 +957,12 @@
     }
 
     async function saveAgentSkill(agentName, skill, message) {
+      requireGithubToken();
       const config = state.skills && typeof state.skills === "object" ? { ...state.skills } : {};
       config[agentName.toLowerCase()] = skill;
       await writeGithubFile("skills_agen.json", `${JSON.stringify(config, null, 2)}\n`, message);
       state.skills = config;
+      lastSkillWriteAt = Date.now();
       renderAgents();
     }
 
@@ -967,7 +1002,13 @@
       document.getElementById("skill-edit-description").value = skill.deskripsi || "";
       document.getElementById("skill-edit-instructions").value = skill.instruksi_lengkap || "";
       document.getElementById("skill-dialog-title").textContent = `Instruksi Skill · ${agentName}`;
-      document.getElementById("skill-dialog").showModal();
+      setSkillMessage("");
+      const dialog = document.getElementById("skill-dialog");
+      if (typeof dialog.showModal === "function") {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
     }
 
     async function resetAgentSkill(agentName) {
@@ -999,7 +1040,9 @@
     }
 
     function downloadSkillTemplate(agentName) {
-      if (!window.JSZip) throw new Error("JSZip gagal dimuat dari CDN.");
+      if (typeof window.JSZip === "undefined") {
+        throw new Error("Library JSZip belum termuat dari CDN.");
+      }
       const zip = new window.JSZip();
       zip.file("SKILL.md", `# Skill khusus ${agentName}\n\ndescription: Jelaskan fungsi skill ${agentName}.\n\n## Peran\nJelaskan peran dan batas tanggung jawab agen.\n\n## Instruksi\n- Tuliskan aturan yang jelas dan terukur.\n- Sebutkan format output yang diharapkan.\n- Jangan meminta atau mengungkap rahasia maupun token.\n`);
       zip.generateAsync({ type: "blob" }).then((blob) => {
@@ -1007,8 +1050,11 @@
         const link = document.createElement("a");
         link.href = url;
         link.download = `template-skill-${agentName.toLowerCase()}.zip`;
+        document.body.append(link);
         link.click();
-        URL.revokeObjectURL(url);
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setSkillMessage(`Template skill ${agentName} siap diunduh.`);
       }).catch((error) => {
         setSkillMessage(`Gagal membuat template ZIP: ${error.message}`, true);
         console.error("Skill template generation failed:", error);
@@ -1018,11 +1064,13 @@
     async function handleSkillAction(action, agentName) {
       try {
         if (action === "upload") {
+          requireGithubToken();
           skillUploadAgent = agentName;
           document.getElementById("skill-file-input").click();
         } else if (action === "edit") {
           openSkillEditor(agentName);
         } else if (action === "reset") {
+          requireGithubToken();
           await resetAgentSkill(agentName);
         } else if (action === "template") {
           downloadSkillTemplate(agentName);
@@ -1043,6 +1091,9 @@
       }));
       const errors = [];
       for (const [key, value, error] of results) {
+        if (key === "skills" && Date.now() - lastSkillWriteAt < 90000 && state.skills) {
+          continue;
+        }
         state[key] = value;
         if (error) errors.push(error.message);
       }

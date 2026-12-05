@@ -118,3 +118,12 @@ test("idle lounge avatars retain safe padding inside the lounge polygon", () => 
     }
   }
 });
+
+test("skill UI displays feedback in detail tab and modal and supports .zip/.md", () => {
+  assert.match(dashboard, /id="detail-skill-message"/);
+  assert.match(dashboard, /id="dialog-skill-message"/);
+  assert.match(dashboard, /accept="\.zip,\.md,\.txt,\.json/);
+  assert.match(dashboard, /function requireGithubToken\(\)/);
+  assert.match(dashboard, /lastSkillWriteAt/);
+  assert.match(dashboard, /endsWith\("\/skill\.md"\)/);
+});
