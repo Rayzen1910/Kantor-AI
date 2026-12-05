@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:49:30+07:00",
+  "updated_at": "2026-12-05T09:49:31+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -38,8 +38,8 @@
       "output_terakhir": "{\n  \"caption\": \"Jari keriput pas berenang ternyata bukan karena kemasukan air! 😱 Kok bisa?\",\n  \"deskripsi\": \"Banyak yang ngira kulit kita nyerap air sampai kembung, padahal jari keriput adalah perintah sistem saraf pusat! Fungsinya mirip alur ban off-road untuk memberikan cengkeraman (grip) maksimal di dalam air. Ini adalah fitur evolusi biar kita nggak gampang terpeleset!\",\n  \"hashtag\": [\n    \"#jadigini\",\n    \"#sains\",\n    \"#edukasi\",\n    \"#faktamenarik\",\n    \"#biologi\"\n  ]\n}"
     },
     "Tari": {
-      "status": "IDLE",
-      "tugas_terakhir": "Komentar dan komunitas",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menyiapkan komentar pin dan balasan komunitas",
       "output_terakhir": ""
     },
     "Sora": {
@@ -127,6 +127,11 @@
       "waktu": "2026-12-05T09:49:30+07:00",
       "agen": "Dira",
       "pesan": "Dira menyelesaikan metadata publikasi."
+    },
+    {
+      "waktu": "2026-12-05T09:49:31+07:00",
+      "agen": "Tari",
+      "pesan": "Tari: Menyiapkan komentar pin dan balasan komunitas"
     }
   ]
 }
