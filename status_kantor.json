@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:47:31+07:00",
+  "updated_at": "2026-12-05T09:47:33+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Menentukan topik baru",
@@ -8,8 +8,8 @@
   },
   "agen": {
     "Nara": {
-      "status": "IDLE",
-      "tugas_terakhir": "Riset topik dan anti-duplikat",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Riset topik dan pemeriksaan anti-duplikat",
       "output_terakhir": ""
     },
     "Bima": {
@@ -67,6 +67,11 @@
       "waktu": "2026-12-05T09:47:31+07:00",
       "agen": "Sistem",
       "pesan": "Produksi dimulai. Kuota hari ini 1/2."
+    },
+    {
+      "waktu": "2026-12-05T09:47:33+07:00",
+      "agen": "Nara",
+      "pesan": "Nara memulai riset topik dan pemeriksaan riwayat."
     }
   ]
 }
