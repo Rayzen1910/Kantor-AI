@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:48:18+07:00",
+  "updated_at": "2026-12-05T09:48:30+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "NASKAH"
+    "tahap": "REFERENSI VISUAL"
   },
   "agen": {
     "Nara": {
@@ -13,9 +13,9 @@
       "output_terakhir": "Halo! Saya **Nara**, Riset & Ide Video untuk channel **Jadi Gini**. \n\nSetelah riset mendalam tentang fenomena sehari-hari yang sering disalahpahami, ini adalah satu topik segar yang punya potensi *engagement* tinggi (banyak komen karena orang baru tahu):\n\n### **1. Seri & Judul Hook**\n**Seri:** KENAPA?\n**Judul Hook:** Jari Keriput Pas Berenang: Bukan Karena Masuk Air!\n\n### **2. Alasan Menarik**\nHampir semua orang pernah mengalami jari tangan dan kaki yang \"keriput\" atau \"mengerut\" setelah mandi a"
     },
     "Bima": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Menulis naskah Shorts",
-      "output_terakhir": ""
+      "output_terakhir": "Jari keriput pas berenang: Bukan karena masuk air! Banyak yang ngira kulit kita nyerep air kayak spons sampai kembung, tapi itu mitos. Ternyata, ini adalah perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalau saraf seseorang rusak, jarinya nggak bakal bisa keriput biarpun berendam seharian. Nah, jadi gini... Kerutan ini sebenarnya mirip banget sama alur pada ban mobil off-road. Fungsinya biar tangan kita punya cengkeraman atau grip maksimal saat memegang benda basah di dalam air. Ini "
     },
     "Kirana": {
       "status": "IDLE",
@@ -51,7 +51,7 @@
   "statistik": {
     "tanggal": "2026-12-05",
     "riset": 1,
-    "naskah": 0,
+    "naskah": 1,
     "vo": 0,
     "render": 0,
     "waiting_approval": 0,
@@ -82,6 +82,11 @@
       "waktu": "2026-12-05T09:48:18+07:00",
       "agen": "Bima",
       "pesan": "Bima: Menulis naskah Shorts"
+    },
+    {
+      "waktu": "2026-12-05T09:48:30+07:00",
+      "agen": "Bima",
+      "pesan": "Bima menyelesaikan naskah."
     }
   ]
 }
