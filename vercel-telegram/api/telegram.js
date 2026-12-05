@@ -247,6 +247,69 @@ async function rejectPending(owner, repo, branch, token, requestId) {
   return { accepted: true, message: `Video ditolak: ${rejected.judul}` };
 }
 
+function extractAudioFile(msg) {
+  if (!msg || typeof msg !== "object") return null;
+  if (msg.voice) return msg.voice;
+  if (msg.audio) return msg.audio;
+  const doc = msg.document;
+  if (!doc) return null;
+  const mime = typeof doc.mime_type === "string" ? doc.mime_type.toLowerCase() : "";
+  const fileName = typeof doc.file_name === "string" ? doc.file_name : "";
+  if (mime.startsWith("audio/") || /\.(mp3|wav|ogg|oga|m4a|aac|flac)$/i.test(fileName)) {
+    return doc;
+  }
+  return null;
+}
+
+async function handleVoiceSampleDispatch(env, branch, chatId, updateId, audioFile, res) {
+  if (!audioFile || !audioFile.file_id) {
+    return res.status(200).send("Ignored");
+  }
+  let dispatchAccepted = false;
+  try {
+    await dispatchRepositoryEvent(
+      env.GH_OWNER,
+      env.GH_REPO,
+      env.GH_PAT,
+      "set_suara",
+      {
+        file_id: audioFile.file_id,
+        file_name: typeof audioFile.file_name === "string" ? audioFile.file_name : "",
+        mime_type: typeof audioFile.mime_type === "string" ? audioFile.mime_type : "",
+        chat_id: String(chatId),
+        update_id: String(updateId)
+      }
+    );
+    dispatchAccepted = true;
+    await recordOfficeEvent(
+      env.GH_OWNER,
+      env.GH_REPO,
+      branch,
+      env.GH_PAT,
+      "Sampel suara VO Raka diterima; analisis gaya bicara dimulai."
+    );
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      "Sampel suara diterima. Tim sedang menyimpan dan menganalisis gaya bicara untuk VO Raka."
+    );
+    return res.status(200).send("OK");
+  } catch (error) {
+    console.error("Telegram voice reference dispatch failed:", error);
+    try {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "Sampel suara gagal diproses. Periksa status GitHub Actions."
+      );
+    } catch (messageError) {
+      console.error("Unable to notify Telegram user:", messageError);
+    }
+    return res.status(dispatchAccepted ? 200 : 503)
+      .send(dispatchAccepted ? "OK" : "Temporary failure");
+  }
+}
+
 function parseCommand(text) {
   const videoCommand = text.match(/^\/(buat_video|buat)(?:@\w+)?(?:\s+([\s\S]*))?$/i);
   if (videoCommand) {
@@ -475,62 +538,12 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const audioDocument = message.document
-    && typeof message.document.mime_type === "string"
-    && message.document.mime_type.toLowerCase().startsWith("audio/")
-    ? message.document
-    : null;
-  const audioFile = message.voice || message.audio || audioDocument;
+  const audioFile = extractAudioFile(message);
   const audioCommand = audioFile && parseCommand(
     typeof message.caption === "string" ? message.caption.trim() : ""
   );
   if (audioFile && audioCommand && audioCommand.action === "set_suara") {
-    if (!audioFile.file_id) {
-      return res.status(200).send("Ignored");
-    }
-    let dispatchAccepted = false;
-    try {
-      await dispatchRepositoryEvent(
-        env.GH_OWNER,
-        env.GH_REPO,
-        env.GH_PAT,
-        "set_suara",
-        {
-          file_id: audioFile.file_id,
-          file_name: typeof audioFile.file_name === "string" ? audioFile.file_name : "",
-          mime_type: typeof audioFile.mime_type === "string" ? audioFile.mime_type : "",
-          chat_id: String(chatId),
-          update_id: String(update.update_id)
-        }
-      );
-      dispatchAccepted = true;
-      await recordOfficeEvent(
-        env.GH_OWNER,
-        env.GH_REPO,
-        branch,
-        env.GH_PAT,
-        "Sampel suara VO Raka diterima; analisis gaya bicara dimulai."
-      );
-      await sendTelegramMessage(
-        env.BOT_TOKEN,
-        chatId,
-        "Sampel suara diterima. Tim sedang menyimpan dan menganalisis gaya bicara untuk VO Raka."
-      );
-      return res.status(200).send("OK");
-    } catch (error) {
-      console.error("Telegram voice reference dispatch failed:", error);
-      try {
-        await sendTelegramMessage(
-          env.BOT_TOKEN,
-          chatId,
-          "Sampel suara gagal diproses. Periksa status GitHub Actions."
-        );
-      } catch (messageError) {
-        console.error("Unable to notify Telegram user:", messageError);
-      }
-      return res.status(dispatchAccepted ? 200 : 503)
-        .send(dispatchAccepted ? "OK" : "Temporary failure");
-    }
+    return handleVoiceSampleDispatch(env, branch, chatId, update.update_id, audioFile, res);
   }
 
   const photoSizes = Array.isArray(message.photo) ? message.photo : [];
@@ -784,6 +797,10 @@ module.exports = async function handler(req, res) {
     }
 
     if (command.action === "set_suara") {
+      const repliedAudio = extractAudioFile(message.reply_to_message);
+      if (repliedAudio) {
+        return handleVoiceSampleDispatch(env, branch, chatId, update.update_id, repliedAudio, res);
+      }
       await recordOfficeEvent(
         env.GH_OWNER,
         env.GH_REPO,
@@ -794,7 +811,7 @@ module.exports = async function handler(req, res) {
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        "Kirim audio atau voice note dengan caption /set_suara untuk dijadikan sampel gaya bicara VO Raka."
+        "Kirim audio/voice note dengan caption /set_suara, atau balas pesan audio dengan /set_suara untuk dijadikan sampel gaya bicara VO Raka."
       );
       return res.status(200).send("OK");
     }

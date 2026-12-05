@@ -1,0 +1,15 @@
+{
+  "active": false,
+  "nama_sampel": "Default",
+  "file_name": "",
+  "sample_path": "",
+  "gaya_bicara": "Hangat, jelas, dan mengalir seperti pencerita edukasi.",
+  "kecepatan": "sedang",
+  "intonasi": "Naik pada hook, stabil informatif di isi, tegas di penutup.",
+  "jeda": "Jeda napas natural antar kalimat tanpa memotong alur.",
+  "energi": "ekspresif",
+  "rate_edge_tts": "+2%",
+  "pitch_edge_tts": "+0Hz",
+  "catatan_gaya": "Baca sebagai satu paragraf utuh yang natural dan konsisten.",
+  "updated_at": null
+}

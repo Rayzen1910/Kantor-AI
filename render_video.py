@@ -25,7 +25,9 @@ MAX_VIDEO_BYTES = 15_000_000
 VOICE_NAME = "id-ID-ArdiNeural"
 VOICE_RATE = "+2%"
 VOICE_PITCH = "+0Hz"
-VOICE_REF_CONFIG = Path("referensi/suara/suara_raka.json")
+VOICE_REF_CONFIG = Path("config/voice_settings.json")
+LEGACY_VOICE_REF_CONFIG = Path("referensi/suara/suara_raka.json")
+VOICE_SAMPLE_DIR = Path("assets")
 VISUAL_REF_DIR = Path("referensi/visual")
 
 SAFE_TOP = 88
@@ -185,13 +187,32 @@ def _load_style(path):
 
 
 def _load_voice_reference():
-    if not VOICE_REF_CONFIG.exists():
-        return {}
-    try:
-        data = json.loads(VOICE_REF_CONFIG.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+    for candidate in (VOICE_REF_CONFIG, LEGACY_VOICE_REF_CONFIG):
+        if not candidate.exists():
+            continue
+        try:
+            data = json.loads(candidate.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            continue
+    return {}
+
+
+def _find_voice_sample(voice_config):
+    if voice_config.get("active") is False:
+        return None
+    explicit = voice_config.get("sample_path")
+    if isinstance(explicit, str) and explicit.strip():
+        candidate = Path(explicit.strip())
+        if candidate.is_file():
+            return candidate
+    if VOICE_SAMPLE_DIR.is_dir():
+        for ext in (".mp3", ".wav", ".ogg", ".m4a"):
+            candidate = VOICE_SAMPLE_DIR / f"voice_sample{ext}"
+            if candidate.is_file():
+                return candidate
+    return None
 
 
 def _find_reference_image(style):
@@ -464,6 +485,7 @@ def _synthesize_gemini_tts(full_script, voice_config, wav_path):
     except ImportError:
         return False
 
+    sample_path = _find_voice_sample(voice_config)
     style_note = str(voice_config.get("catatan_gaya", "")).strip()
     prompt_text = (
         f"Bacakan narasi Bahasa Indonesia berikut sebagai satu paragraf utuh yang natural, "
@@ -472,44 +494,61 @@ def _synthesize_gemini_tts(full_script, voice_config, wav_path):
         f"Jangan tambahkan kata di luar naskah:\n{full_script}"
     )
     client = genai.Client(api_key=api_key)
-    for model_name in ("gemini-2.5-flash-preview-tts",):
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt_text,
-                config=types.GenerateContentConfig(
-                    response_modalities=["AUDIO"],
-                    speech_config=types.SpeechConfig(
-                        voice_config=types.VoiceConfig(
-                            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Charon")
-                        )
+    mime_by_ext = {
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".ogg": "audio/ogg",
+        ".m4a": "audio/mp4",
+    }
+    content_variants = []
+    if sample_path:
+        audio_mime = mime_by_ext.get(sample_path.suffix.lower(), "audio/mpeg")
+        audio_part = types.Part.from_bytes(data=sample_path.read_bytes(), mime_type=audio_mime)
+        content_variants.append([
+            audio_part,
+            f"Tiru gaya bicara, tempo, dan intonasi dari sampel audio referensi ini. {prompt_text}",
+        ])
+    content_variants.append(prompt_text)
+
+    for contents in content_variants:
+        for model_name in ("gemini-2.5-flash-preview-tts",):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        response_modalities=["AUDIO"],
+                        speech_config=types.SpeechConfig(
+                            voice_config=types.VoiceConfig(
+                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Charon")
+                            )
+                        ),
                     ),
-                ),
-            )
-            candidates = getattr(response, "candidates", None) or []
-            for candidate in candidates:
-                parts = getattr(getattr(candidate, "content", None), "parts", None) or []
-                for part in parts:
-                    inline = getattr(part, "inline_data", None)
-                    data = getattr(inline, "data", None) if inline else None
-                    if not data:
-                        continue
-                    mime = str(getattr(inline, "mime_type", "") or "").lower()
-                    if "pcm" in mime or "l16" in mime:
-                        with wave.open(str(wav_path), "wb") as wf:
-                            wf.setnchannels(1)
-                            wf.setsampwidth(2)
-                            wf.setframerate(24000)
-                            wf.writeframes(data)
-                    else:
-                        raw_path = wav_path.with_suffix(".gemini_raw")
-                        raw_path.write_bytes(data)
-                        _run_ffmpeg(["-i", str(raw_path), "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)])
-                    if wav_path.is_file() and _audio_duration(wav_path) > 0:
-                        print("VO Raka berhasil dibuat menggunakan Gemini Audio TTS (1 paragraf utuh).", flush=True)
-                        return True
-        except Exception as error:
-            print(f"Gemini TTS tidak tersedia ({error}); beralih ke fallback Edge TTS.", flush=True)
+                )
+                candidates = getattr(response, "candidates", None) or []
+                for candidate in candidates:
+                    parts = getattr(getattr(candidate, "content", None), "parts", None) or []
+                    for part in parts:
+                        inline = getattr(part, "inline_data", None)
+                        data = getattr(inline, "data", None) if inline else None
+                        if not data:
+                            continue
+                        mime = str(getattr(inline, "mime_type", "") or "").lower()
+                        if "pcm" in mime or "l16" in mime:
+                            with wave.open(str(wav_path), "wb") as wf:
+                                wf.setnchannels(1)
+                                wf.setsampwidth(2)
+                                wf.setframerate(24000)
+                                wf.writeframes(data)
+                        else:
+                            raw_path = wav_path.with_suffix(".gemini_raw")
+                            raw_path.write_bytes(data)
+                            _run_ffmpeg(["-i", str(raw_path), "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)])
+                        if wav_path.is_file() and _audio_duration(wav_path) > 0:
+                            print("VO Raka berhasil dibuat menggunakan Gemini Audio TTS (1 paragraf utuh).", flush=True)
+                            return True
+            except Exception as error:
+                print(f"Gemini TTS tidak tersedia ({error}); beralih ke fallback berikutnya.", flush=True)
     return False
 
 

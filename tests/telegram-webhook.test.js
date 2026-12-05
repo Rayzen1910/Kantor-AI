@@ -335,7 +335,17 @@ test("voice sample (/set_suara) and scrapbook image (/set_referensi) routes", as
       ...baseMessage,
       text: "/set_suara"
     });
-    assert.match(telegramMessages[telegramMessages.length - 1].text, /Kirim audio atau voice note/);
+    assert.match(telegramMessages[telegramMessages.length - 1].text, /Kirim audio\/voice note/);
+
+    await sendUpdate(63, {
+      ...baseMessage,
+      text: "/set_suara",
+      reply_to_message: {
+        audio: { file_id: "reply-audio-id", file_name: "sample.mp3", mime_type: "audio/mpeg" }
+      }
+    });
+    assert.equal(dispatchedEvents[2].event_type, "set_suara");
+    assert.equal(dispatchedEvents[2].client_payload.file_id, "reply-audio-id");
   } finally {
     process.env = originalEnv;
     delete global.fetch;

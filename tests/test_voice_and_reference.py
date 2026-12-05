@@ -31,8 +31,8 @@ class FakeResponse:
 class VoiceAndReferenceTests(unittest.TestCase):
     def test_save_voice_reference_writes_audio_and_config(self):
         with tempfile.TemporaryDirectory() as tmp:
-            voice_dir = Path(tmp) / "referensi" / "suara"
-            config_file = voice_dir / "suara_raka.json"
+            voice_dir = Path(tmp) / "assets"
+            config_file = Path(tmp) / "config" / "voice_settings.json"
 
             def fake_get(url, **kwargs):
                 if "getFile" in url:
@@ -49,8 +49,9 @@ class VoiceAndReferenceTests(unittest.TestCase):
                 config = manage_voice_ref.save_voice_reference(
                     "file-id-1", api_key="", bot_token="bot", chat_id="123"
                 )
-            self.assertTrue((voice_dir / "raka_voice_sample.ogg").is_file())
+            self.assertTrue(any(voice_dir.glob("voice_sample.*")))
             self.assertTrue(config_file.is_file())
+            self.assertTrue(config["active"])
             self.assertEqual(config["rate_edge_tts"], "+2%")
             mock_tg.assert_called_once()
 

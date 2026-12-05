@@ -23,6 +23,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
@@ -45,7 +50,7 @@ jobs:
           git config --local user.email "bot@studio-ai.local"
           git config --local user.name "Motion AI Bot"
           git pull --rebase origin "$GITHUB_REF_NAME"
-          git add referensi/suara/
+          git add assets/ config/voice_settings.json
           if git diff --cached --quiet; then
             echo "Voice reference is already committed."
           else

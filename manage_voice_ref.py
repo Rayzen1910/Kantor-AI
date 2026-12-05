@@ -11,8 +11,8 @@ from google import genai
 from google.genai import types
 
 
-VOICE_DIR = Path("referensi/suara")
-VOICE_CONFIG_FILE = VOICE_DIR / "suara_raka.json"
+VOICE_DIR = Path("assets")
+VOICE_CONFIG_FILE = Path("config/voice_settings.json")
 MODEL = "gemini-2.5-flash"
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 ALLOWED_AUDIO_EXTENSIONS = {".ogg", ".oga", ".mp3", ".wav", ".m4a", ".aac", ".flac"}
@@ -127,15 +127,15 @@ def download_telegram_audio(file_id, bot_token, target_dir=None):
         ext = ".ogg"
 
     target_dir.mkdir(parents=True, exist_ok=True)
-    for old_sample in target_dir.glob("raka_voice_sample.*"):
+    for old_sample in target_dir.glob("voice_sample.*"):
         old_sample.unlink(missing_ok=True)
 
-    output_path = target_dir / f"raka_voice_sample{ext}"
+    raw_output_path = target_dir / f"voice_sample{ext}"
     download_url = f"https://api.telegram.org/file/bot{bot_token}/{file_path}"
     total = 0
     with requests.get(download_url, stream=True, timeout=60) as stream:
         stream.raise_for_status()
-        with output_path.open("wb") as file:
+        with raw_output_path.open("wb") as file:
             for chunk in stream.iter_content(chunk_size=65536):
                 if not chunk:
                     continue
@@ -145,7 +145,22 @@ def download_telegram_audio(file_id, bot_token, target_dir=None):
                 file.write(chunk)
     if total == 0:
         raise RuntimeError("File audio sampel dari Telegram kosong.")
-    return output_path
+
+    mp3_path = target_dir / "voice_sample.mp3"
+    if ext != ".mp3":
+        import shutil
+        import subprocess
+        if shutil.which("ffmpeg"):
+            try:
+                subprocess.run(
+                    ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw_output_path), "-codec:a", "libmp3lame", "-b:a", "128k", str(mp3_path)],
+                    check=True,
+                )
+                raw_output_path.unlink(missing_ok=True)
+                return mp3_path
+            except Exception as error:
+                print(f"Konversi audio ke MP3 dilewati ({error}); memakai file asli {raw_output_path.name}.")
+    return raw_output_path
 
 
 def _normalize_rate(value):
@@ -223,11 +238,14 @@ def save_voice_reference(file_id, api_key="", bot_token="", chat_id=""):
         audio_path = download_telegram_audio(file_id, bot_token)
         style = analyze_voice_sample(audio_path, api_key)
         config = {
+            "active": True,
+            "nama_sampel": audio_path.name,
+            "file_name": audio_path.name,
             "sample_path": audio_path.as_posix(),
             "updated_at": datetime.now(WIB).isoformat(timespec="seconds"),
             **style,
         }
-        VOICE_DIR.mkdir(parents=True, exist_ok=True)
+        VOICE_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         with VOICE_CONFIG_FILE.open("w", encoding="utf-8") as file:
             json.dump(config, file, ensure_ascii=False, indent=2)
             file.write("\n")

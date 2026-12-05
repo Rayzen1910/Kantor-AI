@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="id">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,307 +21,1174 @@
       --blue: #70b7ff;
       --radius: 14px;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
       font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    button, input { font: inherit; }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    a { color: inherit; }
-    .app { width: min(1120px, 100%); margin: 0 auto; padding: 18px 14px 40px; }
-    .topbar, .row, .section-heading, .agent-top, .queue-item {
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 18px 14px 40px;
+    }
+
+    .topbar,
+    .row,
+    .section-heading,
+    .agent-top,
+    .queue-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .topbar { margin-bottom: 18px; }
-    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+    .topbar {
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
     .brand-mark {
-      display: grid; place-items: center; width: 40px; height: 40px;
-      border-radius: 12px; background: #243445; color: var(--blue); font-weight: 800;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #243445;
+      color: var(--blue);
+      font-weight: 800;
     }
-    h1 { margin: 0; font-size: clamp(18px, 4vw, 22px); letter-spacing: -.03em; }
-    .subtitle, .muted, .timestamp { color: var(--muted); }
-    .subtitle { margin: 2px 0 0; font-size: 13px; }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 4vw, 22px);
+      letter-spacing: -.03em;
+    }
+
+    .subtitle,
+    .muted,
+    .timestamp {
+      color: var(--muted);
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .button {
-      border: 1px solid var(--line); background: var(--panel-raised);
-      color: var(--text); border-radius: 10px; padding: 9px 13px;
-      text-decoration: none; cursor: pointer; font-weight: 650;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid var(--line);
+      background: var(--panel-raised);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 13px;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
     }
-    .button:hover { border-color: #53677d; }
-    .button.primary { border-color: #2e8b63; background: #176140; }
-    .button.danger { border-color: #784343; background: #442929; }
-    .button:disabled { opacity: .5; cursor: not-allowed; }
-    .sync-status { font-size: 12px; min-height: 18px; text-align: right; }
+
+    .button:hover {
+      border-color: #53677d;
+    }
+
+    .button.primary {
+      border-color: #2e8b63;
+      background: #176140;
+    }
+
+    .button.danger {
+      border-color: #784343;
+      background: #442929;
+    }
+
+    .button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .sync-status {
+      font-size: 12px;
+      min-height: 18px;
+      text-align: right;
+    }
+
     .panel {
-      background: var(--panel); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 16px; min-width: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-width: 0;
     }
+
     .overview {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center; gap: 14px; margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
     }
-    .system-state { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 750; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #38BDF8; }
-    .dot.live { background: #22C55E; box-shadow: 0 0 12px #22c55e80; }
-    .stage { margin-top: 5px; color: var(--muted); font-size: 13px; }
-    .quota-group { display: flex; gap: 8px; }
+
+    .system-state {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 18px;
+      font-weight: 750;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #38BDF8;
+    }
+
+    .dot.live {
+      background: #22C55E;
+      box-shadow: 0 0 12px #22c55e80;
+    }
+
+    .stage {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .quota-group {
+      display: flex;
+      gap: 8px;
+    }
+
     .quota {
-      min-width: 116px; padding: 9px 12px; border-radius: 11px;
-      background: var(--panel-raised); border: 1px solid var(--line);
+      min-width: 116px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: var(--panel-raised);
+      border: 1px solid var(--line);
     }
-    .quota b { display: block; font-size: 17px; }
-    .quota span { font-size: 11px; color: var(--muted); }
-    .office-panel { margin-bottom: 14px; }
+
+    .quota b {
+      display: block;
+      font-size: 17px;
+    }
+
+    .quota span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .office-panel {
+      margin-bottom: 14px;
+    }
+
     .office-map-scroll {
-      overflow-x: auto; overscroll-behavior-x: contain;
-      border: 1px solid var(--line); border-radius: 12px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      border: 1px solid var(--line);
+      border-radius: 12px;
       background: radial-gradient(ellipse at 50% 40%, #202c38, #111821 76%);
     }
-    .office-map { display: block; width: 100%; min-width: 880px; height: auto; }
+
+    .office-map {
+      display: block;
+      width: 100%;
+      min-width: 880px;
+      height: auto;
+    }
+
     .office-avatar {
-      transform-box: view-box; transform-origin: 0 0;
+      transform-box: view-box;
+      transform-origin: 0 0;
       transition: transform 750ms cubic-bezier(.2, .75, .25, 1);
     }
-    .office-floor { fill: #263545; stroke: #51667a; stroke-width: 2; }
-    .office-floor-grid { fill: url(#floor-grid); opacity: .46; }
-    .office-wall { fill: #304357; stroke: #536d83; stroke-width: 2; }
-    .office-wall-shadow { fill: #1b2733; opacity: .8; }
-    .office-label { fill: #b7c8d8; font: 700 15px system-ui, sans-serif; letter-spacing: .12em; }
-    .office-sub-label { fill: #8fa3b6; font: 12px system-ui, sans-serif; }
-    .lounge-title { fill: #e3f2f8; font: 700 12px system-ui, sans-serif; text-anchor: end; }
-    .lounge-hint { fill: #b8cfdd; font: 11px system-ui, sans-serif; text-anchor: middle; }
-    .office-station, .office-avatar { cursor: pointer; outline: none; }
-    .desk-shadow { fill: #111922; opacity: .75; }
-    .desk-top { fill: #8c6747; stroke: #c99d6d; stroke-width: 2; }
-    .desk-front { fill: #594431; stroke: #8d6949; stroke-width: 1.5; }
-    .desk-monitor { fill: #17212b; stroke: #8aa0b4; stroke-width: 1.5; }
-    .desk-screen { fill: #304b5e; }
-    .desk-status { fill: #728396; stroke: #17212b; stroke-width: 2; }
-    .office-station[data-status="BEKERJA"] .desk-status { fill: #22C55E; }
+
+    .office-floor {
+      fill: #263545;
+      stroke: #51667a;
+      stroke-width: 2;
+    }
+
+    .office-floor-grid {
+      fill: url(#floor-grid);
+      opacity: .46;
+    }
+
+    .office-wall {
+      fill: #304357;
+      stroke: #536d83;
+      stroke-width: 2;
+    }
+
+    .office-wall-shadow {
+      fill: #1b2733;
+      opacity: .8;
+    }
+
+    .office-label {
+      fill: #b7c8d8;
+      font: 700 15px system-ui, sans-serif;
+      letter-spacing: .12em;
+    }
+
+    .office-sub-label {
+      fill: #8fa3b6;
+      font: 12px system-ui, sans-serif;
+    }
+
+    .lounge-title {
+      fill: #e3f2f8;
+      font: 700 12px system-ui, sans-serif;
+      text-anchor: end;
+    }
+
+    .lounge-hint {
+      fill: #b8cfdd;
+      font: 11px system-ui, sans-serif;
+      text-anchor: middle;
+    }
+
+    .office-station,
+    .office-avatar {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .desk-shadow {
+      fill: #111922;
+      opacity: .75;
+    }
+
+    .desk-top {
+      fill: #8c6747;
+      stroke: #c99d6d;
+      stroke-width: 2;
+    }
+
+    .desk-front {
+      fill: #594431;
+      stroke: #8d6949;
+      stroke-width: 1.5;
+    }
+
+    .desk-monitor {
+      fill: #17212b;
+      stroke: #8aa0b4;
+      stroke-width: 1.5;
+    }
+
+    .desk-screen {
+      fill: #304b5e;
+    }
+
+    .desk-status {
+      fill: #728396;
+      stroke: #17212b;
+      stroke-width: 2;
+    }
+
+    .office-station[data-status="BEKERJA"] .desk-status {
+      fill: #22C55E;
+    }
+
     .office-station.is-selected .desk-top,
-    .office-station:focus .desk-top { stroke: #fff0a8; stroke-width: 4; }
-    .station-name { fill: #f0f4f8; font: 800 13px system-ui, sans-serif; }
-    .station-role { fill: #d3b994; font: 11px system-ui, sans-serif; }
-    .lounge-zone { fill: #253a3a; stroke: #56a68c; stroke-width: 2; }
-    .lounge-sofa { fill: #397c70; stroke: #72bca5; stroke-width: 2; }
-    .lounge-pillow { fill: #e2b875; }
-    .avatar-ring { fill: none; stroke: #38BDF8; stroke-width: 3; opacity: .85; }
-    .office-avatar.is-working .avatar-ring { stroke: #22C55E; opacity: .9; animation: agentPulse 1.4s ease-in-out infinite; }
-    .office-avatar.in-lounge { transform-box: view-box; }
-    .avatar-head { fill: #efc69a; stroke: #513d33; stroke-width: 1.5; }
-    .avatar-body { fill: var(--agent-color, #70b7ff); stroke: #17212b; stroke-width: 2; }
-    .avatar-chair { fill: #506274; stroke: #9db1c4; stroke-width: 1.5; }
-    .avatar-name { fill: #edf2f7; font: 700 11px system-ui, sans-serif; text-anchor: middle; }
-    .speech-bubble { fill: #111a23; stroke: #8da7bd; stroke-width: 1.5; }
-    .office-avatar.is-working .speech-bubble { stroke: #22C55E; }
-    .speech-text { fill: #edf2f7; font: 700 10px system-ui, sans-serif; text-anchor: middle; }
-    .office-avatar.in-lounge .speech-text { font-size: 13px; }
-    .office-station.is-selected .desk-status { stroke: #fff0a8; stroke-width: 3; }
+    .office-station:focus .desk-top {
+      stroke: #fff0a8;
+      stroke-width: 4;
+    }
+
+    .station-name {
+      fill: #f0f4f8;
+      font: 800 13px system-ui, sans-serif;
+    }
+
+    .station-role {
+      fill: #d3b994;
+      font: 11px system-ui, sans-serif;
+    }
+
+    .lounge-zone {
+      fill: #253a3a;
+      stroke: #56a68c;
+      stroke-width: 2;
+    }
+
+    .lounge-sofa {
+      fill: #397c70;
+      stroke: #72bca5;
+      stroke-width: 2;
+    }
+
+    .lounge-pillow {
+      fill: #e2b875;
+    }
+
+    .avatar-ring {
+      fill: none;
+      stroke: #38BDF8;
+      stroke-width: 3;
+      opacity: .85;
+    }
+
+    .office-avatar.is-working .avatar-ring {
+      stroke: #22C55E;
+      opacity: .9;
+      animation: agentPulse 1.4s ease-in-out infinite;
+    }
+
+    .office-avatar.in-lounge {
+      transform-box: view-box;
+    }
+
+    .avatar-head {
+      fill: #efc69a;
+      stroke: #513d33;
+      stroke-width: 1.5;
+    }
+
+    .avatar-body {
+      fill: var(--agent-color, #70b7ff);
+      stroke: #17212b;
+      stroke-width: 2;
+    }
+
+    .avatar-chair {
+      fill: #506274;
+      stroke: #9db1c4;
+      stroke-width: 1.5;
+    }
+
+    .avatar-name {
+      fill: #edf2f7;
+      font: 700 11px system-ui, sans-serif;
+      text-anchor: middle;
+    }
+
+    .speech-bubble {
+      fill: #111a23;
+      stroke: #8da7bd;
+      stroke-width: 1.5;
+    }
+
+    .office-avatar.is-working .speech-bubble {
+      stroke: #22C55E;
+    }
+
+    .speech-text {
+      fill: #edf2f7;
+      font: 700 10px system-ui, sans-serif;
+      text-anchor: middle;
+    }
+
+    .office-avatar.in-lounge .speech-text {
+      font-size: 13px;
+    }
+
+    .office-station.is-selected .desk-status {
+      stroke: #fff0a8;
+      stroke-width: 3;
+    }
+
     .office-avatar.is-selected .avatar-ring {
-      stroke: #fff0a8; stroke-width: 4.5; opacity: 1;
+      stroke: #fff0a8;
+      stroke-width: 4.5;
+      opacity: 1;
       filter: drop-shadow(0 0 8px #ffc96e);
     }
-    .office-avatar.is-selected .speech-bubble { stroke: #ffc96e; stroke-width: 2.2; }
-    .agent.is-selected { outline: 2px solid #ffc96e; outline-offset: 1px; }
-    .office-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
-    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .legend-dot.working { background: #22C55E; }
-    .legend-dot.lounge { background: #38BDF8; }
-    @keyframes agentPulse { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.18); } }
-    .metrics, .agents { display: grid; gap: 10px; }
-    .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 14px; }
-    .metric { padding: 13px; }
-    .metric-value { font-size: 24px; font-weight: 800; line-height: 1.1; }
-    .metric-label { margin-top: 6px; color: var(--muted); font-size: 12px; }
-    .section-heading { margin: 0 0 12px; }
-    h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
-    h3 { margin: 0; font-size: 14px; }
-    .section-note { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-    .agents { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .agent { padding: 13px; background: var(--panel-raised); cursor: pointer; transition: border-color .18s ease; }
-    .agent:hover { border-color: #53677d; }
-    .agent-top { align-items: flex-start; }
-    .agent-name { font-weight: 750; }
-    .status {
-      display: inline-flex; align-items: center; padding: 3px 8px;
-      border-radius: 999px; background: #303b48; color: var(--muted);
-      font-size: 10px; font-weight: 800; letter-spacing: .04em;
+
+    .office-avatar.is-selected .speech-bubble {
+      stroke: #ffc96e;
+      stroke-width: 2.2;
     }
-    .status.bekerja { background: #163f32; color: var(--green); box-shadow: 0 0 12px #22c55e33; }
-    .status.selesai { background: #193550; color: var(--blue); }
-    .status.idle-lounge { background: #182b3b; color: #38BDF8; border: 1px solid #2b4c68; }
-    .task { margin-top: 9px; font-size: 12px; }
+
+    .agent.is-selected {
+      outline: 2px solid #ffc96e;
+      outline-offset: 1px;
+    }
+
+    .office-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .legend-dot.working {
+      background: #22C55E;
+    }
+
+    .legend-dot.lounge {
+      background: #38BDF8;
+    }
+
+    @keyframes agentPulse {
+
+      0%,
+      100% {
+        opacity: .35;
+        transform: scale(.9);
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.18);
+      }
+    }
+
+    .metrics,
+    .agents {
+      display: grid;
+      gap: 10px;
+    }
+
+    .metrics {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      padding: 13px;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .metric-label {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .section-heading {
+      margin: 0 0 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -.01em;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .section-note {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .agents {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .agent {
+      padding: 13px;
+      background: var(--panel-raised);
+      cursor: pointer;
+      transition: border-color .18s ease;
+    }
+
+    .agent:hover {
+      border-color: #53677d;
+    }
+
+    .agent-top {
+      align-items: flex-start;
+    }
+
+    .agent-name {
+      font-weight: 750;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #303b48;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .status.bekerja {
+      background: #163f32;
+      color: var(--green);
+      box-shadow: 0 0 12px #22c55e33;
+    }
+
+    .status.selesai {
+      background: #193550;
+      color: var(--blue);
+    }
+
+    .status.idle-lounge {
+      background: #182b3b;
+      color: #38BDF8;
+      border: 1px solid #2b4c68;
+    }
+
+    .task {
+      margin-top: 9px;
+      font-size: 12px;
+    }
+
     .output {
-      margin: 7px 0 0; color: var(--muted); font-size: 12px;
-      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
       overflow-wrap: anywhere;
     }
+
     .skill-badge {
-      display: inline-flex; align-items: center; max-width: 100%; margin-top: 9px;
-      padding: 3px 8px; border: 1px solid #3c5166; border-radius: 999px;
-      color: #b9d8f2; background: #1b2b3a; font-size: 11px; overflow-wrap: anywhere;
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      margin-top: 9px;
+      padding: 3px 8px;
+      border: 1px solid #3c5166;
+      border-radius: 999px;
+      color: #b9d8f2;
+      background: #1b2b3a;
+      font-size: 11px;
+      overflow-wrap: anywhere;
     }
-    .skill-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .button.small { padding: 6px 8px; font-size: 11px; }
-    .agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
-    .agent-profile { display: grid; gap: 12px; }
+
+    .skill-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .voice-box {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .voice-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .voice-player {
+      width: 100%;
+      height: 34px;
+      margin-top: 7px;
+    }
+
+    .button.small {
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .agent-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 14px;
+    }
+
+    .agent-profile {
+      display: grid;
+      gap: 12px;
+    }
+
     .agent-identity {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
     }
-    .agent-identity-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .agent-identity-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
     .agent-avatar-badge {
-      width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center;
-      background: #131b24; border: 2px solid var(--line); flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: #131b24;
+      border: 2px solid var(--line);
+      flex-shrink: 0;
     }
+
     .agent-division {
-      display: inline-flex; align-items: center; margin-top: 4px; padding: 3px 9px;
-      border-radius: 999px; background: #202d3d; border: 1px solid #35475b;
-      color: #c7d6e6; font-size: 11px; font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      margin-top: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #202d3d;
+      border: 1px solid #35475b;
+      color: #c7d6e6;
+      font-size: 11px;
+      font-weight: 650;
     }
+
     .activity-box {
-      padding: 13px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel-raised);
+      padding: 13px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--panel-raised);
     }
+
     .activity-box.is-working {
       border-color: #2e8b63;
       background: linear-gradient(135deg, rgba(22, 63, 50, .82), rgba(48, 39, 24, .65));
       animation: workPulse 2.2s ease-in-out infinite;
     }
-    .activity-box.is-idle { border-color: #2b445b; background: #15202b; }
+
+    .activity-box.is-idle {
+      border-color: #2b445b;
+      background: #15202b;
+    }
+
     @keyframes workPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .16); }
-      50% { box-shadow: 0 0 0 4px rgba(255, 191, 91, .2); }
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, .16);
+      }
+
+      50% {
+        box-shadow: 0 0 0 4px rgba(255, 191, 91, .2);
+      }
     }
+
     .activity-label {
-      font-size: 11px; font-weight: 800; letter-spacing: .05em;
-      text-transform: uppercase; margin-bottom: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
     }
-    .activity-box.is-working .activity-label { color: #42d392; }
-    .activity-box.is-idle .activity-label { color: #38BDF8; }
-    .activity-detail { font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+
+    .activity-box.is-working .activity-label {
+      color: #42d392;
+    }
+
+    .activity-box.is-idle .activity-label {
+      color: #38BDF8;
+    }
+
+    .activity-detail {
+      font-size: 13px;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
     .output-snippet {
-      margin: 8px 0 0; padding: 9px 10px; border-radius: 8px;
-      background: #101720; border: 1px solid #263444; color: #c8d3df;
-      font-size: 12px; white-space: pre-wrap; word-break: break-word;
-      max-height: 140px; overflow: auto;
+      margin: 8px 0 0;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #101720;
+      border: 1px solid #263444;
+      color: #c8d3df;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 140px;
+      overflow: auto;
     }
+
     .detail-section {
-      padding: 13px; border-radius: 11px; background: var(--panel-raised); border: 1px solid var(--line);
+      padding: 13px;
+      border-radius: 11px;
+      background: var(--panel-raised);
+      border: 1px solid var(--line);
     }
+
     .detail-section h4 {
-      margin: 0 0 7px; font-size: 12px; text-transform: uppercase;
-      letter-spacing: .04em; color: var(--muted);
+      margin: 0 0 7px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
     }
-    .detail-text { margin: 0; font-size: 13px; color: #dbe5f0; }
-    .skill-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 8px 0; }
-    .skill-file-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+
+    .detail-text {
+      margin: 0;
+      font-size: 13px;
+      color: #dbe5f0;
+    }
+
+    .skill-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0;
+    }
+
+    .skill-file-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 8px;
+    }
+
     .skill-file-chip {
-      padding: 2px 8px; border-radius: 999px; background: #121a24; border: 1px solid var(--line);
-      font: 11px ui-monospace, SFMono-Regular, Consolas, monospace; color: #c7d6e6;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #121a24;
+      border: 1px solid var(--line);
+      font: 11px ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #c7d6e6;
     }
+
     .skill-preview {
-      margin: 8px 0 10px; padding: 10px; max-height: 190px; overflow: auto;
-      border-radius: 9px; border: 1px solid var(--line); background: #111821; color: #dbe5f0;
+      margin: 8px 0 10px;
+      padding: 10px;
+      max-height: 190px;
+      overflow: auto;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #111821;
+      color: #dbe5f0;
       font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
-      white-space: pre-wrap; word-break: break-word;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
-    .skill-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin: 12px 0; }
-    .skill-settings label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
-    .skill-settings input { width: 100%; }
-    .skill-message { min-height: 18px; margin: 8px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-    .skill-message.error { color: var(--red); }
-    .skill-file-input { display: none; }
+
+    .skill-settings {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 9px;
+      margin: 12px 0;
+    }
+
+    .skill-settings label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .skill-settings input {
+      width: 100%;
+    }
+
+    .skill-message {
+      min-height: 18px;
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .skill-message.error {
+      color: var(--red);
+    }
+
+    .skill-file-input {
+      display: none;
+    }
+
     dialog {
-      width: min(680px, calc(100% - 24px)); max-height: 90vh; overflow: auto;
-      color: var(--text); background: var(--panel); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 18px;
+      width: min(680px, calc(100% - 24px));
+      max-height: 90vh;
+      overflow: auto;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
     }
-    dialog::backdrop { background: #05080dcc; }
-    .skill-editor { display: grid; gap: 10px; margin-top: 12px; }
-    .skill-editor label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-    .skill-editor textarea { width: 100%; min-height: 45vh; resize: vertical; }
-    .skill-editor input, .skill-editor textarea {
-      border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px;
-      color: var(--text); background: #111821; font: inherit;
+
+    dialog::backdrop {
+      background: #05080dcc;
     }
-    .skill-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+
+    .skill-editor {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .skill-editor label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .skill-editor textarea {
+      width: 100%;
+      min-height: 45vh;
+      resize: vertical;
+    }
+
+    .skill-editor input,
+    .skill-editor textarea {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 10px;
+      color: var(--text);
+      background: #111821;
+      font: inherit;
+    }
+
+    .skill-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
     .approval-card {
-      border-color: #856634; background: linear-gradient(145deg, #302718, #1d222a 70%);
+      border-color: #856634;
+      background: linear-gradient(145deg, #302718, #1d222a 70%);
     }
-    .approval-title { margin: 10px 0 5px; font-size: 18px; font-weight: 760; }
-    .approval-description { color: #c2cbd5; font-size: 13px; }
-    .approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .queue-list { display: grid; gap: 9px; }
+
+    .approval-title {
+      margin: 10px 0 5px;
+      font-size: 18px;
+      font-weight: 760;
+    }
+
+    .approval-description {
+      color: #c2cbd5;
+      font-size: 13px;
+    }
+
+    .approval-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .queue-list {
+      display: grid;
+      gap: 9px;
+    }
+
     .queue-item {
-      align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line);
+      align-items: flex-start;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
     }
-    .queue-item:first-child { border-top: 0; padding-top: 0; }
-    .queue-title { font-weight: 650; overflow-wrap: anywhere; }
-    .queue-time { white-space: nowrap; color: var(--muted); font-size: 12px; }
-    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
-    .history { margin-top: 14px; }
-    .tabs { display: flex; gap: 7px; margin: 13px 0; }
+
+    .queue-item:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .queue-title {
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+
+    .queue-time {
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 8px 0;
+    }
+
+    .history {
+      margin-top: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 7px;
+      margin: 13px 0;
+    }
+
     .tab {
-      border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px;
-      background: transparent; color: var(--muted); cursor: pointer; font-weight: 650;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 11px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 650;
     }
-    .tab[aria-selected="true"] { color: var(--text); border-color: #54708b; background: #243242; }
+
+    .tab[aria-selected="true"] {
+      color: var(--text);
+      border-color: #54708b;
+      background: #243242;
+    }
+
     .logs {
-      list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 340px;
+      overflow: auto;
       font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
     }
-    .logs li { display: grid; grid-template-columns: 145px 60px minmax(0, 1fr); gap: 9px; padding: 7px 0; border-bottom: 1px solid #252e39; }
-    .log-time, .log-agent { color: var(--muted); }
-    .style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .style-item { padding: 11px; border-radius: 10px; background: var(--panel-raised); }
-    .style-item b { display: block; margin-bottom: 4px; font-size: 12px; }
-    .style-item span { color: #c6d0dc; font-size: 12px; overflow-wrap: anywhere; }
-    .colors { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
-    .swatch { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
-    .swatch i { width: 15px; height: 15px; border: 1px solid #ffffff50; border-radius: 50%; }
-    .trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+
+    .logs li {
+      display: grid;
+      grid-template-columns: 145px 60px minmax(0, 1fr);
+      gap: 9px;
+      padding: 7px 0;
+      border-bottom: 1px solid #252e39;
+    }
+
+    .log-time,
+    .log-agent {
+      color: var(--muted);
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .style-item {
+      padding: 11px;
+      border-radius: 10px;
+      background: var(--panel-raised);
+    }
+
+    .style-item b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .style-item span {
+      color: #c6d0dc;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .colors {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .swatch i {
+      width: 15px;
+      height: 15px;
+      border: 1px solid #ffffff50;
+      border-radius: 50%;
+    }
+
+    .trigger {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
     input {
-      min-width: 0; border: 1px solid var(--line); border-radius: 10px;
-      padding: 10px 12px; color: var(--text); background: #111821;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      background: #111821;
     }
-    .footnote { margin: 14px 2px 0; color: var(--muted); font-size: 11px; }
+
+    .footnote {
+      margin: 14px 2px 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
     @media (max-width: 780px) {
-      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .agents {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
+
     @media (max-width: 540px) {
-      .app { padding: 13px 11px 28px; }
-      .topbar { align-items: flex-start; }
-      .top-actions { flex-direction: column-reverse; align-items: flex-end; }
-      .top-actions .button { padding: 8px 10px; }
-      .sync-status { max-width: 140px; }
-      .overview { grid-template-columns: 1fr; }
-      .office-map { min-width: 880px; }
-      .quota-group { display: grid; grid-template-columns: 1fr 1fr; }
-      .quota { min-width: 0; }
-      .metrics { gap: 7px; }
-      .metric { padding: 10px; }
-      .metric-value { font-size: 21px; }
-      .metric-label { font-size: 11px; }
-      .columns { grid-template-columns: 1fr; }
-      .skill-settings { grid-template-columns: 1fr; }
-      .skill-settings .button { width: 100%; }
-      .panel { padding: 13px; }
-      .logs li { grid-template-columns: 1fr; gap: 1px; }
-      .style-grid { grid-template-columns: 1fr; }
-      .trigger { grid-template-columns: 1fr; }
+      .app {
+        padding: 13px 11px 28px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .top-actions {
+        flex-direction: column-reverse;
+        align-items: flex-end;
+      }
+
+      .top-actions .button {
+        padding: 8px 10px;
+      }
+
+      .sync-status {
+        max-width: 140px;
+      }
+
+      .overview {
+        grid-template-columns: 1fr;
+      }
+
+      .office-map {
+        min-width: 880px;
+      }
+
+      .quota-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .quota {
+        min-width: 0;
+      }
+
+      .metrics {
+        gap: 7px;
+      }
+
+      .metric {
+        padding: 10px;
+      }
+
+      .metric-value {
+        font-size: 21px;
+      }
+
+      .metric-label {
+        font-size: 11px;
+      }
+
+      .columns {
+        grid-template-columns: 1fr;
+      }
+
+      .skill-settings {
+        grid-template-columns: 1fr;
+      }
+
+      .skill-settings .button {
+        width: 100%;
+      }
+
+      .panel {
+        padding: 13px;
+      }
+
+      .logs li {
+        grid-template-columns: 1fr;
+        gap: 1px;
+      }
+
+      .style-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .trigger {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
+
 <body>
   <main class="app">
     <header class="topbar">
@@ -346,171 +1214,240 @@
         <span id="office-selection" class="status">SEMUA AGEN</span>
       </div>
       <div class="office-map-scroll">
-        <svg id="office-map" class="office-map" viewBox="0 0 1400 600" role="group" aria-labelledby="office-map-title office-map-desc">
+        <svg id="office-map" class="office-map" viewBox="0 0 1400 600" role="group"
+          aria-labelledby="office-map-title office-map-desc">
           <title id="office-map-title">Denah Kantor AI dengan delapan stasiun kerja dan lounge</title>
-          <desc id="office-map-desc">Avatar agen berpindah ke meja saat bekerja dan ke lounge saat idle. Meja dapat dipilih untuk menyorot detail agen.</desc>
+          <desc id="office-map-desc">Avatar agen berpindah ke meja saat bekerja dan ke lounge saat idle. Meja dapat
+            dipilih untuk menyorot detail agen.</desc>
           <defs>
             <pattern id="floor-grid" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="skewY(-16)">
-              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#90a6b8" stroke-opacity=".18" stroke-width="1"/>
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#90a6b8" stroke-opacity=".18" stroke-width="1" />
             </pattern>
             <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="180%">
-              <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#080c11" flood-opacity=".45"/>
+              <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#080c11" flood-opacity=".45" />
             </filter>
           </defs>
-          <polygon class="office-floor" points="45,125 855,8 1380,220 1380,480 565,585 45,350"/>
-          <polygon class="office-floor-grid" points="45,125 855,8 1380,220 1380,480 565,585 45,350"/>
-          <polygon class="office-wall-shadow" points="45,125 45,190 565,585 565,520"/>
-          <polygon class="office-wall" points="45,125 855,8 855,68 45,190"/>
+          <polygon class="office-floor" points="45,125 855,8 1380,220 1380,480 565,585 45,350" />
+          <polygon class="office-floor-grid" points="45,125 855,8 1380,220 1380,480 565,585 45,350" />
+          <polygon class="office-wall-shadow" points="45,125 45,190 565,585 565,520" />
+          <polygon class="office-wall" points="45,125 855,8 855,68 45,190" />
           <text class="office-label" x="370" y="475">RUANG KERJA</text>
           <text class="office-sub-label" x="372" y="493">Riset · Produksi · Publikasi</text>
 
-          <g class="office-station" data-agent-target="Nara" data-desk-x="90" data-desk-y="135" transform="translate(90 135)" role="button" tabindex="0" aria-label="Pilih Nara, Riset Topik">
+          <g class="office-station" data-agent-target="Nara" data-desk-x="90" data-desk-y="135"
+            transform="translate(90 135)" role="button" tabindex="0" aria-label="Pilih Nara, Riset Topik">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/>
-              <polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/>
-              <polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/>
-              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">NARA</text><text class="station-role" x="4" y="108">Riset Topik</text>
+            <text class="station-name" x="4" y="92">NARA</text><text class="station-role" x="4" y="108">Riset
+              Topik</text>
           </g>
-          <g class="office-station" data-agent-target="Bima" data-desk-x="270" data-desk-y="105" transform="translate(270 105)" role="button" tabindex="0" aria-label="Pilih Bima, Penulis Naskah">
+          <g class="office-station" data-agent-target="Bima" data-desk-x="270" data-desk-y="105"
+            transform="translate(270 105)" role="button" tabindex="0" aria-label="Pilih Bima, Penulis Naskah">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">BIMA</text><text class="station-role" x="4" y="108">Penulis Naskah</text>
+            <text class="station-name" x="4" y="92">BIMA</text><text class="station-role" x="4" y="108">Penulis
+              Naskah</text>
           </g>
-          <g class="office-station" data-agent-target="Kirana" data-desk-x="450" data-desk-y="75" transform="translate(450 75)" role="button" tabindex="0" aria-label="Pilih Kirana, Storyboard">
+          <g class="office-station" data-agent-target="Kirana" data-desk-x="450" data-desk-y="75"
+            transform="translate(450 75)" role="button" tabindex="0" aria-label="Pilih Kirana, Storyboard">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">KIRANA</text><text class="station-role" x="4" y="108">Storyboard</text>
+            <text class="station-name" x="4" y="92">KIRANA</text><text class="station-role" x="4"
+              y="108">Storyboard</text>
           </g>
-          <g class="office-station" data-agent-target="Raka" data-desk-x="630" data-desk-y="45" transform="translate(630 45)" role="button" tabindex="0" aria-label="Pilih Raka, Voice-over">
+          <g class="office-station" data-agent-target="Raka" data-desk-x="630" data-desk-y="45"
+            transform="translate(630 45)" role="button" tabindex="0" aria-label="Pilih Raka, Voice-over">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">RAKA</text><text class="station-role" x="4" y="108">Voice-over</text>
+            <text class="station-name" x="4" y="92">RAKA</text><text class="station-role" x="4"
+              y="108">Voice-over</text>
           </g>
-          <g class="office-station" data-agent-target="Arka" data-desk-x="170" data-desk-y="300" transform="translate(170 300)" role="button" tabindex="0" aria-label="Pilih Arka, Timeline dan QC">
+          <g class="office-station" data-agent-target="Arka" data-desk-x="170" data-desk-y="300"
+            transform="translate(170 300)" role="button" tabindex="0" aria-label="Pilih Arka, Timeline dan QC">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">ARKA</text><text class="station-role" x="4" y="108">Timeline &amp; QC</text>
+            <text class="station-name" x="4" y="92">ARKA</text><text class="station-role" x="4" y="108">Timeline &amp;
+              QC</text>
           </g>
-          <g class="office-station" data-agent-target="Dira" data-desk-x="350" data-desk-y="270" transform="translate(350 270)" role="button" tabindex="0" aria-label="Pilih Dira, Metadata Publikasi">
+          <g class="office-station" data-agent-target="Dira" data-desk-x="350" data-desk-y="270"
+            transform="translate(350 270)" role="button" tabindex="0" aria-label="Pilih Dira, Metadata Publikasi">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
             <text class="station-name" x="4" y="92">DIRA</text><text class="station-role" x="4" y="108">Metadata</text>
           </g>
-          <g class="office-station" data-agent-target="Tari" data-desk-x="530" data-desk-y="240" transform="translate(530 240)" role="button" tabindex="0" aria-label="Pilih Tari, Komunitas">
+          <g class="office-station" data-agent-target="Tari" data-desk-x="530" data-desk-y="240"
+            transform="translate(530 240)" role="button" tabindex="0" aria-label="Pilih Tari, Komunitas">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
             <text class="station-name" x="4" y="92">TARI</text><text class="station-role" x="4" y="108">Komunitas</text>
           </g>
-          <g class="office-station" data-agent-target="Sora" data-desk-x="710" data-desk-y="210" transform="translate(710 210)" role="button" tabindex="0" aria-label="Pilih Sora, Approval dan Jadwal">
+          <g class="office-station" data-agent-target="Sora" data-desk-x="710" data-desk-y="210"
+            transform="translate(710 210)" role="button" tabindex="0" aria-label="Pilih Sora, Approval dan Jadwal">
             <g filter="url(#soft-shadow)">
-              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
-              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
-              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
-              <circle class="desk-status" cx="127" cy="33" r="5"/>
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68" />
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55" />
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72" />
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49" />
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34" />
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28" />
+              <circle class="desk-status" cx="127" cy="33" r="5" />
             </g>
-            <text class="station-name" x="4" y="92">SORA</text><text class="station-role" x="4" y="108">Approval &amp; Jadwal</text>
+            <text class="station-name" x="4" y="92">SORA</text><text class="station-role" x="4" y="108">Approval &amp;
+              Jadwal</text>
           </g>
 
           <g aria-label="Lounge dan sofa">
-            <polygon class="lounge-zone" points="830,220 1160,180 1380,300 1380,470 950,520 800,400"/>
+            <polygon class="lounge-zone" points="830,220 1160,180 1380,300 1380,470 950,520 800,400" />
             <text class="lounge-title" x="1348" y="322">LOUNGE · Area rehat agen</text>
             <g class="lounge-furniture" transform="translate(211 70) scale(.8)" aria-label="Sofa dan meja lounge">
-              <polygon class="lounge-sofa" points="1007,330 1112,306 1215,348 1110,374"/>
-              <polygon class="lounge-sofa" points="1007,330 1007,350 1110,394 1110,374"/>
-              <polygon class="lounge-sofa" points="1110,374 1215,348 1215,368 1110,394"/>
-              <polygon class="lounge-pillow" points="1060,335 1082,329 1098,337 1076,344"/>
-              <polygon class="lounge-pillow" points="1123,351 1145,345 1161,353 1139,360"/>
+              <polygon class="lounge-sofa" points="1007,330 1112,306 1215,348 1110,374" />
+              <polygon class="lounge-sofa" points="1007,330 1007,350 1110,394 1110,374" />
+              <polygon class="lounge-sofa" points="1110,374 1215,348 1215,368 1110,394" />
+              <polygon class="lounge-pillow" points="1060,335 1082,329 1098,337 1076,344" />
+              <polygon class="lounge-pillow" points="1123,351 1145,345 1161,353 1139,360" />
               <g transform="translate(180 38)">
-                <ellipse cx="958" cy="392" rx="58" ry="17" fill="#36554e" stroke="#588879" stroke-width="2"/>
-                <polygon points="928,375 960,365 990,378 958,389" fill="#c8955f"/>
+                <ellipse cx="958" cy="392" rx="58" ry="17" fill="#36554e" stroke="#588879" stroke-width="2" />
+                <polygon points="928,375 960,365 990,378 958,389" fill="#c8955f" />
               </g>
             </g>
             <text class="lounge-hint" x="1100" y="470">Klik avatar untuk detail</text>
           </g>
 
-          <g class="office-avatar" data-avatar="Nara" style="--agent-color:#68b8d7" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Nara">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Nara" style="--agent-color:#68b8d7" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Nara">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Nara</text>
           </g>
-          <g class="office-avatar" data-avatar="Bima" style="--agent-color:#d6a659" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Bima">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Bima" style="--agent-color:#d6a659" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Bima">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Bima</text>
           </g>
-          <g class="office-avatar" data-avatar="Kirana" style="--agent-color:#bb91e4" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Kirana">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Kirana" style="--agent-color:#bb91e4" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Kirana">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Kirana</text>
           </g>
-          <g class="office-avatar" data-avatar="Raka" style="--agent-color:#5c8ddd" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Raka">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Raka" style="--agent-color:#5c8ddd" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Raka">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Raka</text>
           </g>
-          <g class="office-avatar" data-avatar="Arka" style="--agent-color:#e29d66" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Arka">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Arka" style="--agent-color:#e29d66" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Arka">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Arka</text>
           </g>
-          <g class="office-avatar" data-avatar="Dira" style="--agent-color:#e48795" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Dira">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Dira" style="--agent-color:#e48795" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Dira">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Dira</text>
           </g>
-          <g class="office-avatar" data-avatar="Tari" style="--agent-color:#63b28d" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Tari">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Tari" style="--agent-color:#63b28d" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Tari">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Tari</text>
           </g>
-          <g class="office-avatar" data-avatar="Sora" style="--agent-color:#65c5c6" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Sora">
-            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+          <g class="office-avatar" data-avatar="Sora" style="--agent-color:#65c5c6" transform="translate(0 0)"
+            role="button" tabindex="0" aria-label="Pilih avatar Sora">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8" />
+            <path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z" />
             <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
-            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
-            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <circle class="avatar-ring" r="20" />
+            <ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9" />
+            <circle class="avatar-head" cy="-10" r="9" />
+            <path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z" />
             <text class="avatar-name" y="34">Sora</text>
           </g>
         </svg>
@@ -524,7 +1461,8 @@
 
     <section class="panel overview" aria-label="Status sistem dan kuota">
       <div>
-        <div class="system-state"><i id="system-dot" class="dot" aria-hidden="true"></i><span id="system-label">IDLE</span></div>
+        <div class="system-state"><i id="system-dot" class="dot" aria-hidden="true"></i><span
+            id="system-label">IDLE</span></div>
         <div id="active-stage" class="stage">Menunggu sinkronisasi status pipeline.</div>
       </div>
       <div class="quota-group">
@@ -546,12 +1484,17 @@
       <div class="skill-settings">
         <div>
           <label for="github-token">GitHub PAT dengan izin Contents read/write (hanya di memori tab ini)</label>
-          <input id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel token GitHub sementara">
+          <input id="github-token" type="password" autocomplete="off" spellcheck="false"
+            placeholder="Tempel token GitHub sementara">
         </div>
         <button id="clear-github-token" class="button" type="button">Hapus Token</button>
       </div>
-      <p class="section-note">Skill disimpan di repository publik; jangan unggah instruksi yang memuat rahasia atau data pribadi.</p>
-      <input id="skill-file-input" class="skill-file-input" type="file" accept=".zip,.md,.txt,.json,application/zip,text/markdown,text/plain,application/json">
+      <p class="section-note">Skill disimpan di repository publik; jangan unggah instruksi yang memuat rahasia atau data
+        pribadi.</p>
+      <input id="skill-file-input" class="skill-file-input" type="file"
+        accept=".zip,.md,.txt,.json,application/zip,text/markdown,text/plain,application/json">
+      <input id="voice-file-input" class="skill-file-input" type="file"
+        accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a">
       <p id="skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agents" class="agents"></div>
     </section>
@@ -560,18 +1503,27 @@
       <div class="section-heading">
         <div>
           <h2 id="agent-detail-heading">Tab Deskripsi &amp; Skill Agen</h2>
-          <p class="section-note">Klik meja, avatar, kartu agen, atau pilih tab agen untuk melihat status kerja, jobdesc, skill, dan log.</p>
+          <p class="section-note">Klik meja, avatar, kartu agen, atau pilih tab agen untuk melihat status kerja,
+            jobdesc, skill, dan log.</p>
         </div>
       </div>
       <div id="agent-tabs" class="agent-tabs" role="tablist" aria-label="Tab detail agen">
-        <button class="tab" type="button" role="tab" data-agent-tab="Nara" aria-selected="true" aria-controls="agent-detail-content">Nara</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Bima" aria-selected="false" aria-controls="agent-detail-content">Bima</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Kirana" aria-selected="false" aria-controls="agent-detail-content">Kirana</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Raka" aria-selected="false" aria-controls="agent-detail-content">Raka</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Arka" aria-selected="false" aria-controls="agent-detail-content">Arka</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Dira" aria-selected="false" aria-controls="agent-detail-content">Dira</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Tari" aria-selected="false" aria-controls="agent-detail-content">Tari</button>
-        <button class="tab" type="button" role="tab" data-agent-tab="Sora" aria-selected="false" aria-controls="agent-detail-content">Sora</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Nara" aria-selected="true"
+          aria-controls="agent-detail-content">Nara</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Bima" aria-selected="false"
+          aria-controls="agent-detail-content">Bima</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Kirana" aria-selected="false"
+          aria-controls="agent-detail-content">Kirana</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Raka" aria-selected="false"
+          aria-controls="agent-detail-content">Raka</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Arka" aria-selected="false"
+          aria-controls="agent-detail-content">Arka</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Dira" aria-selected="false"
+          aria-controls="agent-detail-content">Dira</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Tari" aria-selected="false"
+          aria-controls="agent-detail-content">Tari</button>
+        <button class="tab" type="button" role="tab" data-agent-tab="Sora" aria-selected="false"
+          aria-controls="agent-detail-content">Sora</button>
       </div>
       <p id="detail-skill-message" class="skill-message" role="status" aria-live="polite"></p>
       <div id="agent-detail-content" role="tabpanel" aria-live="polite"></div>
@@ -609,15 +1561,18 @@
         </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Panel aktivitas">
-        <button class="tab" id="logs-tab" role="tab" aria-selected="true" aria-controls="logs-panel">Live Activity Log</button>
-        <button class="tab" id="style-tab" role="tab" aria-selected="false" aria-controls="style-panel">Referensi Gaya Aktif</button>
+        <button class="tab" id="logs-tab" role="tab" aria-selected="true" aria-controls="logs-panel">Live Activity
+          Log</button>
+        <button class="tab" id="style-tab" role="tab" aria-selected="false" aria-controls="style-panel">Referensi Gaya
+          Aktif</button>
       </div>
       <div id="logs-panel" role="tabpanel" aria-labelledby="logs-tab">
         <ul id="logs" class="logs"></ul>
       </div>
       <div id="style-panel" role="tabpanel" aria-labelledby="style-tab" hidden>
         <div id="style-content"></div>
-        <p class="section-note">Untuk memperbarui DNA, kirim video dengan caption <code>/set_referensi</code> ke bot Telegram.</p>
+        <p class="section-note">Untuk memperbarui DNA, kirim video dengan caption <code>/set_referensi</code> ke bot
+          Telegram.</p>
       </div>
     </section>
 
@@ -630,12 +1585,15 @@
       </div>
       <div id="production-history" class="queue-list"></div>
       <div class="trigger">
-        <input id="topic-input" type="text" maxlength="200" placeholder="Topik opsional (maks. 200 karakter)" aria-label="Topik opsional">
-        <a id="trigger-button" class="button primary" href="https://t.me/share/url?url=&amp;text=%2Fbuat_video" target="_blank" rel="noopener noreferrer">Buat Video di Telegram ↗</a>
+        <input id="topic-input" type="text" maxlength="200" placeholder="Topik opsional (maks. 200 karakter)"
+          aria-label="Topik opsional">
+        <a id="trigger-button" class="button primary" href="https://t.me/share/url?url=&amp;text=%2Fbuat_video"
+          target="_blank" rel="noopener noreferrer">Buat Video di Telegram ↗</a>
       </div>
     </section>
 
-    <p class="footnote">Data publik disinkronkan tiap 10 detik dari GitHub. Tombol aksi membuka Telegram dengan perintah terisi; kirim perintah di chat bot untuk menjalankannya.</p>
+    <p class="footnote">Data publik disinkronkan tiap 10 detik dari GitHub. Tombol aksi membuka Telegram dengan perintah
+      terisi; kirim perintah di chat bot untuk menjalankannya.</p>
   </main>
 
   <dialog id="skill-dialog" aria-labelledby="skill-dialog-title">
@@ -669,7 +1627,8 @@
       schedule: "jadwal_upload.json",
       history: "riwayat_topik.json",
       style: "style_referensi.json",
-      skills: "skills_agen.json"
+      skills: "skills_agen.json",
+      voice: "config/voice_settings.json"
     };
     const state = {};
     let selectedAgent = null;
@@ -678,6 +1637,8 @@
     let skillUploadAgent = null;
     let githubToken = "";
     let lastSkillWriteAt = 0;
+    let lastVoiceWriteAt = 0;
+    let localVoicePreviewUrl = "";
     const AGENT_PROFILES = {
       Nara: {
         division: "Divisi 01 · Riset Topik & Ide Viral",
@@ -740,7 +1701,7 @@
     }
 
     async function fetchJson(fileName) {
-      if (fileName === FILES.skills && githubToken) {
+      if ((fileName === FILES.skills || fileName === FILES.voice) && githubToken) {
         const remote = await githubContentsRequest(fileName);
         if (!remote || !remote.content) return null;
         const decoded = decodeUtf8Base64(remote.content);
@@ -820,8 +1781,7 @@
       return new TextDecoder("utf-8").decode(bytes);
     }
 
-    function utf8Base64(value) {
-      const bytes = new TextEncoder().encode(value);
+    function bytesToBase64(bytes) {
       let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) {
         binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
@@ -829,12 +1789,17 @@
       return btoa(binary);
     }
 
+    function utf8Base64(value) {
+      return bytesToBase64(new TextEncoder().encode(value));
+    }
+
     async function writeGithubFile(filePath, content, message) {
+      const encoded = content instanceof Uint8Array ? bytesToBase64(content) : utf8Base64(content);
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const current = await githubContentsRequest(filePath);
         const payload = {
           message,
-          content: utf8Base64(content),
+          content: encoded,
           branch: "main",
           ...(current && current.sha ? { sha: current.sha } : {})
         };
@@ -1082,6 +2047,140 @@
       });
     }
 
+    function voiceSettings() {
+      const voice = state.voice && typeof state.voice === "object" ? state.voice : {};
+      return {
+        active: Boolean(voice.active && voice.sample_path),
+        nama_sampel: voice.nama_sampel || voice.file_name || "Default",
+        file_name: voice.file_name || "",
+        sample_path: voice.sample_path || "",
+        gaya_bicara: voice.gaya_bicara || "Hangat, jelas, dan mengalir seperti pencerita edukasi.",
+        kecepatan: voice.kecepatan || "sedang",
+        intonasi: voice.intonasi || "Naik pada hook, stabil informatif di isi, tegas di penutup.",
+        jeda: voice.jeda || "Jeda napas natural antar kalimat tanpa memotong alur.",
+        energi: voice.energi || "ekspresif",
+        rate_edge_tts: voice.rate_edge_tts || "+2%",
+        pitch_edge_tts: voice.pitch_edge_tts || "+0Hz",
+        catatan_gaya: voice.catatan_gaya || "Baca sebagai satu paragraf utuh yang natural dan konsisten.",
+        updated_at: voice.updated_at || null
+      };
+    }
+
+    function makeVoiceBox() {
+      const voice = voiceSettings();
+      const box = element("div", "voice-box");
+      box.append(element("div", "voice-box-title", "Sampel Suara VO"));
+      const label = voice.active ? `Sampel: ${voice.nama_sampel}` : "Sampel: Default";
+      box.append(element("span", "skill-badge", label));
+      if (voice.active) {
+        const audio = document.createElement("audio");
+        audio.className = "voice-player";
+        audio.controls = true;
+        audio.preload = "none";
+        const bust = encodeURIComponent(voice.updated_at || String(Date.now()));
+        audio.src = localVoicePreviewUrl || `${REPOSITORY_RAW}${voice.sample_path}?t=${bust}`;
+        box.append(audio);
+      }
+      const controls = element("div", "skill-controls");
+      const uploadBtn = element("button", "button small", "Upload Sampel Suara");
+      uploadBtn.type = "button";
+      uploadBtn.dataset.voiceAction = "upload";
+      const resetBtn = element("button", "button small danger", "Reset Suara Default");
+      resetBtn.type = "button";
+      resetBtn.dataset.voiceAction = "reset";
+      controls.append(uploadBtn, resetBtn);
+      box.append(controls);
+      return box;
+    }
+
+    async function uploadRakaVoiceSample(file) {
+      requireGithubToken();
+      if (!file || !/\.(mp3|wav|ogg|m4a)$/i.test(file.name) || file.size > 15 * 1024 * 1024) {
+        throw new Error("Pilih file audio .mp3, .wav, .ogg, atau .m4a (maks. 15 MB).");
+      }
+      if (file.size === 0) throw new Error("File audio sampel kosong.");
+      const extMatch = file.name.match(/\.(mp3|wav|ogg|m4a)$/i);
+      const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ".mp3";
+      const targetPath = `assets/voice_sample${ext}`;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+
+      const previous = voiceSettings();
+      if (previous.sample_path && previous.sample_path !== targetPath && /^assets\/voice_sample\./i.test(previous.sample_path)) {
+        await deleteGithubFile(previous.sample_path, "chore: replace Raka voice sample");
+      }
+      await writeGithubFile(targetPath, bytes, `feat: upload Raka voice sample (${file.name})`);
+
+      const updated = {
+        ...previous,
+        active: true,
+        nama_sampel: file.name.trim().slice(0, 80),
+        file_name: file.name.trim().slice(0, 80),
+        sample_path: targetPath,
+        updated_at: new Date().toISOString()
+      };
+      await writeGithubFile(FILES.voice, `${JSON.stringify(updated, null, 2)}\n`, "feat: update Raka voice settings");
+      if (localVoicePreviewUrl) URL.revokeObjectURL(localVoicePreviewUrl);
+      localVoicePreviewUrl = URL.createObjectURL(file);
+      state.voice = updated;
+      lastVoiceWriteAt = Date.now();
+      renderAgents();
+      setSkillMessage(`Sampel suara Raka tersimpan: ${updated.nama_sampel}`);
+    }
+
+    async function resetRakaVoiceSample() {
+      requireGithubToken();
+      if (!window.confirm("Reset sampel suara VO Raka ke Default?")) return;
+      const previous = voiceSettings();
+      const updated = {
+        ...previous,
+        active: false,
+        nama_sampel: "Default",
+        file_name: "",
+        sample_path: "",
+        updated_at: new Date().toISOString()
+      };
+      await writeGithubFile(FILES.voice, `${JSON.stringify(updated, null, 2)}\n`, "chore: reset Raka voice sample to default");
+      if (previous.sample_path && /^assets\/voice_sample\./i.test(previous.sample_path)) {
+        try {
+          await deleteGithubFile(previous.sample_path, "chore: remove Raka voice sample");
+        } catch (error) {
+          console.error("Voice sample cleanup failed:", error);
+        }
+      }
+      if (localVoicePreviewUrl) {
+        URL.revokeObjectURL(localVoicePreviewUrl);
+        localVoicePreviewUrl = "";
+      }
+      state.voice = updated;
+      lastVoiceWriteAt = Date.now();
+      renderAgents();
+      setSkillMessage("Sampel suara VO Raka direset ke Default.");
+    }
+
+    async function handleVoiceAction(action) {
+      try {
+        if (action === "upload") {
+          requireGithubToken();
+          document.getElementById("voice-file-input").click();
+        } else if (action === "reset") {
+          requireGithubToken();
+          await resetRakaVoiceSample();
+        }
+      } catch (error) {
+        setSkillMessage(error.message, true);
+        console.error("Voice sample action failed:", error);
+      }
+    }
+
+    function mergeFetchedVoiceSettings(currentVoice, fetchedVoice, nowMs = Date.now()) {
+      if (nowMs - lastVoiceWriteAt < 360000 && currentVoice && typeof currentVoice === "object") {
+        const remoteTime = Date.parse(fetchedVoice && fetchedVoice.updated_at || "") || 0;
+        const localTime = Date.parse(currentVoice.updated_at || "") || 0;
+        if (!fetchedVoice || remoteTime <= localTime) return currentVoice;
+      }
+      return fetchedVoice;
+    }
+
     async function handleSkillAction(action, agentName) {
       try {
         if (action === "upload") {
@@ -1138,6 +2237,14 @@
           state.skills = mergeFetchedSkills(state.skills, value);
           continue;
         }
+        if (key === "voice") {
+          if (error) {
+            errors.push(error.message);
+            continue;
+          }
+          state.voice = mergeFetchedVoiceSettings(state.voice, value);
+          continue;
+        }
         state[key] = value;
         if (error) errors.push(error.message);
       }
@@ -1182,6 +2289,9 @@
         card.append(element("div", "task", data.tugas_terakhir || "Belum ada tugas."));
         card.append(element("p", "output", data.output_terakhir || "Output terakhir belum tersedia."));
         card.append(makeSkillBadge(name), makeSkillControls(name));
+        if (name === "Raka") {
+          card.append(makeVoiceBox());
+        }
         container.append(card);
       }
       selectAgent(selectedAgent);
@@ -1322,6 +2432,9 @@
         ["edit", "Edit Instruksi Cepat"],
         ["reset", "Reset ke Default"]
       ]));
+      if (agentName === "Raka") {
+        skillSection.append(makeVoiceBox());
+      }
       container.append(skillSection);
 
       // 5. Log Aktivitas Khusus Agen Ini
@@ -1623,6 +2736,13 @@
       });
     });
     document.getElementById("agents").addEventListener("click", (event) => {
+      const voiceButton = event.target.closest("[data-voice-action]");
+      if (voiceButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleVoiceAction(voiceButton.dataset.voiceAction);
+        return;
+      }
       const skillButton = event.target.closest("[data-skill-action]");
       if (skillButton) {
         event.preventDefault();
@@ -1638,11 +2758,31 @@
       if (tab) selectAgent(tab.dataset.agentTab);
     });
     document.getElementById("agent-detail-content").addEventListener("click", (event) => {
+      const voiceButton = event.target.closest("[data-voice-action]");
+      if (voiceButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleVoiceAction(voiceButton.dataset.voiceAction);
+        return;
+      }
       const button = event.target.closest("[data-skill-action]");
       if (!button) return;
       event.preventDefault();
       event.stopPropagation();
       handleSkillAction(button.dataset.skillAction, button.dataset.agent);
+    });
+    document.getElementById("voice-file-input").addEventListener("change", async (event) => {
+      const file = event.currentTarget.files && event.currentTarget.files[0];
+      if (!file) return;
+      try {
+        setSkillMessage(`Mengunggah sampel suara VO Raka (${file.name})…`);
+        await uploadRakaVoiceSample(file);
+      } catch (error) {
+        setSkillMessage(error.message, true);
+        console.error("Voice sample upload failed:", error);
+      } finally {
+        event.currentTarget.value = "";
+      }
     });
     document.getElementById("github-token").addEventListener("input", (event) => {
       githubToken = event.currentTarget.value.trim();
@@ -1726,4 +2866,5 @@
     }, 10000);
   </script>
 </body>
+
 </html>

@@ -156,3 +156,24 @@ test("stale polling response does not overwrite recently saved skill state", () 
   const updated = context.mergeFetchedSkills(localSkills, newerRemote, 100000 + 30000);
   assert.equal(updated.nara.nama_skill, "Riset V2");
 });
+
+test("Raka card and detail tab render voice sample controls with cache guard", () => {
+  assert.match(dashboard, /config\/voice_settings\.json/);
+  assert.match(dashboard, /assets\/voice_sample/);
+  assert.match(dashboard, /Sampel Suara VO/);
+  assert.match(dashboard, /Upload Sampel Suara/);
+  assert.match(dashboard, /Reset Suara Default/);
+  assert.match(dashboard, /id="voice-file-input"/);
+  assert.match(dashboard, /audio\.className = "voice-player"/);
+  assert.match(dashboard, /audio\.controls = true/);
+
+  const fnMatch = dashboard.match(/function mergeFetchedVoiceSettings\([\s\S]*?\n    \}/);
+  assert.ok(fnMatch, "mergeFetchedVoiceSettings helper exists");
+  const context = { lastVoiceWriteAt: 200000 };
+  vm.runInNewContext(fnMatch[0], context);
+
+  const localVoice = { active: true, nama_sampel: "voice_sample.mp3", updated_at: "2026-12-05T12:10:00.000Z" };
+  const staleRemote = { active: false, nama_sampel: "Default", updated_at: "2026-12-05T12:00:00.000Z" };
+  const kept = context.mergeFetchedVoiceSettings(localVoice, staleRemote, 200000 + 30000);
+  assert.equal(kept.nama_sampel, "voice_sample.mp3");
+});
