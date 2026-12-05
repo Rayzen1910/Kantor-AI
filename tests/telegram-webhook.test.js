@@ -564,6 +564,9 @@ test("webhook analyzes reference video <= 20MB with Gemini, rejects > 20MB, and 
         }
       };
     }
+    if (url.endsWith("/dispatches")) {
+      return { ok: true, status: 204 };
+    }
     if (target.includes("/contents/")) {
       const filePath = target.split("/contents/")[1].split("?")[0];
       if (!options.method || options.method === "GET") {
@@ -600,7 +603,7 @@ test("webhook analyzes reference video <= 20MB with Gemini, rejects > 20MB, and 
   };
 
   try {
-    // 1. Video > 20 MB rejected by Kirana without calling Gemini
+    // 1. Video > 15 MB rejected by Kirana without calling Gemini
     const bigRes = await sendPayload({
       update_id: 90,
       message: {
@@ -608,19 +611,39 @@ test("webhook analyzes reference video <= 20MB with Gemini, rejects > 20MB, and 
         from: { id: 777, is_bot: false },
         chat: { id: 12 },
         caption: "/set_referensi",
-        video: { file_id: "vid-big", file_size: 25 * 1024 * 1024, mime_type: "video/mp4" }
+        video: { file_id: "vid-big", file_size: 16 * 1024 * 1024, mime_type: "video/mp4" }
       }
     });
     assert.equal(bigRes.statusCode, 200);
     assert.equal(geminiCalls, 0);
     assert.equal(telegramMessages[0].botToken, "kirana-live");
-    assert.match(telegramMessages[0].text, /20 MB/i);
+    assert.match(telegramMessages[0].text, /15 MB/i);
 
-    // 2. Reply /set_referensi to video <= 20 MB triggers Gemini analysis and saves config/reference_style.json
-    const okRes = await sendPayload({
+    // 2. Direct video with caption "/set_referensi" sends instant ack first, then Gemini analysis
+    const directRes = await sendPayload({
       update_id: 91,
       message: {
         message_id: 2,
+        from: { id: 777, is_bot: false },
+        chat: { id: 12 },
+        caption: "/set_referensi@Kirana_bot",
+        video: { file_id: "vid-ok", file_size: 4 * 1024 * 1024, mime_type: "video/mp4" }
+      }
+    });
+    assert.equal(directRes.statusCode, 200);
+    assert.equal(geminiCalls, 1);
+    assert.equal(telegramMessages[1].botToken, "kirana-live");
+    assert.match(telegramMessages[1].text, /Video referensinya masuk/i);
+    assert.equal(savedFiles["config/reference_style.json"].nama, "Scrapbook Retro");
+    assert.equal(savedFiles["config/reference_style.json"].palet.kertas, "#F5E6CC");
+    assert.equal(telegramMessages[2].botToken, "kirana-live");
+    assert.match(telegramMessages[2].text, /#F5E6CC/);
+
+    // 3. Reply /set_referensi to video <= 15 MB triggers same flow
+    const replyRes = await sendPayload({
+      update_id: 92,
+      message: {
+        message_id: 3,
         from: { id: 777, is_bot: false },
         chat: { id: 12 },
         text: "/set_referensi",
@@ -629,31 +652,44 @@ test("webhook analyzes reference video <= 20MB with Gemini, rejects > 20MB, and 
         }
       }
     });
-    assert.equal(okRes.statusCode, 200);
-    assert.equal(geminiCalls, 1);
-    assert.equal(savedFiles["config/reference_style.json"].nama, "Scrapbook Retro");
-    assert.equal(savedFiles["config/reference_style.json"].palet.kertas, "#F5E6CC");
-    assert.equal(telegramMessages[1].botToken, "kirana-live");
-    assert.match(telegramMessages[1].text, /#F5E6CC/);
+    assert.equal(replyRes.statusCode, 200);
+    assert.equal(geminiCalls, 2);
 
-    // 3. /cek_bot reports active vs missing bots and greets from active bots
-    const cekRes = await sendPayload({
-      update_id: 92,
+    // 4. Missing GEMINI_API_KEY warns clearly to Telegram group
+    delete process.env.GEMINI_API_KEY;
+    const noKeyRes = await sendPayload({
+      update_id: 93,
       message: {
-        message_id: 3,
+        message_id: 4,
+        from: { id: 777, is_bot: false },
+        chat: { id: 12 },
+        caption: "/set_referensi",
+        video: { file_id: "vid-ok", file_size: 3 * 1024 * 1024, mime_type: "video/mp4" }
+      }
+    });
+    assert.equal(noKeyRes.statusCode, 200);
+    assert.match(telegramMessages[telegramMessages.length - 1].text, /GEMINI_API_KEY belum terpasang/i);
+    assert.equal(require("../vercel-telegram/api/webhook.js"), handler);
+
+    // 5. /cek_bot reports active vs missing bots and greets from active bots
+    const cekStartIndex = telegramMessages.length;
+    const cekRes = await sendPayload({
+      update_id: 94,
+      message: {
+        message_id: 5,
         from: { id: 777, is_bot: false },
         chat: { id: 12 },
         text: "/cek_bot"
       }
     });
     assert.equal(cekRes.statusCode, 200);
-    const report = telegramMessages[2].text;
+    const report = telegramMessages[cekStartIndex].text;
     assert.match(report, /@Nara_bot/);
     assert.match(report, /@Bima_bot/);
     assert.match(report, /@Kirana_bot/);
     assert.match(report, /Token belum diatur/);
     assert.deepEqual(
-      telegramMessages.slice(3).map((m) => m.botToken),
+      telegramMessages.slice(cekStartIndex + 1).map((m) => m.botToken),
       ["nara-live", "bima-live", "kirana-live"]
     );
   } finally {

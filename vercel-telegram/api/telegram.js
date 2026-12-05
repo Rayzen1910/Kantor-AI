@@ -3,7 +3,7 @@ const { timingSafeEqual } = require("node:crypto");
 const GITHUB_API = "https://api.github.com";
 const TELEGRAM_API = "https://api.telegram.org";
 const GEMINI_API = "https://generativelanguage.googleapis.com";
-const MAX_TELEGRAM_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_TELEGRAM_FILE_BYTES = 15 * 1024 * 1024;
 const INLINE_GEMINI_MAX_BYTES = 12 * 1024 * 1024;
 
 function isValidSecret(received, expected) {
@@ -115,7 +115,15 @@ async function postAsAgent(env, agentKey, chatId, text, extraOptions = {}) {
   if (delayMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, Math.min(delayMs, 1500)));
   }
-  return sendTelegramMessage(token, chatId, text, extraOptions);
+  try {
+    return await sendTelegramMessage(token, chatId, text, extraOptions);
+  } catch (error) {
+    if (tokens.nara && token !== tokens.nara) {
+      console.warn(`postAsAgent(${agentKey}) failed, falling back to primary bot:`, error.message);
+      return sendTelegramMessage(tokens.nara, chatId, text, extraOptions);
+    }
+    throw error;
+  }
 }
 
 async function answerCallbackQuery(token, callbackId, text) {
@@ -324,7 +332,7 @@ function isReferenceTrigger(text) {
   if (!raw) return false;
   const parsed = parseCommand(raw);
   if (parsed && parsed.action === "set_referensi") return true;
-  return /\breferensi\b/i.test(raw);
+  return /\/set_referensi(?:@\w+)?|\breferensi\b/i.test(raw);
 }
 
 function extractVisualMedia(msg) {
@@ -495,134 +503,162 @@ async function handleReferenceMedia(env, branch, chatId, updateId, media, res) {
       env,
       "kirana",
       chatId,
-      "Waduh Bos, ukuran file referensinya di atas 20 MB (batas maksimal Telegram Bot API). Tolong kompres atau potong dulu di bawah 20 MB (durasi 10–30 detik sudah cukup banget) lalu kirim ulang ya!"
+      "Waduh Bos, ukuran video/file referensinya di atas 15 MB. Tolong potong/kompres dulu ke durasi 10–20 detik (di bawah 15 MB) agar aman dari batas memori & timeout serverless Vercel, lalu kirim ulang ya!",
+      { delayMs: 0 }
     );
     return res.status(200).send("OK");
   }
 
-  if (env.GEMINI_API_KEY) {
+  if (!env.GEMINI_API_KEY) {
+    let dispatchAccepted = false;
     try {
-      const { buffer } = await downloadTelegramFile(env.BOT_TOKEN, file.file_id);
-      const analysis = await analyzeReferenceWithGemini(env.GEMINI_API_KEY, buffer, mimeType, mediaType);
-      const palet = analysis && typeof analysis.palet === "object" && analysis.palet ? analysis.palet : {};
-      const stylePayload = {
-        nama: String(analysis.nama || "Gaya Referensi Kustom"),
-        updated_at: getJakartaTimestamp(),
-        source_media: mediaType,
-        palet: {
-          kertas: palet.kertas || "#F3DFC1",
-          gelap: palet.gelap || "#1E1F24",
-          kuning: palet.kuning || "#FFC107",
-          merah: palet.merah || "#F04452",
-          grid: palet.grid || "#D9C9AC",
-          putih: palet.putih || "#FFFFFF"
-        },
-        latar: String(analysis.latar || "Kertas bertekstur dengan grid tipis."),
-        cutout: String(analysis.cutout || "Cutout objek dengan outline putih dan bayangan."),
-        tipografi: String(analysis.tipografi || "Sans-serif tebal dengan kata kunci kontras."),
-        animasi: String(analysis.animasi || "Pop-in cepat dengan gerakan kamera halus."),
-        transisi: String(analysis.transisi || "Potongan ritmis setiap 2-4 detik."),
-        pacing: String(analysis.pacing || "Satu gagasan visual per frasa."),
-        nuansa_audio: String(analysis.nuansa_audio || "Whoosh ringan dan pop SFX."),
-        badge_seri: Array.isArray(analysis.badge_seri) && analysis.badge_seri.length
-          ? analysis.badge_seri
-          : ["WHAT IF?", "KENAPA?", "CARA KERJA", "AWAL MULA"]
-      };
-
-      await updateRepositoryJson(
-        env.GH_OWNER,
-        env.GH_REPO,
-        branch,
-        env.GH_PAT,
-        "config/reference_style.json",
-        () => stylePayload,
-        "chore: save Gemini multimodal reference visual style"
-      );
-
-      await updateRepositoryJson(
-        env.GH_OWNER,
-        env.GH_REPO,
-        branch,
-        env.GH_PAT,
-        "status_kantor.json",
-        (status) => {
-          const office = status && typeof status === "object" ? { ...status } : {};
-          const ts = getJakartaTimestamp();
-          office.updated_at = ts;
-          office.agen = office.agen && typeof office.agen === "object" ? office.agen : {};
-          office.agen.Kirana = {
-            ...(office.agen.Kirana || {}),
-            status: "SELESAI",
-            tugas_terakhir: `Bedah referensi ${mediaType}: ${stylePayload.nama}`,
-            output_terakhir: `Palet ${stylePayload.palet.kertas} / ${stylePayload.palet.kuning} dikunci ke config/reference_style.json.`
-          };
-          office.logs = [...(Array.isArray(office.logs) ? office.logs : []), {
-            waktu: ts,
-            agen: "Kirana",
-            pesan: `Bedah referensi ${mediaType} via Gemini selesai (${stylePayload.nama}).`
-          }].slice(-30);
-          return office;
-        },
-        "chore: record Gemini reference analysis by Kirana"
-      );
-
-      const kiranaReply = [
-        `Noted Bos! 🎨 Aku udah tonton & bedah ${mediaType === "video" ? "video" : "gambar"} referensinya (${stylePayload.nama}):`,
-        `• Palet: Latar ${stylePayload.palet.kertas}, Gelap ${stylePayload.palet.gelap}, Aksen ${stylePayload.palet.kuning} & ${stylePayload.palet.merah}`,
-        `• Latar & Cutout: ${stylePayload.latar} | ${stylePayload.cutout}`,
-        `• Tipografi: ${stylePayload.tipografi}`,
-        `• Animasi & Transisi: ${stylePayload.animasi} | ${stylePayload.transisi}`,
-        `• Nuansa Audio: ${stylePayload.nuansa_audio}`,
-        `Gaya ini udah kukunci ke config/reference_style.json untuk storyboard & render Sora berikutnya!`
-      ].join("\n");
-
-      await postAsAgent(env, "kirana", chatId, kiranaReply);
-      return res.status(200).send("OK");
-    } catch (error) {
-      console.error("Gemini multimodal reference analysis failed:", error);
       await postAsAgent(
         env,
         "kirana",
         chatId,
-        `Waduh Bos, analisis Gemini untuk ${mediaType} referensi tadi terkendala (${error.message}). Coba kirim ulang atau pastikan file di bawah 20 MB ya.`
+        "⚠️ GEMINI_API_KEY belum terpasang di Environment Variables Vercel. Aku teruskan ke background workflow GitHub Actions dulu ya.",
+        { delayMs: 0 }
       );
-      return res.status(503).send("Temporary failure");
+      await dispatchRepositoryEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        env.GH_PAT,
+        "analyze_ref",
+        {
+          file_id: file.file_id,
+          media_type: mediaType,
+          file_name: typeof file.file_name === "string" ? file.file_name : "",
+          custom_title: "",
+          update_id: String(updateId)
+        }
+      );
+      dispatchAccepted = true;
+      await recordOfficeEvent(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        `${mediaType === "video" ? "Video" : "Gambar"} referensi diterima; analisis via GitHub Actions.`
+      );
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Telegram reference dispatch failed:", error);
+      try {
+        await postAsAgent(
+          env,
+          "kirana",
+          chatId,
+          `⚠️ GEMINI_API_KEY belum terpasang di Vercel dan dispatch fallback juga gagal (${error.message}).`,
+          { delayMs: 0 }
+        );
+      } catch (notifyError) {
+        console.error("Unable to notify Telegram user:", notifyError);
+      }
+      return res.status(dispatchAccepted ? 200 : 503).send(dispatchAccepted ? "OK" : "Temporary failure");
     }
   }
 
-  let dispatchAccepted = false;
   try {
-    await dispatchRepositoryEvent(
-      env.GH_OWNER,
-      env.GH_REPO,
-      env.GH_PAT,
-      "analyze_ref",
-      {
-        file_id: file.file_id,
-        media_type: mediaType,
-        file_name: typeof file.file_name === "string" ? file.file_name : "",
-        custom_title: "",
-        update_id: String(updateId)
-      }
-    );
-    dispatchAccepted = true;
-    await recordOfficeEvent(
-      env.GH_OWNER,
-      env.GH_REPO,
-      branch,
-      env.GH_PAT,
-      `${mediaType === "video" ? "Video" : "Gambar"} referensi diterima; analisis gaya visual dimulai.`
-    );
     await postAsAgent(
       env,
       "kirana",
       chatId,
-      `${mediaType === "video" ? "Video" : "Gambar"} referensi diterima! Tim sedang membedah DNA visualnya di background.`
+      mediaType === "video"
+        ? "Siap Bos! Video referensinya masuk, bentar Kirana tonton & bedah dulu gaya visualnya ya... 🎬"
+        : "Siap Bos! Gambar referensinya masuk, bentar Kirana bedah dulu gaya visualnya ya... 🎨",
+      { delayMs: 0 }
     );
+
+    const { buffer } = await downloadTelegramFile(env.BOT_TOKEN, file.file_id);
+    const analysis = await analyzeReferenceWithGemini(env.GEMINI_API_KEY, buffer, mimeType, mediaType);
+    const palet = analysis && typeof analysis.palet === "object" && analysis.palet ? analysis.palet : {};
+    const stylePayload = {
+      nama: String(analysis.nama || "Gaya Referensi Kustom"),
+      updated_at: getJakartaTimestamp(),
+      source_media: mediaType,
+      palet: {
+        kertas: palet.kertas || "#F3DFC1",
+        gelap: palet.gelap || "#1E1F24",
+        kuning: palet.kuning || "#FFC107",
+        merah: palet.merah || "#F04452",
+        grid: palet.grid || "#D9C9AC",
+        putih: palet.putih || "#FFFFFF"
+      },
+      latar: String(analysis.latar || "Kertas bertekstur dengan grid tipis."),
+      cutout: String(analysis.cutout || "Cutout objek dengan outline putih dan bayangan."),
+      tipografi: String(analysis.tipografi || "Sans-serif tebal dengan kata kunci kontras."),
+      animasi: String(analysis.animasi || "Pop-in cepat dengan gerakan kamera halus."),
+      transisi: String(analysis.transisi || "Potongan ritmis setiap 2-4 detik."),
+      pacing: String(analysis.pacing || "Satu gagasan visual per frasa."),
+      nuansa_audio: String(analysis.nuansa_audio || "Whoosh ringan dan pop SFX."),
+      badge_seri: Array.isArray(analysis.badge_seri) && analysis.badge_seri.length
+        ? analysis.badge_seri
+        : ["WHAT IF?", "KENAPA?", "CARA KERJA", "AWAL MULA"]
+    };
+
+    await updateRepositoryJson(
+      env.GH_OWNER,
+      env.GH_REPO,
+      branch,
+      env.GH_PAT,
+      "config/reference_style.json",
+      () => stylePayload,
+      "chore: save Gemini multimodal reference visual style"
+    );
+
+    await updateRepositoryJson(
+      env.GH_OWNER,
+      env.GH_REPO,
+      branch,
+      env.GH_PAT,
+      "status_kantor.json",
+      (status) => {
+        const office = status && typeof status === "object" ? { ...status } : {};
+        const ts = getJakartaTimestamp();
+        office.updated_at = ts;
+        office.agen = office.agen && typeof office.agen === "object" ? office.agen : {};
+        office.agen.Kirana = {
+          ...(office.agen.Kirana || {}),
+          status: "SELESAI",
+          tugas_terakhir: `Bedah referensi ${mediaType}: ${stylePayload.nama}`,
+          output_terakhir: `Palet ${stylePayload.palet.kertas} / ${stylePayload.palet.kuning} dikunci ke config/reference_style.json.`
+        };
+        office.logs = [...(Array.isArray(office.logs) ? office.logs : []), {
+          waktu: ts,
+          agen: "Kirana",
+          pesan: `Bedah referensi ${mediaType} via Gemini selesai (${stylePayload.nama}).`
+        }].slice(-30);
+        return office;
+      },
+      "chore: record Gemini reference analysis by Kirana"
+    );
+
+    const kiranaReply = [
+      `Noted Bos! 🎨 Aku udah tonton & bedah ${mediaType === "video" ? "video" : "gambar"} referensinya (${stylePayload.nama}):`,
+      `• Palet: Latar ${stylePayload.palet.kertas}, Gelap ${stylePayload.palet.gelap}, Aksen ${stylePayload.palet.kuning} & ${stylePayload.palet.merah}`,
+      `• Latar & Cutout: ${stylePayload.latar} | ${stylePayload.cutout}`,
+      `• Tipografi: ${stylePayload.tipografi}`,
+      `• Animasi & Transisi: ${stylePayload.animasi} | ${stylePayload.transisi}`,
+      `• Nuansa Audio: ${stylePayload.nuansa_audio}`,
+      `Gaya ini udah kukunci ke config/reference_style.json untuk storyboard & render Sora berikutnya!`
+    ].join("\n");
+
+    await postAsAgent(env, "kirana", chatId, kiranaReply, { delayMs: 0 });
     return res.status(200).send("OK");
   } catch (error) {
-    console.error("Telegram reference dispatch failed:", error);
-    return res.status(dispatchAccepted ? 200 : 503).send(dispatchAccepted ? "OK" : "Temporary failure");
+    console.error("Gemini multimodal reference analysis failed:", error);
+    try {
+      await postAsAgent(
+        env,
+        "kirana",
+        chatId,
+        `⚠️ Analisis Gemini untuk ${mediaType} referensi gagal (${error.message}). Pastikan GEMINI_API_KEY aktif dan durasi video 10–20 detik (< 15 MB).`,
+        { delayMs: 0 }
+      );
+    } catch (notifyError) {
+      console.error("Unable to notify Telegram user:", notifyError);
+    }
+    return res.status(200).send("OK");
   }
 }
 
@@ -870,7 +906,7 @@ module.exports = async function handler(req, res) {
   const chatId = callback
     ? callback.message && callback.message.chat && callback.message.chat.id
     : message && message.chat && message.chat.id;
-  const text = message && typeof message.text === "string" ? message.text.trim() : "";
+  const text = message ? String(message.text || message.caption || "").trim() : "";
   if (
     !chatId
     || (sender && sender.is_bot)
@@ -1078,7 +1114,7 @@ module.exports = async function handler(req, res) {
 
   const visualMedia = extractVisualMedia(message);
   const visualCaption = typeof message.caption === "string" ? message.caption.trim() : "";
-  if (visualMedia && isReferenceTrigger(visualCaption)) {
+  if (visualMedia && isReferenceTrigger(text)) {
     return handleReferenceMedia(envWithPrimary, branch, chatId, update.update_id, visualMedia, res);
   }
 
