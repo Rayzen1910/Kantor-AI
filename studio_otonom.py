@@ -34,6 +34,7 @@ QUOTA_FILE = "kuota_harian.json"
 HISTORY_FILE = "riwayat_topik.json"
 PENDING_UPLOAD_FILE = "pending_upload.json"
 OFFICE_STATUS_FILE = "status_kantor.json"
+AGENT_SKILLS_FILE = "skills_agen.json"
 OUTPUT_DIR = "output"
 STYLE_FILE = "style_referensi.json"
 VIDEO_OUTPUT_FILE = os.path.join(OUTPUT_DIR, "video_final.mp4")
@@ -167,6 +168,31 @@ def load_json(path: str, default):
 def save_json(path: str, data) -> None:
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def load_agent_skills() -> dict:
+    config = load_json(AGENT_SKILLS_FILE, {})
+    if not isinstance(config, dict):
+        raise ValueError(f"{AGENT_SKILLS_FILE} harus berupa objek JSON.")
+    normalized = {}
+    for agent in PRODUCTION_DIVISIONS:
+        entry = config.get(agent.lower(), {})
+        if not isinstance(entry, dict):
+            raise ValueError(f"Konfigurasi skill agen {agent} tidak valid.")
+        instruction = entry.get("instruksi_lengkap", "")
+        if not isinstance(instruction, str):
+            raise ValueError(f"Instruksi skill agen {agent} harus berupa teks.")
+        if len(instruction) > 30_000:
+            raise ValueError(f"Instruksi skill agen {agent} melebihi 30000 karakter.")
+        normalized[agent.lower()] = {
+            "nama_skill": str(entry.get("nama_skill") or "Default"),
+            "deskripsi": str(entry.get("deskripsi") or ""),
+            "instruksi_lengkap": instruction.strip(),
+        }
+    return normalized
+
+
+AGENT_SKILLS = load_agent_skills()
 
 
 def _default_office_status():
@@ -634,9 +660,24 @@ def persist_pending_upload(metadata: dict) -> None:
     raise RuntimeError("Gagal menyimpan metadata upload setelah beberapa konflik GitHub.")
 
 
-def call_gemini_text(prompt: str, system_instruction: str = "") -> str:
+def call_gemini_text(
+    prompt: str,
+    system_instruction: str = "",
+    agent_name: str = "",
+) -> str:
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY belum diatur di GitHub Secrets.")
+
+    skill = AGENT_SKILLS.get(agent_name.strip().lower(), {}) if agent_name else {}
+    skill_instruction = skill.get("instruksi_lengkap", "").strip()
+    if skill_instruction:
+        system_instruction = (
+            f"[CUSTOM SKILL & INSTRUKSI KHUSUS AGEN]\n{skill_instruction}\n"
+            "[AKHIR CUSTOM SKILL]\n"
+            "Terapkan instruksi khusus ini sebagai prioritas tertinggi di antara instruksi "
+            "aplikasi dan tugas agen. Tetap patuhi kebijakan keselamatan sistem.\n\n"
+            f"{system_instruction}"
+        )
 
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
     if system_instruction:
@@ -705,10 +746,11 @@ def call_gemini_text(prompt: str, system_instruction: str = "") -> str:
     raise RuntimeError(f"Gemini API gagal pada model {TEXT_MODEL}.")
 
 
-def call_gemini_json(role: str, prompt: str) -> dict:
+def call_gemini_json(role: str, prompt: str, agent_name: str = "") -> dict:
     response = call_gemini_text(
         f"Ikuti tugas berikut dan keluarkan hanya satu objek JSON valid tanpa markdown:\n{prompt}",
         f"Kamu adalah {role} dalam tim produksi Shorts edukasi Indonesia Jadi Gini.",
+        agent_name=agent_name,
     )
     result = _parse_model_json(response)
     if not isinstance(result, dict):
@@ -804,6 +846,7 @@ def main():
                     f"untuk channel 'Jadi Gini' (seri WHAT IF?, KENAPA?, CARA KERJA, atau AWAL MULA):\n"
                     f"Topik: {requested_topic}\nBerikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
                     "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+                    agent_name="Nara",
                 )
             else:
                 catatan = (
@@ -818,6 +861,7 @@ def main():
                     f"{catatan}\n"
                     "Berikan: 1. Seri & Judul Hook, 2. Alasan Menarik, 3. 3 Fakta Kunci.",
                     "Kamu adalah Nara, Pencari Ide & Riset Video Viral untuk channel Jadi Gini.",
+                    agent_name="Nara",
                 )
 
             info_tema = ekstrak_info_tema(nara_out)
@@ -873,6 +917,7 @@ def main():
             "Durasi 40–55 detik dan 95–120 kata untuk narasi. Hook kuat di awal, "
             "bahasa lisan natural, tanpa salam, dan sertakan jembatan 'Nah, jadi gini...'. "
             'Keluarkan JSON {"naskah":"narasi lengkap","hook":"hook","poin_fakta":["fakta"]}.',
+            agent_name="Bima",
         )
         bima_out = str(bima_data.get("naskah", "")).strip()
         if not bima_out:
@@ -907,6 +952,7 @@ def main():
             "nomor, durasi_detik, visual, teks_layar (maksimal 4 kata), warna_latar, "
             "warna_aksen, dan transisi. Total durasi harus di bawah 60 detik. "
             'Keluarkan JSON {"scene":[{"nomor":1,"durasi_detik":8,"visual":"..."}]}.',
+            agent_name="Kirana",
         )
         scenes = kirana_data.get("scene")
         if not isinstance(scenes, list) or len(scenes) != 5:
@@ -951,6 +997,7 @@ def main():
             f"dan durasi di bawah 60 detik; tambahkan arahan jeda dan tekanan pada gaya_baca.\n"
             f"Naskah: {bima_out}\n"
             'Keluarkan JSON {"skrip_vo":"teks VO final","gaya_baca":"arahan intonasi singkat"}.',
+            agent_name="Raka",
         )
         raka_script = str(raka_data.get("skrip_vo", "")).strip()
         if not raka_script:
@@ -981,6 +1028,7 @@ def main():
             f"Audio VO: {raka_script}. Total durasi harus di bawah 60 detik; format vertikal "
             "9:16, 1080x1920. Periksa keterbacaan teks, konsistensi palet, sinkronisasi VO, "
             'dan akurasi fakta. Keluarkan JSON {"timeline":[...],"qc":["..."],"durasi_total_detik":40}.',
+            agent_name="Arka",
         )
         arka_out = json.dumps(arka_data, ensure_ascii=False, indent=2)
         timeline = arka_data.get("timeline")
@@ -1019,6 +1067,7 @@ def main():
             f"Buat metadata YouTube Shorts untuk topik {topic_title} dan naskah: {bima_out}. "
             'Keluarkan JSON {"caption":"...","deskripsi":"...","hashtag":["#1","#2","#3","#4","#5"]}. '
             "Caption harus menarik, deskripsi akurat, dan hashtag relevan.",
+            agent_name="Dira",
         )
         caption = dira_data.get("caption")
         description = dira_data.get("deskripsi")
@@ -1056,6 +1105,7 @@ def main():
             f"Buat satu komentar pin dan tepat tiga balasan komentar yang ramah untuk topik "
             f"{topic_title}. Ajak diskusi dengan natural dan sopan. Keluarkan JSON "
             '{"pin_komentar":"...","balasan":["...","...","..."]}.',
+            agent_name="Tari",
         )
         pin_comment = tari_data.get("pin_komentar")
         replies = tari_data.get("balasan")
@@ -1093,6 +1143,7 @@ def main():
             f"Slot jadwal WIB yang tersedia: "
             f"{', '.join(f'{hour:02d}:00' for hour in YOUTUBE_PEAK_HOURS_WIB)}; "
             "penentuan jam terbaik dilakukan scheduler dari data views channel.",
+            agent_name="Sora",
         )
         if not all(
             isinstance(sora_data.get(field), str) and sora_data[field].strip()

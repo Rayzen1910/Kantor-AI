@@ -1,0 +1,58 @@
+{
+  "nara": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Nara.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "bima": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Bima.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "kirana": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Kirana.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "raka": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Raka.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "arka": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Arka.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "dira": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Dira.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "tari": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Tari.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  },
+  "sora": {
+    "nama_skill": "Default",
+    "deskripsi": "Instruksi bawaan agen Sora.",
+    "instruksi_lengkap": "",
+    "daftar_file": [],
+    "updated_at": null
+  }
+}

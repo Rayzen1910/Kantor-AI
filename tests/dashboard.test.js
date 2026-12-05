@@ -27,14 +27,41 @@ test("dashboard inline script parses", () => {
   assert.doesNotThrow(() => new vm.Script(script[1]));
 });
 
+test("agent skill controls use JSZip and the GitHub Contents API without persisting PATs", () => {
+  assert.match(dashboard, /jszip\/3\.10\.1\/jszip\.min\.js/);
+  assert.match(dashboard, /skills_agen\.json/);
+  assert.match(dashboard, /Upload Skill \(\.zip\)/);
+  assert.match(dashboard, /Lihat \/ Edit Instruksi/);
+  assert.match(dashboard, /Reset Default/);
+  assert.match(dashboard, /Download Template Skill \(\.zip\)/);
+  assert.match(dashboard, /api\.github\.com\/repos\/Rayzen1910\/Kantor-AI\/contents/);
+  assert.match(dashboard, /github-token/);
+  assert.doesNotMatch(dashboard, /localStorage/);
+});
+
 test("isometric office provides eight interactive workstations and avatars", () => {
   assert.equal((dashboard.match(/class="office-station" data-agent-target=/g) || []).length, 8);
   assert.equal((dashboard.match(/class="office-avatar" data-avatar=/g) || []).length, 8);
   assert.match(dashboard, /data-status="BEKERJA"/);
   assert.match(dashboard, /function renderOfficeMap\(\)/);
   assert.match(dashboard, /function selectAgent\(name\)/);
+  assert.match(dashboard, /function bukaDetailAgen\(agentId\)/);
+  assert.match(dashboard, /scrollIntoView\(\{\s*behavior:\s*"smooth",\s*block:\s*"start"\s*\}\)/);
+  assert.match(dashboard, /\.office-avatar\.is-selected \.avatar-ring/);
   assert.match(dashboard, /clear-agent-selection/);
   assert.match(dashboard, /addEventListener\("keydown"/);
+});
+
+test("agent detail tabs show all five profile sections and skill actions", () => {
+  assert.equal((dashboard.match(/data-agent-tab="/g) || []).length, 8);
+  assert.match(dashboard, /SEDANG MENGERJAKAN:/);
+  assert.match(dashboard, /Sedang istirahat di Lounge \(Tidak ada tugas aktif\)/);
+  assert.match(dashboard, /Deskripsi Tugas Utama \(Jobdesc\)/);
+  assert.match(dashboard, /Skill \.zip Terpasang/);
+  assert.match(dashboard, /Download Template \(\.zip\)/);
+  assert.match(dashboard, /Edit Instruksi Cepat/);
+  assert.match(dashboard, /Reset ke Default/);
+  assert.match(dashboard, /Log Aktivitas · /);
 });
 
 test("lounge status, legend contrast, and idle overview stay clear", () => {

@@ -1,0 +1,86 @@
+name: Install Agent Skill
+
+on:
+  repository_dispatch:
+    types:
+      - set_skill
+  workflow_dispatch:
+    inputs:
+      agent_name:
+        description: Agent key (nara, bima, kirana, raka, arka, dira, tari, sora)
+        required: true
+        type: choice
+        options:
+          - nara
+          - bima
+          - kirana
+          - raka
+          - arka
+          - dira
+          - tari
+          - sora
+      file_id:
+        description: Telegram document file_id
+        required: true
+        type: string
+      file_name:
+        description: ZIP filename
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: install-agent-skill
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: python -m pip install requests
+
+      - name: Validate and Install Skill
+        id: skill
+        env:
+          BOT_NARA: ${{ secrets.BOT_NARA }}
+          SKILL_AGENT: ${{ github.event.client_payload.agent_name || inputs.agent_name }}
+          SKILL_FILE_ID: ${{ github.event.client_payload.file_id || inputs.file_id }}
+          SKILL_FILE_NAME: ${{ github.event.client_payload.file_name || inputs.file_name || 'custom-skill.zip' }}
+        run: python manage_skill.py
+
+      - name: Commit Skill Files
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          git config --local user.email "bot@studio-ai.local"
+          git config --local user.name "Motion AI Bot"
+          git add skills_agen.json skills/
+          if git diff --cached --quiet; then
+            echo "No skill changes to commit."
+          else
+            git commit -m "feat: install agent skill"
+            git pull --rebase origin "$BRANCH_NAME"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
+
+      - name: Confirm Installation in Telegram
+        env:
+          BOT_NARA: ${{ secrets.BOT_NARA }}
+          TELEGRAM_CHAT_ID: ${{ github.event.client_payload.chat_id || secrets.TELEGRAM_GROUP_ID }}
+          SKILL_AGENT: ${{ github.event.client_payload.agent_name || inputs.agent_name }}
+          SKILL_FILES_JSON: ${{ steps.skill.outputs.files_json }}
+        run: python manage_skill.py --notify-only
