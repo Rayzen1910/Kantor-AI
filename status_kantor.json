@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-05T09:47:33+07:00",
+  "updated_at": "2026-12-05T09:48:16+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
-    "judul": "Menentukan topik baru",
-    "seri": "",
-    "tahap": "RISER"
+    "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
+    "seri": "KENAPA?",
+    "tahap": "NASKAH"
   },
   "agen": {
     "Nara": {
-      "status": "BEKERJA",
+      "status": "SELESAI",
       "tugas_terakhir": "Riset topik dan pemeriksaan anti-duplikat",
-      "output_terakhir": ""
+      "output_terakhir": "Halo! Saya **Nara**, Riset & Ide Video untuk channel **Jadi Gini**. \n\nSetelah riset mendalam tentang fenomena sehari-hari yang sering disalahpahami, ini adalah satu topik segar yang punya potensi *engagement* tinggi (banyak komen karena orang baru tahu):\n\n### **1. Seri & Judul Hook**\n**Seri:** KENAPA?\n**Judul Hook:** Jari Keriput Pas Berenang: Bukan Karena Masuk Air!\n\n### **2. Alasan Menarik**\nHampir semua orang pernah mengalami jari tangan dan kaki yang \"keriput\" atau \"mengerut\" setelah mandi a"
     },
     "Bima": {
       "status": "IDLE",
@@ -50,7 +50,7 @@
   },
   "statistik": {
     "tanggal": "2026-12-05",
-    "riset": 0,
+    "riset": 1,
     "naskah": 0,
     "vo": 0,
     "render": 0,
@@ -72,6 +72,11 @@
       "waktu": "2026-12-05T09:47:33+07:00",
       "agen": "Nara",
       "pesan": "Nara memulai riset topik dan pemeriksaan riwayat."
+    },
+    {
+      "waktu": "2026-12-05T09:48:16+07:00",
+      "agen": "Nara",
+      "pesan": "Nara menyelesaikan riset: Jari Keriput Pas Berenang: Bukan Karena Masuk Air!."
     }
   ]
 }
