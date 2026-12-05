@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-05T09:50:51+07:00",
-  "status_sistem": "BEKERJA",
+  "updated_at": "2026-12-05T09:51:00+07:00",
+  "status_sistem": "IDLE",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
     "seri": "KENAPA?",
-    "tahap": "MENUNGGU APPROVAL"
+    "tahap": "WAITING_APPROVAL"
   },
   "agen": {
     "Nara": {
@@ -54,7 +54,7 @@
     "naskah": 1,
     "vo": 1,
     "render": 1,
-    "waiting_approval": 0,
+    "waiting_approval": 1,
     "error": 0
   },
   "logs": [
@@ -167,6 +167,11 @@
       "waktu": "2026-12-05T09:50:51+07:00",
       "agen": "Sora",
       "pesan": "Render MP4 selesai; menunggu persetujuan sebelum upload."
+    },
+    {
+      "waktu": "2026-12-05T09:51:00+07:00",
+      "agen": "Sistem",
+      "pesan": "Preview Jari Keriput Pas Berenang: Bukan Karena Masuk Air! terkirim dan menunggu persetujuan."
     }
   ]
 }
