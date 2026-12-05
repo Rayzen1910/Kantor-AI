@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:49:02+07:00",
+  "updated_at": "2026-12-05T09:49:03+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -28,8 +28,8 @@
       "output_terakhir": "Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS. [jeda] Ternyata... ini perintah langsung dari sistem saraf pusat kamu. Buktinya? Kalo saraf seseorang rusak, jarinya nggak bakal keriput biarpun berendam SEHARIAN. [jeda] Nah... JADI GINI. Kerutan ini fungsinya mirip alur ban mobil off-road. [jeda] Biar tangan kita punya 'grip' maksimal pas megang benda basah. [tekan] Ini fitur evolusi biar nenek moyang kita dulu gampang nangkep ikan atau"
     },
     "Arka": {
-      "status": "IDLE",
-      "tugas_terakhir": "Timeline dan quality control",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menyusun timeline dan checklist QC",
       "output_terakhir": ""
     },
     "Dira": {
@@ -107,6 +107,11 @@
       "waktu": "2026-12-05T09:49:02+07:00",
       "agen": "Raka",
       "pesan": "Raka menyelesaikan skrip voice-over."
+    },
+    {
+      "waktu": "2026-12-05T09:49:03+07:00",
+      "agen": "Arka",
+      "pesan": "Arka: Menyusun timeline dan checklist QC"
     }
   ]
 }
