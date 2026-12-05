@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T12:03:56+07:00",
+  "updated_at": "2026-12-05T12:04:07+07:00",
   "status_sistem": "IDLE",
   "batch_aktif": {
     "judul": "KENAPA? Jari Keriput Pas Berenang: Bukan Karena Masuk Air! #Shorts",
@@ -55,14 +55,9 @@
     "vo": 1,
     "render": 1,
     "waiting_approval": 1,
-    "error": 2
+    "error": 3
   },
   "logs": [
-    {
-      "waktu": "2026-12-05T09:46:39+07:00",
-      "agen": "Telegram",
-      "pesan": "Perintah buat_video diterima dari Telegram."
-    },
     {
       "waktu": "2026-12-05T09:47:31+07:00",
       "agen": "Sistem",
@@ -207,6 +202,11 @@
       "waktu": "2026-12-05T12:03:56+07:00",
       "agen": "Sora",
       "pesan": "Penjadwalan YouTube gagal: ('invalid_scope: Bad Request', {'error': 'invalid_scope', 'error_description': 'Bad Request'})"
+    },
+    {
+      "waktu": "2026-12-05T12:04:07+07:00",
+      "agen": "Sistem",
+      "pesan": "Analisis referensi gagal: 404 NOT_FOUND. {'error': {'code': 404, 'message': 'This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest fe"
     }
   ]
 }
