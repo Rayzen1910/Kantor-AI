@@ -351,3 +351,125 @@ test("voice sample (/set_suara) and scrapbook image (/set_referensi) routes", as
     delete global.fetch;
   }
 });
+
+test("4-bot group relay (/gas), direct reply to Bima, gas_render callback, and update_id dedup", async () => {
+  const originalEnv = { ...process.env };
+  const dispatchedEvents = [];
+  const telegramMessages = [];
+  const chatActions = [];
+  let office = { status_sistem: "IDLE", batch_aktif: {}, agen: {}, logs: [], processed_update_ids: [] };
+  Object.assign(process.env, {
+    NODE_ENV: "test",
+    TELEGRAM_BOT_TOKEN_NARA: "tok-nara",
+    TELEGRAM_BOT_TOKEN_BIMA: "tok-bima",
+    TELEGRAM_BOT_TOKEN_KIRANA: "tok-kirana",
+    TELEGRAM_BOT_TOKEN_RAKA: "tok-raka",
+    ALLOWED_USER_ID: "777",
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret",
+    GH_OWNER: "owner",
+    GH_REPO: "repo",
+    GH_PAT: "gh-token",
+    GH_BRANCH: "main"
+  });
+  global.fetch = async (url, options = {}) => {
+    if (url.endsWith("/dispatches")) {
+      dispatchedEvents.push(JSON.parse(options.body));
+      return { ok: true, status: 204 };
+    }
+    if (url.includes("/contents/status_kantor.json") && options.method === "PUT") {
+      office = JSON.parse(Buffer.from(JSON.parse(options.body).content, "base64").toString("utf8"));
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.includes("/contents/status_kantor.json")) return githubFileResponse(office);
+    if (url.endsWith("/sendChatAction")) {
+      const botToken = url.match(/\/bot([^/]+)\/sendChatAction/)[1];
+      chatActions.push({ botToken, ...JSON.parse(options.body) });
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.endsWith("/sendMessage")) {
+      const botToken = url.match(/\/bot([^/]+)\/sendMessage/)[1];
+      telegramMessages.push({ botToken, ...JSON.parse(options.body) });
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (url.endsWith("/answerCallbackQuery")) {
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    throw new Error(`Unexpected webhook fetch: ${url}`);
+  };
+
+  async function sendPayload(body) {
+    const response = makeResponse();
+    await handler(
+      {
+        method: "POST",
+        headers: { "x-telegram-bot-api-secret-token": "webhook-secret" },
+        body
+      },
+      response
+    );
+    assert.equal(response.statusCode, 200);
+  }
+
+  try {
+    const baseMessage = { chat: { id: 12 }, from: { id: 777, is_bot: false } };
+    // 1. Trigger 4-bot relay with natural phrase
+    await sendPayload({
+      update_id: 80,
+      message: { ...baseMessage, text: "Gas bikin episode Kenapa jari keriput pas berenang" }
+    });
+    assert.equal(telegramMessages.length, 4);
+    assert.deepEqual(
+      telegramMessages.map((m) => m.botToken),
+      ["tok-nara", "tok-bima", "tok-kirana", "tok-raka"]
+    );
+    assert.deepEqual(
+      chatActions.map((a) => a.action),
+      ["typing", "typing", "typing", "record_voice"]
+    );
+    assert.ok(telegramMessages[3].reply_markup.inline_keyboard[0][0].callback_data.startsWith("gas_render:"));
+    assert.equal(office.batch_aktif.judul, "Kenapa jari keriput pas berenang");
+
+    // 2. Duplicate update_id 80 must not spam the group
+    await sendPayload({
+      update_id: 80,
+      message: { ...baseMessage, text: "Gas bikin episode Kenapa jari keriput pas berenang" }
+    });
+    assert.equal(telegramMessages.length, 4);
+
+    // 3. Direct reply to Bima -> only Bima responds
+    await sendPayload({
+      update_id: 81,
+      message: {
+        ...baseMessage,
+        message_id: 999,
+        text: "Bim, ganti bagian awal biar lebih lucu",
+        reply_to_message: {
+          from: { is_bot: true, username: "Bima_bot" },
+          text: "Masuk Nar! Draf naskah beres..."
+        }
+      }
+    });
+    assert.equal(telegramMessages.length, 5);
+    assert.equal(telegramMessages[4].botToken, "tok-bima");
+    assert.equal(telegramMessages[4].reply_to_message_id, 999);
+    assert.match(telegramMessages[4].text, /hook/);
+
+    // 4. Click "✅ Gas Render" -> Raka confirms and dispatches buat_video
+    await sendPayload({
+      update_id: 82,
+      callback_query: {
+        id: "cb-gas",
+        from: { id: 777, is_bot: false },
+        data: "gas_render:80",
+        message: { chat: { id: 12 } }
+      }
+    });
+    assert.equal(dispatchedEvents.length, 1);
+    assert.equal(dispatchedEvents[0].event_type, "buat_video");
+    assert.equal(dispatchedEvents[0].client_payload.topik, "Kenapa jari keriput pas berenang");
+    assert.equal(telegramMessages[5].botToken, "tok-raka");
+  } finally {
+    process.env = originalEnv;
+    delete global.fetch;
+  }
+});

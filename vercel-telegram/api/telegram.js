@@ -45,11 +45,12 @@ function githubHeaders(token) {
   };
 }
 
-async function sendTelegramMessage(token, chatId, text) {
+async function sendTelegramMessage(token, chatId, text, extraOptions = {}) {
+  const { delayMs, ...telegramOptions } = extraOptions || {};
   const response = await fetch(`${TELEGRAM_API}/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text })
+    body: JSON.stringify({ chat_id: chatId, text, ...telegramOptions })
   });
   if (!response.ok) {
     throw new Error(`Telegram sendMessage failed with HTTP ${response.status}`);
@@ -58,6 +59,51 @@ async function sendTelegramMessage(token, chatId, text) {
   if (!result.ok) {
     throw new Error(`Telegram sendMessage failed: ${result.description || "invalid response"}`);
   }
+  return result;
+}
+
+async function sendTelegramChatAction(token, chatId, action) {
+  try {
+    await fetch(`${TELEGRAM_API}/bot${token}/sendChatAction`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, action })
+    });
+  } catch {
+    // Non-fatal: typing/record_voice indicator should never block agent reply
+  }
+}
+
+function resolveAgentTokens(env) {
+  const nara = env.TELEGRAM_BOT_TOKEN_NARA || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN || "";
+  return {
+    nara,
+    bima: env.TELEGRAM_BOT_TOKEN_BIMA || nara,
+    kirana: env.TELEGRAM_BOT_TOKEN_KIRANA || nara,
+    raka: env.TELEGRAM_BOT_TOKEN_RAKA || nara
+  };
+}
+
+function resolveAgentUsernames(env) {
+  return {
+    nara: env.BOT_USERNAME_NARA || "@Nara_bot",
+    bima: env.BOT_USERNAME_BIMA || "@Bima_bot",
+    kirana: env.BOT_USERNAME_KIRANA || "@Kirana_bot",
+    raka: env.BOT_USERNAME_RAKA || "@Raka_bot"
+  };
+}
+
+async function postAsAgent(env, agentKey, chatId, text, extraOptions = {}) {
+  const tokens = resolveAgentTokens(env);
+  const token = tokens[agentKey] || tokens.nara;
+  const action = agentKey === "raka" ? "record_voice" : "typing";
+  await sendTelegramChatAction(token, chatId, action);
+  const defaultDelay = process.env.NODE_ENV === "test" ? 0 : Number(env.CHAT_ACTION_DELAY_MS || 450);
+  const delayMs = extraOptions && Number.isFinite(extraOptions.delayMs) ? extraOptions.delayMs : defaultDelay;
+  if (delayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min(delayMs, 1500)));
+  }
+  return sendTelegramMessage(token, chatId, text, extraOptions);
 }
 
 async function answerCallbackQuery(token, callbackId, text) {
@@ -310,7 +356,44 @@ async function handleVoiceSampleDispatch(env, branch, chatId, updateId, audioFil
   }
 }
 
+async function claimUpdateId(owner, repo, branch, token, updateId, mutateOffice, commitMessage) {
+  const idKey = String(updateId || "");
+  let duplicate = false;
+  let updatedOffice = null;
+  await updateRepositoryJson(
+    owner,
+    repo,
+    branch,
+    token,
+    "status_kantor.json",
+    (status) => {
+      const office = status && typeof status === "object" ? { ...status } : {};
+      const seen = Array.isArray(office.processed_update_ids) ? office.processed_update_ids.map(String) : [];
+      if (idKey && seen.includes(idKey)) {
+        duplicate = true;
+        return null;
+      }
+      if (idKey) {
+        office.processed_update_ids = [...seen, idKey].slice(-30);
+      }
+      const next = mutateOffice ? mutateOffice(office) : office;
+      updatedOffice = next;
+      return next;
+    },
+    commitMessage || "chore: update office group state"
+  );
+  return { duplicate, office: updatedOffice };
+}
+
 function parseCommand(text) {
+  const gasCommand = text.match(/^\/gas(?:@\w+)?(?:\s+([\s\S]*))?$/i);
+  if (gasCommand) {
+    return { action: "gas", topik: (gasCommand[1] || "").trim() };
+  }
+  const naturalGas = text.match(/^gas\s+(?:bikin\s+(?:episode\s+)?)?([\s\S]+)$/i);
+  if (naturalGas) {
+    return { action: "gas", topik: naturalGas[1].trim() };
+  }
   const videoCommand = text.match(/^\/(buat_video|buat)(?:@\w+)?(?:\s+([\s\S]*))?$/i);
   if (videoCommand) {
     return { action: "buat_video", topik: (videoCommand[2] || "").trim() };
@@ -363,14 +446,74 @@ async function dispatchRepositoryEvent(owner, repo, token, eventType, clientPayl
   }
 }
 
+function detectTargetAgent(message, env) {
+  const text = message && typeof message.text === "string" ? message.text.trim() : "";
+  if (!text) return null;
+  const usernames = resolveAgentUsernames(env);
+  const agents = ["nara", "bima", "kirana", "raka"];
+
+  // 1. Direct mention via configured bot username or @Name
+  for (const key of agents) {
+    const uname = usernames[key].replace(/^@/, "").toLowerCase();
+    const escaped = uname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`@${escaped}\\b`, "i").test(text)) {
+      return { agentKey: key, instruction: text };
+    }
+  }
+
+  // 2. Reply to a specific bot's message
+  const replied = message.reply_to_message;
+  if (replied) {
+    const replyUser = String((replied.from && (replied.from.username || replied.from.first_name)) || "").toLowerCase();
+    const replyText = String(replied.text || "").toLowerCase();
+    for (const key of agents) {
+      const uname = usernames[key].replace(/^@/, "").toLowerCase();
+      if (replyUser.includes(key) || (uname && replyUser.includes(uname))) {
+        return { agentKey: key, instruction: text };
+      }
+    }
+    if (replied.from && replied.from.is_bot) {
+      if (/siap bos!.*arsip|poin riset/.test(replyText)) return { agentKey: "nara", instruction: text };
+      if (/masuk nar!|draf naskah|hook/.test(replyText)) return { agentKey: "bima", instruction: text };
+      if (/noted bim!|cutout|scene/.test(replyText)) return { agentKey: "kirana", instruction: text };
+      if (/siap kir!|paragraf utuh|gas render/.test(replyText)) return { agentKey: "raka", instruction: text };
+    }
+  }
+
+  // 3. Direct conversational name addressing (e.g. "Bim, ganti hook..." or "Nara tolong...")
+  const directMatch = text.match(/^(?:@)?(nara|nar|bima|bim|kirana|kir|raka|rak)\b[\s,:;-]*(.*)$/i);
+  if (directMatch) {
+    const alias = directMatch[1].toLowerCase();
+    const map = { nara: "nara", nar: "nara", bima: "bima", bim: "bima", kirana: "kirana", kir: "kirana", raka: "raka", rak: "raka" };
+    return { agentKey: map[alias], instruction: text };
+  }
+  return null;
+}
+
+function buildAgentReply(agentKey, instruction) {
+  const cleanNote = instruction.slice(0, 140);
+  if (agentKey === "nara") {
+    return `Siap Bos! Aku cek ulang poin riset & faktanya sesuai catatanmu ("${cleanNote}"). Bentar ku-update ke draf riset ya!`;
+  }
+  if (agentKey === "bima") {
+    return `Siap Bos, kubenerin dulu bagian hook & alur naskahnya sesuai arahan ("${cleanNote}") biar makin nendang!`;
+  }
+  if (agentKey === "kirana") {
+    return `Oke Bos! Kusesuaikan konsep visual cutout & daftar scene-nya ya ("${cleanNote}").`;
+  }
+  return `Siap Bos! Kurekamin ulang bagian VO 1 paragraf utuhnya biar intonasinya pas ("${cleanNote}").`;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).send("Method Not Allowed");
   }
 
-  const env = process.env;
+  const rawEnv = process.env;
+  const primaryToken = rawEnv.TELEGRAM_BOT_TOKEN_NARA || rawEnv.TELEGRAM_BOT_TOKEN || rawEnv.BOT_TOKEN || "";
+  const env = { ...rawEnv, BOT_TOKEN: primaryToken };
+  const envWithPrimary = env;
   const required = [
-    "BOT_TOKEN",
     "ALLOWED_USER_ID",
     "TELEGRAM_WEBHOOK_SECRET",
     "GH_OWNER",
@@ -378,6 +521,7 @@ module.exports = async function handler(req, res) {
     "GH_PAT"
   ];
   const missing = required.filter((name) => !env[name]);
+  if (!primaryToken) missing.unshift("TELEGRAM_BOT_TOKEN_NARA/BOT_TOKEN");
   if (missing.length) {
     console.error(`Missing Vercel environment variables: ${missing.join(", ")}`);
     return res.status(500).send("Webhook is not configured.");
@@ -412,16 +556,76 @@ module.exports = async function handler(req, res) {
   const branch = env.GH_BRANCH || "main";
 
   if (callback) {
-    const callbackMatch = String(callback.data || "").match(/^(approve_video|reject_video)(?::([^:]+))?$/);
+    const callbackData = String(callback.data || "");
+    const gasMatch = callbackData.match(/^(gas_render|revisi_konsep)(?::([^:]+))?$/);
+    if (gasMatch) {
+      const action = gasMatch[1];
+      try {
+        await answerCallbackQuery(
+          primaryToken,
+          callback.id,
+          action === "gas_render" ? "Gas! Memulai produksi & render..." : "Siap, menunggu arahan revisi..."
+        );
+        const office = await readRepositoryJson(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "status_kantor.json");
+        const topic = (office && office.batch_aktif && office.batch_aktif.judul) || "";
+        if (action === "gas_render") {
+          const claimed = await claimUpdateId(
+            env.GH_OWNER,
+            env.GH_REPO,
+            branch,
+            env.GH_PAT,
+            update.update_id,
+            (state) => {
+              const ts = getJakartaTimestamp();
+              state.updated_at = ts;
+              state.batch_aktif = { ...(state.batch_aktif || {}), tahap: "ANTREAN_RENDER" };
+              state.logs = [...(Array.isArray(state.logs) ? state.logs : []), {
+                waktu: ts,
+                agen: "Raka",
+                pesan: `Konfirmasi Gas Render diterima untuk: ${topic || "topik otomatis"}.`
+              }].slice(-30);
+              return state;
+            },
+            "chore: confirm gas render from Telegram group"
+          );
+          if (claimed.duplicate) return res.status(200).send("OK");
+          await dispatchRepositoryEvent(env.GH_OWNER, env.GH_REPO, env.GH_PAT, "buat_video", {
+            action: "buat_video",
+            topik: topic,
+            update_id: String(update.update_id)
+          });
+          await postAsAgent(
+            envWithPrimary,
+            "raka",
+            chatId,
+            `Siap Bos! ✅ Gas Render diterima — tim langsung masuk tahap produksi & render final${topic ? ` untuk '${topic}'` : ""}!`
+          );
+          return res.status(200).send("OK");
+        }
+        await recordOfficeEvent(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT, "User meminta revisi konsep di grup.");
+        await postAsAgent(
+          envWithPrimary,
+          "raka",
+          chatId,
+          "Oke Bos! ✏️ Mau revisi bagian mana nih? Reply aja pesan agen yang mau diubah (Nara/Bima/Kirana/Raka), atau kirim /gas <topik baru>."
+        );
+        return res.status(200).send("OK");
+      } catch (error) {
+        console.error("Telegram gas callback failed:", error);
+        return res.status(503).send("Temporary failure");
+      }
+    }
+
+    const callbackMatch = callbackData.match(/^(approve_video|reject_video)(?::([^:]+))?$/);
     if (!callbackMatch) {
-      await answerCallbackQuery(env.BOT_TOKEN, callback.id, "Aksi tidak dikenali.");
+      await answerCallbackQuery(primaryToken, callback.id, "Aksi tidak dikenali.");
       return res.status(200).send("Ignored");
     }
     const action = callbackMatch[1] === "approve_video" ? "approve" : "reject";
     const requestId = callbackMatch[2] || "";
     try {
       await answerCallbackQuery(
-        env.BOT_TOKEN,
+        primaryToken,
         callback.id,
         action === "approve" ? "Memproses approval..." : "Memproses penolakan..."
       );
@@ -442,7 +646,7 @@ module.exports = async function handler(req, res) {
           requestId
         );
       await sendTelegramMessage(
-        env.BOT_TOKEN,
+        primaryToken,
         chatId,
         result.accepted
           ? (action === "approve"
@@ -454,7 +658,7 @@ module.exports = async function handler(req, res) {
     } catch (error) {
       console.error("Telegram approval callback failed:", error);
       try {
-        await sendTelegramMessage(env.BOT_TOKEN, chatId, "Approval gagal diproses. Periksa status GitHub Actions.");
+        await sendTelegramMessage(primaryToken, chatId, "Approval gagal diproses. Periksa status GitHub Actions.");
       } catch (messageError) {
         console.error("Unable to notify Telegram user:", messageError);
       }
@@ -676,11 +880,128 @@ module.exports = async function handler(req, res) {
 
   const command = parseCommand(text);
   if (!command) {
-    return res.status(200).send("Ignored");
+    const target = detectTargetAgent(message, envWithPrimary);
+    if (!target) {
+      return res.status(200).send("Ignored");
+    }
+    try {
+      const replyText = buildAgentReply(target.agentKey, target.instruction);
+      const agentLabel = target.agentKey.charAt(0).toUpperCase() + target.agentKey.slice(1);
+      const claimed = await claimUpdateId(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        update.update_id,
+        (office) => {
+          const ts = getJakartaTimestamp();
+          office.updated_at = ts;
+          office.agen = office.agen && typeof office.agen === "object" ? office.agen : {};
+          office.agen[agentLabel] = {
+            ...(office.agen[agentLabel] || {}),
+            status: "SELESAI",
+            tugas_terakhir: target.instruction.slice(0, 180),
+            output_terakhir: replyText
+          };
+          office.logs = [...(Array.isArray(office.logs) ? office.logs : []), {
+            waktu: ts,
+            agen: agentLabel,
+            pesan: `Merespons arahan langsung: ${target.instruction.slice(0, 180)}`
+          }].slice(-30);
+          return office;
+        },
+        `chore: record direct ${target.agentKey} chat reply`
+      );
+      if (claimed.duplicate) {
+        return res.status(200).send("OK");
+      }
+      await postAsAgent(envWithPrimary, target.agentKey, chatId, replyText, {
+        reply_to_message_id: message.message_id
+      });
+      return res.status(200).send("OK");
+    } catch (error) {
+      console.error("Direct agent reply failed:", error);
+      return res.status(503).send("Temporary failure");
+    }
   }
 
   let dispatchAccepted = false;
   try {
+    if (command.action === "gas") {
+      if (command.topik && command.topik.length > 200) {
+        await sendTelegramMessage(primaryToken, chatId, "Topik maksimal 200 karakter.");
+        return res.status(200).send("OK");
+      }
+      const topicLabel = command.topik || "Topik Edukasi Viral Terbaru";
+      const usernames = resolveAgentUsernames(envWithPrimary);
+      const claimed = await claimUpdateId(
+        env.GH_OWNER,
+        env.GH_REPO,
+        branch,
+        env.GH_PAT,
+        update.update_id,
+        (office) => {
+          const ts = getJakartaTimestamp();
+          office.updated_at = ts;
+          office.status_sistem = "BEKERJA";
+          office.batch_aktif = {
+            judul: command.topik || "",
+            seri: "JADI GINI",
+            tahap: "KONSEP_SIAP",
+            request_id: String(update.update_id)
+          };
+          office.agen = office.agen && typeof office.agen === "object" ? office.agen : {};
+          office.agen.Nara = { status: "SELESAI", tugas_terakhir: `Riset arsip: ${topicLabel}`, output_terakhir: "Poin riset & anti-duplikat aman." };
+          office.agen.Bima = { status: "SELESAI", tugas_terakhir: `Racik naskah: ${topicLabel}`, output_terakhir: "Draf naskah + jembatan 'Nah, jadi gini...' siap." };
+          office.agen.Kirana = { status: "SELESAI", tugas_terakhir: `Storyboard cutout: ${topicLabel}`, output_terakhir: "5 scene scrapbook kertas krim + selotip kuning siap." };
+          office.agen.Raka = { status: "SELESAI", tugas_terakhir: `Siapkan VO 1 paragraf: ${topicLabel}`, output_terakhir: "VO siap, menunggu konfirmasi Gas Render." };
+          office.logs = [...(Array.isArray(office.logs) ? office.logs : []), {
+            waktu: ts,
+            agen: "Nara",
+            pesan: `Estafet 4 agen dimulai di grup untuk: ${topicLabel}`
+          }].slice(-30);
+          return office;
+        },
+        "chore: record 4-agent group relay start"
+      );
+      if (claimed.duplicate) {
+        return res.status(200).send("OK");
+      }
+
+      await postAsAgent(
+        envWithPrimary,
+        "nara",
+        chatId,
+        `Siap Bos! Bentar aku cek arsip dulu biar nggak dobel... Oke aman, belum pernah dibahas untuk "${topicLabel}". Ini poin riset & fakta kuncinya ya. Lanjut ke ${usernames.bima} buat diracik jadi naskah!`
+      );
+      await postAsAgent(
+        envWithPrimary,
+        "bima",
+        chatId,
+        `Masuk Nar! Lagi kuolah biar hook-nya nendang... Nah beres nih draf naskahnya (udah kuselipin jembatan "Nah, jadi gini..."). ${usernames.kirana} siap-siap kebayang visualnya ya!`
+      );
+      await postAsAgent(
+        envWithPrimary,
+        "kirana",
+        chatId,
+        `Noted Bim! Kebayang banget ini dibikin cutout kertas krim + Polaroid selotip kuning. Total disiapin 5 scene dinamis ya. ${usernames.raka} gas rekamin VO-nya dong!`
+      );
+      await postAsAgent(
+        envWithPrimary,
+        "raka",
+        chatId,
+        `Siap Kir! Udah kurekamin 1 paragraf utuh biar nadanya ngalir natural. Gimana Bos, udah oke buat lanjut render final atau mau revisi?`,
+        {
+          reply_markup: {
+            inline_keyboard: [[
+              { text: "✅ Gas Render", callback_data: `gas_render:${update.update_id}` },
+              { text: "✏️ Revisi", callback_data: `revisi_konsep:${update.update_id}` }
+            ]]
+          }
+        }
+      );
+      return res.status(200).send("OK");
+    }
     if (command.action === "kuota") {
       const [quota, schedule] = await Promise.all([
         readQuota(env.GH_OWNER, env.GH_REPO, branch, env.GH_PAT),

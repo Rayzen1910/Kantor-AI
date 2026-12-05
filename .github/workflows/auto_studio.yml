@@ -54,6 +54,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_NARA }}
+          TELEGRAM_BOT_TOKEN_NARA: ${{ secrets.TELEGRAM_BOT_TOKEN_NARA }}
+          TELEGRAM_BOT_TOKEN_BIMA: ${{ secrets.TELEGRAM_BOT_TOKEN_BIMA }}
+          TELEGRAM_BOT_TOKEN_KIRANA: ${{ secrets.TELEGRAM_BOT_TOKEN_KIRANA }}
+          TELEGRAM_BOT_TOKEN_RAKA: ${{ secrets.TELEGRAM_BOT_TOKEN_RAKA }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_REF_NAME: ${{ github.ref_name }}

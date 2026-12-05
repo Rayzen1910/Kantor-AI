@@ -13,6 +13,12 @@ import requests
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+AGENT_BOT_TOKENS = {
+    "nara": os.getenv("TELEGRAM_BOT_TOKEN_NARA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "bima": os.getenv("TELEGRAM_BOT_TOKEN_BIMA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "kirana": os.getenv("TELEGRAM_BOT_TOKEN_KIRANA", "").strip() or TELEGRAM_BOT_TOKEN,
+    "raka": os.getenv("TELEGRAM_BOT_TOKEN_RAKA", "").strip() or TELEGRAM_BOT_TOKEN,
+}
 
 TEXT_MODEL = "gemini-3-flash-preview"
 FALLBACK_TEXT_MODEL = "gemini-2.5-flash"
@@ -51,14 +57,34 @@ def today_wib() -> str:
     return datetime.now(WIB).strftime("%Y-%m-%d")
 
 
-def send_telegram_text(text: str) -> None:
-    telegram_call("sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": text[:4000]})
+def send_telegram_text(text: str, agent_name: str = "") -> None:
+    telegram_call(
+        "sendMessage",
+        data={"chat_id": TELEGRAM_CHAT_ID, "text": text[:4000]},
+        agent_name=agent_name,
+    )
 
 
-def telegram_call(method: str, *, data=None, files=None, timeout=60):
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+def send_agent_handoff(agent_name: str, text: str) -> None:
+    try:
+        action = "record_voice" if str(agent_name).lower() == "raka" else "typing"
+        telegram_call(
+            "sendChatAction",
+            data={"chat_id": TELEGRAM_CHAT_ID, "action": action},
+            agent_name=agent_name,
+            timeout=15,
+        )
+        send_telegram_text(text, agent_name=agent_name)
+    except Exception as error:
+        print(f"Handoff Telegram {agent_name} dilewati: {error}")
+
+
+def telegram_call(method: str, *, data=None, files=None, timeout=60, agent_name: str = ""):
+    key = str(agent_name or "").strip().lower()
+    token = AGENT_BOT_TOKENS.get(key) or TELEGRAM_BOT_TOKEN
+    if not token or not TELEGRAM_CHAT_ID:
         raise RuntimeError("TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID wajib diatur.")
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/{method}"
+    url = f"https://api.telegram.org/bot{token}/{method}"
     response = requests.post(url, data=data or {}, files=files, timeout=timeout)
     response.raise_for_status()
     result = response.json()
@@ -69,7 +95,7 @@ def telegram_call(method: str, *, data=None, files=None, timeout=60):
     return result.get("result", {})
 
 
-def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False) -> None:
+def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False, agent_name: str = "") -> None:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File Telegram tidak ditemukan: {file_path}")
     endpoint = "sendAudio" if as_audio else "sendDocument"
@@ -80,6 +106,7 @@ def send_telegram_file(file_path: str, caption: str = "", as_audio: bool = False
             data={"chat_id": TELEGRAM_CHAT_ID, "caption": caption[:1000]},
             files={field_name: file},
             timeout=90,
+            agent_name=agent_name,
         )
 
 
@@ -1292,7 +1319,7 @@ def main():
             print(f"Gagal mengirim paket produksi: {error}")
         if vo_created:
             try:
-                send_telegram_file(vo_mp3_path, caption=f"VO Raka — {topic_title}", as_audio=True)
+                send_telegram_file(vo_mp3_path, caption=f"VO Raka — {topic_title}", as_audio=True, agent_name="raka")
             except Exception as error:
                 delivery_errors.append(f"VO Raka: {error}")
                 print(f"Gagal mengirim audio VO: {error}")
