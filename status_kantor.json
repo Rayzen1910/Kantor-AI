@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:49:18+07:00",
+  "updated_at": "2026-12-05T09:49:19+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -33,8 +33,8 @@
       "output_terakhir": "{\n  \"timeline\": [\n    {\n      \"scene\": 1,\n      \"timestamp\": \"00:00 - 00:09\",\n      \"durasi\": 9,\n      \"visual\": \"Animasi zoom-in jari mengerut dengan overlay ikon spons bertanda silang merah.\",\n      \"audio_vo\": \"Jari keriput pas berenang? [jeda singkat] Bukan karena kulit kamu nyerep air kayak spons! [tekan] Itu MITOS.\",\n      \"instruksi_editor\": \"Gunakan transisi Cut tajam di akhir scene untuk memberi kesan penegasan.\"\n    },\n    {\n      \"scene\": 2,\n      \"timestamp\": \"00:09 - 00:20\",\n      \""
     },
     "Dira": {
-      "status": "IDLE",
-      "tugas_terakhir": "Caption dan metadata publikasi",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menulis caption dan metadata publikasi",
       "output_terakhir": ""
     },
     "Tari": {
@@ -117,6 +117,11 @@
       "waktu": "2026-12-05T09:49:18+07:00",
       "agen": "Arka",
       "pesan": "Arka menyelesaikan timeline dan quality checklist."
+    },
+    {
+      "waktu": "2026-12-05T09:49:19+07:00",
+      "agen": "Dira",
+      "pesan": "Dira: Menulis caption dan metadata publikasi"
     }
   ]
 }
