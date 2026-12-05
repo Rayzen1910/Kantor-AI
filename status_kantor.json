@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T09:48:47+07:00",
+  "updated_at": "2026-12-05T09:48:48+07:00",
   "status_sistem": "BEKERJA",
   "batch_aktif": {
     "judul": "Jari Keriput Pas Berenang: Bukan Karena Masuk Air!",
@@ -23,8 +23,8 @@
       "output_terakhir": "{\n  \"scene\": [\n    {\n      \"nomor\": 1,\n      \"durasi_detik\": 9,\n      \"visual\": \"Animasi zoom-in jari yang mulai mengerut di dalam air, disusul munculnya ikon spons yang diberi tanda silang besar (X).\",\n      \"teks_layar\": \"BUKAN KARENA AIR!\",\n      \"warna_latar\": \"#1E1F24\",\n      \"warna_aksen\": \"#FFC107\",\n      \"transisi\": \"Cut\"\n    },\n    {\n      \"nomor\": 2,\n      \"durasi_detik\": 11,\n      \"visual\": \"Motion graphic aliran listrik dari ikon otak menyusuri jalur saraf hingga ke ujung jari yang l"
     },
     "Raka": {
-      "status": "IDLE",
-      "tugas_terakhir": "Voice-over",
+      "status": "BEKERJA",
+      "tugas_terakhir": "Menyiapkan naskah voice-over",
       "output_terakhir": ""
     },
     "Arka": {
@@ -97,6 +97,11 @@
       "waktu": "2026-12-05T09:48:47+07:00",
       "agen": "Kirana",
       "pesan": "Kirana menyelesaikan 5 scene storyboard."
+    },
+    {
+      "waktu": "2026-12-05T09:48:48+07:00",
+      "agen": "Raka",
+      "pesan": "Raka: Menyiapkan naskah voice-over"
     }
   ]
 }
