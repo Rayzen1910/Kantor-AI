@@ -27,15 +27,16 @@ test("dashboard inline script parses", () => {
   assert.doesNotThrow(() => new vm.Script(script[1]));
 });
 
-test("agent skill controls use JSZip and the GitHub Contents API without persisting PATs", () => {
+test("agent skill controls use JSZip and /api/repo-sync without browser PAT input", () => {
   assert.match(dashboard, /jszip\/3\.10\.1\/jszip\.min\.js/);
   assert.match(dashboard, /skills_agen\.json/);
   assert.match(dashboard, /Upload Skill \(\.zip\)/);
   assert.match(dashboard, /Lihat \/ Edit Instruksi/);
   assert.match(dashboard, /Reset Default/);
   assert.match(dashboard, /Download Template Skill \(\.zip\)/);
-  assert.match(dashboard, /api\.github\.com\/repos\/Rayzen1910\/Kantor-AI\/contents/);
-  assert.match(dashboard, /github-token/);
+  assert.match(dashboard, /\/api\/repo-sync/);
+  assert.doesNotMatch(dashboard, /id="github-token"/);
+  assert.doesNotMatch(dashboard, /requireGithubToken/);
   assert.doesNotMatch(dashboard, /localStorage/);
 });
 
@@ -123,10 +124,9 @@ test("skill UI displays feedback in detail tab and modal and supports .zip/.md",
   assert.match(dashboard, /id="detail-skill-message"/);
   assert.match(dashboard, /id="dialog-skill-message"/);
   assert.match(dashboard, /accept="\.zip,\.md,\.txt,\.json/);
-  assert.match(dashboard, /function requireGithubToken\(\)/);
+  assert.match(dashboard, /function repoSyncRequest\(/);
   assert.match(dashboard, /lastSkillWriteAt/);
   assert.match(dashboard, /endsWith\("\/skill\.md"\)/);
-  assert.match(dashboard, /ref=main&t=/);
   assert.match(dashboard, /"Cache-Control": "no-cache"/);
 });
 
@@ -159,7 +159,7 @@ test("stale polling response does not overwrite recently saved skill state", () 
 
 test("Raka card and detail tab render voice sample controls with cache guard", () => {
   assert.match(dashboard, /config\/voice_settings\.json/);
-  assert.match(dashboard, /assets\/voice_sample/);
+  assert.match(dashboard, /action=voice_audio/);
   assert.match(dashboard, /Sampel Suara VO/);
   assert.match(dashboard, /Upload Sampel Suara/);
   assert.match(dashboard, /Reset Suara Default/);

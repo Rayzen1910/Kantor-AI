@@ -1481,16 +1481,7 @@
         </div>
         <span id="batch-label" class="status">BELUM ADA BATCH</span>
       </div>
-      <div class="skill-settings">
-        <div>
-          <label for="github-token">GitHub PAT dengan izin Contents read/write (hanya di memori tab ini)</label>
-          <input id="github-token" type="password" autocomplete="off" spellcheck="false"
-            placeholder="Tempel token GitHub sementara">
-        </div>
-        <button id="clear-github-token" class="button" type="button">Hapus Token</button>
-      </div>
-      <p class="section-note">Skill disimpan di repository publik; jangan unggah instruksi yang memuat rahasia atau data
-        pribadi.</p>
+      <p class="section-note">Skill &amp; sampel suara disinkronkan langsung ke repository via API server (tanpa perlu tempel token GitHub). Jangan unggah instruksi yang memuat rahasia atau data pribadi.</p>
       <input id="skill-file-input" class="skill-file-input" type="file"
         accept=".zip,.md,.txt,.json,application/zip,text/markdown,text/plain,application/json">
       <input id="voice-file-input" class="skill-file-input" type="file"
@@ -1614,6 +1605,9 @@
   <script>
     "use strict";
     const REPOSITORY_RAW = "https://raw.githubusercontent.com/Rayzen1910/Kantor-AI/main/";
+    const REPO_SYNC_URL = window.location.hostname.endsWith("vercel.app")
+      ? "/api/repo-sync"
+      : "https://kantor-ai-swart.vercel.app/api/repo-sync";
     const AGENT_NAMES = ["Nara", "Bima", "Kirana", "Raka", "Arka", "Dira", "Tari", "Sora"];
     const PEAK_HOURS = ["05:00", "09:00", "12:00", "17:00", "21:00"];
     const METRICS = [
@@ -1635,7 +1629,7 @@
     let activeDetailTab = "Nara";
     let activeSkillAgent = null;
     let skillUploadAgent = null;
-    let githubToken = "";
+    let dashboardPin = "";
     let lastSkillWriteAt = 0;
     let lastVoiceWriteAt = 0;
     let localVoicePreviewUrl = "";
@@ -1701,12 +1695,6 @@
     }
 
     async function fetchJson(fileName) {
-      if ((fileName === FILES.skills || fileName === FILES.voice) && githubToken) {
-        const remote = await githubContentsRequest(fileName);
-        if (!remote || !remote.content) return null;
-        const decoded = decodeUtf8Base64(remote.content);
-        return JSON.parse(decoded);
-      }
       const response = await fetch(`${REPOSITORY_RAW}${fileName}?t=${Date.now()}`, {
         cache: "no-store",
         headers: {
@@ -1717,6 +1705,33 @@
       if (response.status === 404) return null;
       if (!response.ok) throw new Error(`${fileName}: HTTP ${response.status}`);
       return response.json();
+    }
+
+    async function repoSyncRequest(method, body = null, query = "") {
+      const url = `${REPO_SYNC_URL}${query ? `?${query}&t=${Date.now()}` : `?t=${Date.now()}`}`;
+      const doFetch = async () => fetch(url, {
+        method,
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...(dashboardPin ? { "X-Dashboard-Pin": dashboardPin } : {})
+        },
+        ...(body ? { body: JSON.stringify(body) } : {})
+      });
+      let response = await doFetch();
+      if (response.status === 401 && method !== "GET") {
+        const entered = window.prompt("Masukkan PIN Dashboard (jika diaktifkan di server):");
+        if (entered !== null) {
+          dashboardPin = entered.trim();
+          response = await doFetch();
+        }
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok === false) {
+        throw new Error(payload.error || `Repo Sync API HTTP ${response.status}`);
+      }
+      return payload;
     }
 
     function setSyncMessage(message, isError) {
@@ -1734,102 +1749,12 @@
       }
     }
 
-    function requireGithubToken() {
-      if (githubToken) return true;
-      const input = document.getElementById("github-token");
-      if (input && typeof input.focus === "function") {
-        input.focus({ preventScroll: false });
-      }
-      throw new Error("Masukkan GitHub PAT pada kolom token di bagian Overview untuk menyimpan atau mereset skill.");
-    }
-
-    function githubContentsUrl(filePath) {
-      const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
-      return `https://api.github.com/repos/Rayzen1910/Kantor-AI/contents/${encodedPath}`;
-    }
-
-    async function githubContentsRequest(filePath, options = {}) {
-      if (!githubToken) throw new Error("Masukkan GitHub PAT untuk mengelola skill.");
-      const method = options.method || "GET";
-      const url = method === "GET" ? `${githubContentsUrl(filePath)}?ref=main&t=${Date.now()}` : githubContentsUrl(filePath);
-      const response = await fetch(url, {
-        method,
-        cache: "no-store",
-        headers: {
-          Authorization: `Bearer ${githubToken}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          ...(options.body ? { "Content-Type": "application/json" } : {})
-        },
-        ...(options.body ? { body: JSON.stringify(options.body) } : {})
-      });
-      if (response.status === 404 && method === "GET") return null;
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const detail = payload.message ? `: ${payload.message}` : "";
-        throw new Error(`GitHub Contents API HTTP ${response.status}${detail}`);
-      }
-      return payload;
-    }
-
-    function decodeUtf8Base64(base64Text) {
-      const binary = atob(String(base64Text || "").replace(/\s+/g, ""));
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) {
-        bytes[index] = binary.charCodeAt(index);
-      }
-      return new TextDecoder("utf-8").decode(bytes);
-    }
-
     function bytesToBase64(bytes) {
       let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) {
         binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
       }
       return btoa(binary);
-    }
-
-    function utf8Base64(value) {
-      return bytesToBase64(new TextEncoder().encode(value));
-    }
-
-    async function writeGithubFile(filePath, content, message) {
-      const encoded = content instanceof Uint8Array ? bytesToBase64(content) : utf8Base64(content);
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        const current = await githubContentsRequest(filePath);
-        const payload = {
-          message,
-          content: encoded,
-          branch: "main",
-          ...(current && current.sha ? { sha: current.sha } : {})
-        };
-        const response = await fetch(githubContentsUrl(filePath), {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${githubToken}`,
-            Accept: "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        });
-        if ((response.status === 409 || response.status === 422) && attempt < 4) continue;
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(`Gagal menyimpan ${filePath} (HTTP ${response.status}): ${result.message || "respons tidak valid"}`);
-        }
-        return result;
-      }
-      throw new Error(`Konflik berulang saat menyimpan ${filePath}.`);
-    }
-
-    async function deleteGithubFile(filePath, message) {
-      const current = await githubContentsRequest(filePath);
-      if (!current) return;
-      await githubContentsRequest(filePath, {
-        method: "DELETE",
-        body: { message, sha: current.sha, branch: "main" }
-      });
     }
 
     function skillForAgent(agentName) {
@@ -1942,42 +1867,39 @@
       return { files, instructions };
     }
 
-    async function saveAgentSkill(agentName, skill, message) {
-      requireGithubToken();
-      const config = state.skills && typeof state.skills === "object" ? { ...state.skills } : {};
-      config[agentName.toLowerCase()] = skill;
-      await writeGithubFile("skills_agen.json", `${JSON.stringify(config, null, 2)}\n`, message);
-      state.skills = config;
+    async function saveAgentSkill(agentName, skill, message, files = null) {
+      const agent = agentName.toLowerCase();
+      const result = await repoSyncRequest("POST", {
+        action: "save_skill",
+        agent,
+        skill,
+        ...(Array.isArray(files) ? { files } : {}),
+        message
+      });
+      if (result && result.skills) {
+        state.skills = result.skills;
+      } else {
+        const config = state.skills && typeof state.skills === "object" ? { ...state.skills } : {};
+        config[agent] = skill;
+        state.skills = config;
+      }
       lastSkillWriteAt = Date.now();
       renderAgents();
+      renderAgentDetail();
     }
 
     async function uploadAgentSkill(agentName, file) {
-      const agent = agentName.toLowerCase();
       const { files, instructions } = await readSkillZip(file);
-      const oldSkill = skillForAgent(agentName);
-      for (const oldName of Array.isArray(oldSkill.daftar_file) ? oldSkill.daftar_file : []) {
-        const path = normalizeSkillPath(oldName);
-        if (!/\.(md|txt|json)$/i.test(path)) throw new Error(`Ekstensi skill lama tidak valid: ${path}`);
-        await deleteGithubFile(`skills/${agent}/${path}`, `chore: replace ${agent} skill files`);
-      }
-      for (const item of files) {
-        await writeGithubFile(
-          `skills/${agent}/${item.path}`,
-          `${item.text}\n`,
-          `feat: install ${agent} skill file`
-        );
-      }
-      const skillMarkdown = files.find((item) => item.path.toLowerCase() === "skill.md");
+      const skillMarkdown = files.find((item) => item.path.toLowerCase() === "skill.md" || item.path.toLowerCase().endsWith("/skill.md"));
       const descriptionMatch = skillMarkdown && skillMarkdown.text.match(/^\s*description\s*:\s*(.+)$/im);
       const skill = {
-        nama_skill: file.name.replace(/\.zip$/i, "").trim().slice(0, 80) || "Custom Skill",
+        nama_skill: file.name.replace(/\.(zip|md|txt|json)$/i, "").trim().slice(0, 80) || "Custom Skill",
         deskripsi: descriptionMatch ? descriptionMatch[1].trim().slice(0, 500) : `Skill khusus untuk agen ${agentName}.`,
         instruksi_lengkap: instructions,
         daftar_file: files.map((item) => item.path).sort(),
         updated_at: new Date().toISOString()
       };
-      await saveAgentSkill(agentName, skill, `feat: configure ${agent} custom skill`);
+      await saveAgentSkill(agentName, skill, `feat: configure ${agentName.toLowerCase()} custom skill`, files);
       setSkillMessage(`Skill ${skill.nama_skill} terpasang untuk ${agentName}: ${skill.daftar_file.join(", ")}`);
     }
 
@@ -2000,29 +1922,24 @@
     async function resetAgentSkill(agentName) {
       const agent = agentName.toLowerCase();
       if (!window.confirm(`Reset skill ${agentName} ke instruksi default?`)) return;
-      const previous = skillForAgent(agentName);
-      const skill = {
-        nama_skill: "Default",
-        deskripsi: `Instruksi bawaan agen ${agentName}.`,
-        instruksi_lengkap: "",
-        daftar_file: [],
-        updated_at: new Date().toISOString()
-      };
-      await saveAgentSkill(agentName, skill, `chore: reset ${agent} custom skill`);
-      const cleanupErrors = [];
-      for (const oldName of Array.isArray(previous.daftar_file) ? previous.daftar_file : []) {
-        try {
-          const path = normalizeSkillPath(oldName);
-          if (!/\.(md|txt|json)$/i.test(path)) throw new Error(`Ekstensi tidak valid: ${path}`);
-          await deleteGithubFile(`skills/${agent}/${path}`, `chore: remove ${agent} skill file`);
-        } catch (error) {
-          cleanupErrors.push(error.message);
-        }
+      const result = await repoSyncRequest("DELETE", { action: "reset_skill", agent }, `action=reset_skill&agent=${encodeURIComponent(agent)}`);
+      if (result && result.skills) {
+        state.skills = result.skills;
+      } else {
+        const config = state.skills && typeof state.skills === "object" ? { ...state.skills } : {};
+        config[agent] = {
+          nama_skill: "Default",
+          deskripsi: `Instruksi bawaan agen ${agentName}.`,
+          instruksi_lengkap: "",
+          daftar_file: [],
+          updated_at: new Date().toISOString()
+        };
+        state.skills = config;
       }
-      setSkillMessage(cleanupErrors.length
-        ? `Skill direset; sebagian berkas lama belum terhapus: ${cleanupErrors.join("; ")}`
-        : `Skill ${agentName} direset ke Default.`);
-      if (cleanupErrors.length) console.error("Skill reset cleanup errors:", cleanupErrors);
+      lastSkillWriteAt = Date.now();
+      renderAgents();
+      renderAgentDetail();
+      setSkillMessage(`Skill ${agentName} direset ke Default.`);
     }
 
     function downloadSkillTemplate(agentName) {
@@ -2078,7 +1995,7 @@
         audio.controls = true;
         audio.preload = "none";
         const bust = encodeURIComponent(voice.updated_at || String(Date.now()));
-        audio.src = localVoicePreviewUrl || `${REPOSITORY_RAW}${voice.sample_path}?t=${bust}`;
+        audio.src = localVoicePreviewUrl || `${REPO_SYNC_URL}?action=voice_audio&path=${encodeURIComponent(voice.sample_path)}&t=${bust}`;
         box.append(audio);
       }
       const controls = element("div", "skill-controls");
@@ -2094,76 +2011,58 @@
     }
 
     async function uploadRakaVoiceSample(file) {
-      requireGithubToken();
       if (!file || !/\.(mp3|wav|ogg|m4a)$/i.test(file.name) || file.size > 15 * 1024 * 1024) {
         throw new Error("Pilih file audio .mp3, .wav, .ogg, atau .m4a (maks. 15 MB).");
       }
       if (file.size === 0) throw new Error("File audio sampel kosong.");
-      const extMatch = file.name.match(/\.(mp3|wav|ogg|m4a)$/i);
-      const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ".mp3";
-      const targetPath = `assets/voice_sample${ext}`;
       const bytes = new Uint8Array(await file.arrayBuffer());
-
-      const previous = voiceSettings();
-      if (previous.sample_path && previous.sample_path !== targetPath && /^assets\/voice_sample\./i.test(previous.sample_path)) {
-        await deleteGithubFile(previous.sample_path, "chore: replace Raka voice sample");
-      }
-      await writeGithubFile(targetPath, bytes, `feat: upload Raka voice sample (${file.name})`);
-
-      const updated = {
-        ...previous,
+      const audioBase64 = bytesToBase64(bytes);
+      const result = await repoSyncRequest("POST", {
+        action: "upload_voice",
+        fileName: file.name.trim().slice(0, 80),
+        audioBase64
+      });
+      if (localVoicePreviewUrl) URL.revokeObjectURL(localVoicePreviewUrl);
+      localVoicePreviewUrl = URL.createObjectURL(file);
+      state.voice = result && result.voice ? result.voice : {
+        ...voiceSettings(),
         active: true,
         nama_sampel: file.name.trim().slice(0, 80),
         file_name: file.name.trim().slice(0, 80),
-        sample_path: targetPath,
         updated_at: new Date().toISOString()
       };
-      await writeGithubFile(FILES.voice, `${JSON.stringify(updated, null, 2)}\n`, "feat: update Raka voice settings");
-      if (localVoicePreviewUrl) URL.revokeObjectURL(localVoicePreviewUrl);
-      localVoicePreviewUrl = URL.createObjectURL(file);
-      state.voice = updated;
       lastVoiceWriteAt = Date.now();
       renderAgents();
-      setSkillMessage(`Sampel suara Raka tersimpan: ${updated.nama_sampel}`);
+      renderAgentDetail();
+      setSkillMessage(`Sampel suara Raka tersimpan: ${state.voice.nama_sampel}`);
     }
 
     async function resetRakaVoiceSample() {
-      requireGithubToken();
       if (!window.confirm("Reset sampel suara VO Raka ke Default?")) return;
-      const previous = voiceSettings();
-      const updated = {
-        ...previous,
+      const result = await repoSyncRequest("DELETE", { action: "reset_voice" }, "action=reset_voice");
+      if (localVoicePreviewUrl) {
+        URL.revokeObjectURL(localVoicePreviewUrl);
+        localVoicePreviewUrl = "";
+      }
+      state.voice = result && result.voice ? result.voice : {
+        ...voiceSettings(),
         active: false,
         nama_sampel: "Default",
         file_name: "",
         sample_path: "",
         updated_at: new Date().toISOString()
       };
-      await writeGithubFile(FILES.voice, `${JSON.stringify(updated, null, 2)}\n`, "chore: reset Raka voice sample to default");
-      if (previous.sample_path && /^assets\/voice_sample\./i.test(previous.sample_path)) {
-        try {
-          await deleteGithubFile(previous.sample_path, "chore: remove Raka voice sample");
-        } catch (error) {
-          console.error("Voice sample cleanup failed:", error);
-        }
-      }
-      if (localVoicePreviewUrl) {
-        URL.revokeObjectURL(localVoicePreviewUrl);
-        localVoicePreviewUrl = "";
-      }
-      state.voice = updated;
       lastVoiceWriteAt = Date.now();
       renderAgents();
+      renderAgentDetail();
       setSkillMessage("Sampel suara VO Raka direset ke Default.");
     }
 
     async function handleVoiceAction(action) {
       try {
         if (action === "upload") {
-          requireGithubToken();
           document.getElementById("voice-file-input").click();
         } else if (action === "reset") {
-          requireGithubToken();
           await resetRakaVoiceSample();
         }
       } catch (error) {
@@ -2184,13 +2083,11 @@
     async function handleSkillAction(action, agentName) {
       try {
         if (action === "upload") {
-          requireGithubToken();
           skillUploadAgent = agentName;
           document.getElementById("skill-file-input").click();
         } else if (action === "edit") {
           openSkillEditor(agentName);
         } else if (action === "reset") {
-          requireGithubToken();
           await resetAgentSkill(agentName);
         } else if (action === "template") {
           downloadSkillTemplate(agentName);
@@ -2220,35 +2117,30 @@
     }
 
     async function syncData() {
-      const results = await Promise.all(Object.entries(FILES).map(async ([key, file]) => {
-        try {
-          return [key, await fetchJson(file), null];
-        } catch (error) {
-          return [key, null, error];
-        }
-      }));
+      const staticFiles = Object.entries(FILES).filter(([key]) => key !== "skills" && key !== "voice");
+      const [repoSyncResult, ...results] = await Promise.all([
+        repoSyncRequest("GET").then((data) => ({ data, error: null })).catch((error) => ({ data: null, error })),
+        ...staticFiles.map(async ([key, file]) => {
+          try {
+            return [key, await fetchJson(file), null];
+          } catch (error) {
+            return [key, null, error];
+          }
+        })
+      ]);
       const errors = [];
+      if (repoSyncResult.error) {
+        errors.push(repoSyncResult.error.message);
+      } else if (repoSyncResult.data) {
+        state.skills = mergeFetchedSkills(state.skills, repoSyncResult.data.skills || {});
+        state.voice = mergeFetchedVoiceSettings(state.voice, repoSyncResult.data.voice || {});
+      }
       for (const [key, value, error] of results) {
-        if (key === "skills") {
-          if (error) {
-            errors.push(error.message);
-            continue;
-          }
-          state.skills = mergeFetchedSkills(state.skills, value);
-          continue;
-        }
-        if (key === "voice") {
-          if (error) {
-            errors.push(error.message);
-            continue;
-          }
-          state.voice = mergeFetchedVoiceSettings(state.voice, value);
-          continue;
-        }
         state[key] = value;
         if (error) errors.push(error.message);
       }
       renderDashboard();
+      renderAgentDetail();
       const time = new Intl.DateTimeFormat("id-ID", {
         timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit"
       }).format(new Date());
@@ -2783,16 +2675,6 @@
       } finally {
         event.currentTarget.value = "";
       }
-    });
-    document.getElementById("github-token").addEventListener("input", (event) => {
-      githubToken = event.currentTarget.value.trim();
-      if (githubToken) setSkillMessage("PAT tersedia sementara di memori tab ini.");
-      else setSkillMessage("PAT dihapus dari memori tab ini.");
-    });
-    document.getElementById("clear-github-token").addEventListener("click", () => {
-      githubToken = "";
-      document.getElementById("github-token").value = "";
-      setSkillMessage("PAT dihapus dari memori tab ini.");
     });
     document.getElementById("skill-file-input").addEventListener("change", async (event) => {
       const file = event.currentTarget.files && event.currentTarget.files[0];
