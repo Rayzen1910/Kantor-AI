@@ -26,3 +26,13 @@ test("dashboard inline script parses", () => {
   assert.ok(script, "inline dashboard script exists");
   assert.doesNotThrow(() => new vm.Script(script[1]));
 });
+
+test("isometric office provides eight interactive workstations and avatars", () => {
+  assert.equal((dashboard.match(/class="office-station" data-agent-target=/g) || []).length, 8);
+  assert.equal((dashboard.match(/class="office-avatar" data-avatar=/g) || []).length, 8);
+  assert.match(dashboard, /data-status="BEKERJA"/);
+  assert.match(dashboard, /function renderOfficeMap\(\)/);
+  assert.match(dashboard, /function selectAgent\(name\)/);
+  assert.match(dashboard, /clear-agent-selection/);
+  assert.match(dashboard, /addEventListener\("keydown"/);
+});

@@ -77,6 +77,55 @@
     }
     .quota b { display: block; font-size: 17px; }
     .quota span { font-size: 11px; color: var(--muted); }
+    .office-panel { margin-bottom: 14px; }
+    .office-map-scroll {
+      overflow-x: auto; overscroll-behavior-x: contain;
+      border: 1px solid var(--line); border-radius: 12px;
+      background: radial-gradient(ellipse at 50% 40%, #202c38, #111821 76%);
+    }
+    .office-map { display: block; width: 100%; min-width: 880px; height: auto; }
+    .office-avatar {
+      transform-box: view-box; transform-origin: 0 0;
+      transition: transform 750ms cubic-bezier(.2, .75, .25, 1);
+    }
+    .office-floor { fill: #263545; stroke: #51667a; stroke-width: 2; }
+    .office-floor-grid { fill: url(#floor-grid); opacity: .46; }
+    .office-wall { fill: #304357; stroke: #536d83; stroke-width: 2; }
+    .office-wall-shadow { fill: #1b2733; opacity: .8; }
+    .office-label { fill: #b7c8d8; font: 700 15px system-ui, sans-serif; letter-spacing: .12em; }
+    .office-sub-label { fill: #8fa3b6; font: 12px system-ui, sans-serif; }
+    .office-station, .office-avatar { cursor: pointer; outline: none; }
+    .desk-shadow { fill: #111922; opacity: .75; }
+    .desk-top { fill: #8c6747; stroke: #c99d6d; stroke-width: 2; }
+    .desk-front { fill: #594431; stroke: #8d6949; stroke-width: 1.5; }
+    .desk-monitor { fill: #17212b; stroke: #8aa0b4; stroke-width: 1.5; }
+    .desk-screen { fill: #304b5e; }
+    .desk-status { fill: #728396; stroke: #17212b; stroke-width: 2; }
+    .office-station[data-status="BEKERJA"] .desk-status { fill: var(--green); }
+    .office-station.is-selected .desk-top,
+    .office-station:focus .desk-top { stroke: #fff0a8; stroke-width: 4; }
+    .station-name { fill: #f0f4f8; font: 800 13px system-ui, sans-serif; }
+    .station-role { fill: #d3b994; font: 11px system-ui, sans-serif; }
+    .lounge-zone { fill: #253a3a; stroke: #56a68c; stroke-width: 2; }
+    .lounge-sofa { fill: #397c70; stroke: #72bca5; stroke-width: 2; }
+    .lounge-pillow { fill: #e2b875; }
+    .avatar-ring { fill: none; stroke: var(--green); stroke-width: 3; opacity: 0; }
+    .office-avatar.is-working .avatar-ring { opacity: .9; animation: agentPulse 1.4s ease-in-out infinite; }
+    .avatar-head { fill: #efc69a; stroke: #513d33; stroke-width: 1.5; }
+    .avatar-body { fill: var(--agent-color, #70b7ff); stroke: #17212b; stroke-width: 2; }
+    .avatar-chair { fill: #506274; stroke: #9db1c4; stroke-width: 1.5; }
+    .avatar-name { fill: #edf2f7; font: 700 11px system-ui, sans-serif; text-anchor: middle; }
+    .speech-bubble { fill: #111a23; stroke: #8da7bd; stroke-width: 1.5; }
+    .office-avatar.is-working .speech-bubble { stroke: var(--green); }
+    .speech-text { fill: #edf2f7; font: 700 10px system-ui, sans-serif; text-anchor: middle; }
+    .office-station.is-selected .desk-status { stroke: #fff0a8; stroke-width: 3; }
+    .agent.is-selected { outline: 2px solid #ffc96e; outline-offset: 1px; }
+    .office-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .legend-dot.working { background: var(--green); }
+    .legend-dot.lounge { background: #56a68c; }
+    @keyframes agentPulse { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.18); } }
     .metrics, .agents { display: grid; gap: 10px; }
     .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 14px; }
     .metric { padding: 13px; }
@@ -155,6 +204,7 @@
       .top-actions .button { padding: 8px 10px; }
       .sync-status { max-width: 140px; }
       .overview { grid-template-columns: 1fr; }
+      .office-map { min-width: 880px; }
       .quota-group { display: grid; grid-template-columns: 1fr 1fr; }
       .quota { min-width: 0; }
       .metrics { gap: 7px; }
@@ -184,6 +234,188 @@
         <button id="sync-button" class="button" type="button">↻ Sync Sekarang</button>
       </div>
     </header>
+
+    <section class="panel office-panel" aria-labelledby="office-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="office-heading">Kantor AI · Ruang Kerja 8 Agen + Lounge</h2>
+          <p class="section-note">Denah isometrik 2D · klik meja atau avatar untuk menyorot detail agen.</p>
+        </div>
+        <span id="office-selection" class="status">SEMUA AGEN</span>
+      </div>
+      <div class="office-map-scroll">
+        <svg id="office-map" class="office-map" viewBox="0 0 1400 600" role="group" aria-labelledby="office-map-title office-map-desc">
+          <title id="office-map-title">Denah Kantor AI dengan delapan stasiun kerja dan lounge</title>
+          <desc id="office-map-desc">Avatar agen berpindah ke meja saat bekerja dan ke lounge saat idle. Meja dapat dipilih untuk menyorot detail agen.</desc>
+          <defs>
+            <pattern id="floor-grid" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="skewY(-16)">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#90a6b8" stroke-opacity=".18" stroke-width="1"/>
+            </pattern>
+            <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="180%">
+              <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#080c11" flood-opacity=".45"/>
+            </filter>
+          </defs>
+          <polygon class="office-floor" points="45,125 855,8 1380,220 1320,480 565,585 45,350"/>
+          <polygon class="office-floor-grid" points="45,125 855,8 1380,220 1320,480 565,585 45,350"/>
+          <polygon class="office-wall-shadow" points="45,125 45,190 565,585 565,520"/>
+          <polygon class="office-wall" points="45,125 855,8 855,68 45,190"/>
+          <text class="office-label" x="370" y="475">RUANG KERJA</text>
+          <text class="office-sub-label" x="372" y="493">Riset · Produksi · Publikasi</text>
+
+          <g class="office-station" data-agent-target="Nara" data-desk-x="90" data-desk-y="135" transform="translate(90 135)" role="button" tabindex="0" aria-label="Pilih Nara, Riset Topik">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/>
+              <polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/>
+              <polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/>
+              <polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">NARA</text><text class="station-role" x="4" y="108">Riset Topik</text>
+          </g>
+          <g class="office-station" data-agent-target="Bima" data-desk-x="270" data-desk-y="105" transform="translate(270 105)" role="button" tabindex="0" aria-label="Pilih Bima, Penulis Naskah">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">BIMA</text><text class="station-role" x="4" y="108">Penulis Naskah</text>
+          </g>
+          <g class="office-station" data-agent-target="Kirana" data-desk-x="450" data-desk-y="75" transform="translate(450 75)" role="button" tabindex="0" aria-label="Pilih Kirana, Storyboard">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">KIRANA</text><text class="station-role" x="4" y="108">Storyboard</text>
+          </g>
+          <g class="office-station" data-agent-target="Raka" data-desk-x="630" data-desk-y="45" transform="translate(630 45)" role="button" tabindex="0" aria-label="Pilih Raka, Voice-over">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">RAKA</text><text class="station-role" x="4" y="108">Voice-over</text>
+          </g>
+          <g class="office-station" data-agent-target="Arka" data-desk-x="170" data-desk-y="300" transform="translate(170 300)" role="button" tabindex="0" aria-label="Pilih Arka, Timeline dan QC">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">ARKA</text><text class="station-role" x="4" y="108">Timeline &amp; QC</text>
+          </g>
+          <g class="office-station" data-agent-target="Dira" data-desk-x="350" data-desk-y="270" transform="translate(350 270)" role="button" tabindex="0" aria-label="Pilih Dira, Metadata Publikasi">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">DIRA</text><text class="station-role" x="4" y="108">Metadata</text>
+          </g>
+          <g class="office-station" data-agent-target="Tari" data-desk-x="530" data-desk-y="240" transform="translate(530 240)" role="button" tabindex="0" aria-label="Pilih Tari, Komunitas">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">TARI</text><text class="station-role" x="4" y="108">Komunitas</text>
+          </g>
+          <g class="office-station" data-agent-target="Sora" data-desk-x="710" data-desk-y="210" transform="translate(710 210)" role="button" tabindex="0" aria-label="Pilih Sora, Approval dan Jadwal">
+            <g filter="url(#soft-shadow)">
+              <polygon class="desk-shadow" points="0,43 95,20 143,43 47,68"/><polygon class="desk-top" points="0,32 95,9 143,31 47,55"/>
+              <polygon class="desk-front" points="47,55 143,31 143,48 47,72"/><polygon class="desk-front" points="0,32 47,55 47,72 0,49"/>
+              <polygon class="desk-monitor" points="46,15 78,7 78,26 46,34"/><polygon class="desk-screen" points="51,17 73,11 73,22 51,28"/>
+              <circle class="desk-status" cx="127" cy="33" r="5"/>
+            </g>
+            <text class="station-name" x="4" y="92">SORA</text><text class="station-role" x="4" y="108">Approval &amp; Jadwal</text>
+          </g>
+
+          <g aria-label="Lounge dan sofa">
+            <polygon class="lounge-zone" points="850,240 1160,210 1300,300 1270,480 950,500 830,400"/>
+            <text class="office-label" x="1055" y="239">LOUNGE</text>
+            <text class="office-sub-label" x="1057" y="258">Area rehat agen</text>
+            <polygon class="lounge-sofa" points="1007,330 1112,306 1215,348 1110,374"/>
+            <polygon class="lounge-sofa" points="1007,330 1007,350 1110,394 1110,374"/>
+            <polygon class="lounge-sofa" points="1110,374 1215,348 1215,368 1110,394"/>
+            <polygon class="lounge-pillow" points="1060,335 1082,329 1098,337 1076,344"/>
+            <polygon class="lounge-pillow" points="1123,351 1145,345 1161,353 1139,360"/>
+            <ellipse cx="958" cy="392" rx="58" ry="17" fill="#36554e" stroke="#588879" stroke-width="2"/>
+            <polygon points="928,375 960,365 990,378 958,389" fill="#c8955f"/>
+            <text class="office-sub-label" x="893" y="424">Klik avatar untuk detail</text>
+          </g>
+
+          <g class="office-avatar" data-avatar="Nara" style="--agent-color:#68b8d7" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Nara">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Nara</text>
+          </g>
+          <g class="office-avatar" data-avatar="Bima" style="--agent-color:#d6a659" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Bima">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Bima</text>
+          </g>
+          <g class="office-avatar" data-avatar="Kirana" style="--agent-color:#bb91e4" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Kirana">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Kirana</text>
+          </g>
+          <g class="office-avatar" data-avatar="Raka" style="--agent-color:#5c8ddd" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Raka">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Raka</text>
+          </g>
+          <g class="office-avatar" data-avatar="Arka" style="--agent-color:#e29d66" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Arka">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Arka</text>
+          </g>
+          <g class="office-avatar" data-avatar="Dira" style="--agent-color:#e48795" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Dira">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Dira</text>
+          </g>
+          <g class="office-avatar" data-avatar="Tari" style="--agent-color:#63b28d" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Tari">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Tari</text>
+          </g>
+          <g class="office-avatar" data-avatar="Sora" style="--agent-color:#65c5c6" transform="translate(0 0)" role="button" tabindex="0" aria-label="Pilih avatar Sora">
+            <rect class="speech-bubble" x="-63" y="-82" width="126" height="27" rx="8"/><path class="speech-bubble" d="M-8 -55 L0 -47 L8 -55Z"/>
+            <text class="speech-text" data-bubble-text y="-64">IDLE · LOUNGE</text>
+            <circle class="avatar-ring" r="20"/><ellipse class="avatar-chair" cx="0" cy="13" rx="16" ry="9"/>
+            <circle class="avatar-head" cy="-10" r="9"/><path class="avatar-body" d="M-12 13 Q-11 -1 0 -1 Q11 -1 12 13 L9 18 L-9 18Z"/>
+            <text class="avatar-name" y="34">Sora</text>
+          </g>
+        </svg>
+      </div>
+      <div class="office-legend" aria-label="Legenda status agen">
+        <span class="legend-item"><i class="legend-dot working"></i> Bekerja · di meja</span>
+        <span class="legend-item"><i class="legend-dot lounge"></i> Idle/selesai · lounge</span>
+        <button id="clear-agent-selection" class="tab" type="button">Tampilkan semua agen</button>
+      </div>
+    </section>
 
     <section class="panel overview" aria-label="Status sistem dan kuota">
       <div>
@@ -288,6 +520,11 @@
       style: "style_referensi.json"
     };
     const state = {};
+    let selectedAgent = null;
+    const LOUNGE_POSITIONS = {
+      Nara: [870, 300], Bima: [1000, 300], Kirana: [1130, 300], Raka: [1260, 300],
+      Arka: [870, 450], Dira: [1000, 450], Tari: [1130, 450], Sora: [1260, 450]
+    };
     const todayWib = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit"
     }).format(new Date());
@@ -364,7 +601,8 @@
       for (const name of AGENT_NAMES) {
         const data = agents[name] || {};
         const status = ["IDLE", "BEKERJA", "SELESAI"].includes(data.status) ? data.status : "IDLE";
-        const card = element("article", "panel agent");
+        const card = element("article", `panel agent${selectedAgent === name ? " is-selected" : ""}`);
+        card.dataset.agent = name;
         const top = element("div", "agent-top");
         top.append(element("span", "agent-name", name));
         top.append(element("span", `status ${status.toLowerCase()}`, status));
@@ -373,6 +611,53 @@
         card.append(element("p", "output", data.output_terakhir || "Output terakhir belum tersedia."));
         container.append(card);
       }
+      selectAgent(selectedAgent);
+    }
+
+    function selectAgent(name) {
+      selectedAgent = AGENT_NAMES.includes(name) ? name : null;
+      document.getElementById("office-selection").textContent = selectedAgent
+        ? `AGEN DIPILIH · ${selectedAgent.toUpperCase()}`
+        : "SEMUA AGEN";
+      document.querySelectorAll(".office-station, .office-avatar, .agent").forEach((node) => {
+        node.classList.toggle("is-selected", node.dataset.agentTarget === selectedAgent
+          || node.dataset.avatar === selectedAgent || node.dataset.agent === selectedAgent);
+      });
+    }
+
+    function renderOfficeMap() {
+      const svg = document.getElementById("office-map");
+      const agents = state.status && state.status.agen || {};
+      for (const name of AGENT_NAMES) {
+        const data = agents[name] || {};
+        const status = ["IDLE", "BEKERJA", "SELESAI"].includes(data.status) ? data.status : "IDLE";
+        const station = svg.querySelector(`.office-station[data-agent-target="${name}"]`);
+        const avatar = svg.querySelector(`.office-avatar[data-avatar="${name}"]`);
+        const deskX = Number(station.dataset.deskX);
+        const deskY = Number(station.dataset.deskY);
+        const [loungeX, loungeY] = LOUNGE_POSITIONS[name];
+        const isWorking = status === "BEKERJA";
+        const x = isWorking ? deskX + 70 : loungeX;
+        const y = isWorking ? deskY + 48 : loungeY;
+        avatar.style.transform = `translate(${x}px, ${y}px)`;
+        avatar.classList.toggle("is-working", isWorking);
+        avatar.classList.toggle("is-selected", selectedAgent === name);
+        avatar.dataset.status = status;
+        station.dataset.status = status;
+        station.classList.toggle("is-selected", selectedAgent === name);
+        const task = String(data.tugas_terakhir || "").trim();
+        const bubble = isWorking
+          ? (task || "SEDANG BEKERJA")
+          : status === "SELESAI" ? "SELESAI · LOUNGE" : "IDLE · LOUNGE";
+        const bubbleText = avatar.querySelector("[data-bubble-text]");
+        bubbleText.textContent = bubble.length > 19 ? `${bubble.slice(0, 18)}…` : bubble;
+        bubbleText.setAttribute("aria-label", bubble);
+        avatar.setAttribute("aria-label", `${name}, ${status}${task ? `, ${task}` : ""}. Pilih untuk menyorot detail.`);
+        avatar.setAttribute("title", `${name} · ${status}${task ? ` · ${task}` : ""}`);
+      }
+      document.getElementById("office-selection").textContent = selectedAgent
+        ? `AGEN DIPILIH · ${selectedAgent.toUpperCase()}`
+        : "SEMUA AGEN";
     }
 
     function wibDate(value) {
@@ -413,6 +698,7 @@
       setText("upload-quota", `${uploadCount}/1`);
       renderMetrics();
       renderAgents();
+      renderOfficeMap();
     }
 
     function renderApproval() {
@@ -562,6 +848,22 @@
     }
 
     document.getElementById("sync-button").addEventListener("click", syncData);
+    document.getElementById("clear-agent-selection").addEventListener("click", () => selectAgent(null));
+    document.querySelectorAll(".office-station, .office-avatar").forEach((node) => {
+      const name = node.dataset.agentTarget || node.dataset.avatar;
+      node.addEventListener("click", () => selectAgent(name));
+      node.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectAgent(name);
+        }
+      });
+    });
+    document.getElementById("agents").addEventListener("click", (event) => {
+      const card = event.target.closest(".agent");
+      if (card) selectAgent(card.dataset.agent);
+    });
+    window.addEventListener("resize", renderOfficeMap);
     document.getElementById("topic-input").addEventListener("input", (event) => {
       const topic = event.currentTarget.value.trim();
       document.getElementById("trigger-button").href = telegramCommandLink(
@@ -580,6 +882,7 @@
       document.getElementById("logs-panel").hidden = true;
       document.getElementById("style-panel").hidden = false;
     });
+    renderOfficeMap();
     syncData();
     window.setInterval(() => {
       if (!document.hidden) syncData();
